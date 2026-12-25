@@ -1,5 +1,5 @@
 {
-  "commit": "743ee004969ab9132ca34abca28e5f0694371b7a",
+  "commit": "cfc505a01b1d1488363dd8a07a18df5adbc5c628",
   "tools": [
     {
       "command": "Get-MacAddress",
@@ -28,7 +28,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 681
+      "line": 683
     },
     {
       "command": "Get-NetworkDevice",
@@ -42,7 +42,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1383
+      "line": 1385
     },
     {
       "command": "Get-NetBandwidth",
@@ -88,7 +88,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 874
+      "line": 876
     },
     {
       "command": "Get-IPAddressList",
@@ -104,7 +104,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 835
+      "line": 837
     },
     {
       "command": "Clear-DhcpLease",
@@ -176,7 +176,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 692
+      "line": 694
     },
     {
       "command": "Send-TcpMessage",
@@ -192,7 +192,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 768
+      "line": 770
     },
     {
       "command": "Get-GeoLocation",
@@ -208,7 +208,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 806
+      "line": 808
     },
     {
       "command": "Test-NetworkPort",
@@ -224,7 +224,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 984
+      "line": 986
     },
     {
       "command": "Test-WebService",
@@ -240,7 +240,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1020
+      "line": 1022
     },
     {
       "command": "Find-NetworkHost",
@@ -256,7 +256,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 922
+      "line": 924
     },
     {
       "command": "Connect-VpnProfile",
@@ -272,7 +272,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 1177
+      "line": 1179
     },
     {
       "command": "Get-DnsServerSetting",
@@ -288,7 +288,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1059
+      "line": 1061
     },
     {
       "command": "Set-DnsServerSetting",
@@ -304,7 +304,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 1099
+      "line": 1101
     },
     {
       "command": "Clear-DnsCache",
@@ -320,7 +320,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 1146
+      "line": 1148
     },
     {
       "command": "Get-WiFiEvent",
@@ -334,7 +334,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 1224
+      "line": 1226
     },
     {
       "command": "Get-WiFiProfile",
@@ -348,7 +348,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1308
+      "line": 1310
     },
     {
       "command": "Get-WiFiDetail",
@@ -362,7 +362,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1297
+      "line": 1299
     },
     {
       "command": "New-WiFiReport",
@@ -376,7 +376,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 1319
+      "line": 1321
     },
     {
       "command": "Get-NetworkCertificate",
@@ -390,7 +390,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1347
+      "line": 1349
     },
     {
       "command": "Get-CurrentUserInfo",
@@ -404,7 +404,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1368
+      "line": 1370
     },
     {
       "command": "Get-ComputerInventory",
@@ -418,7 +418,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1414
+      "line": 1416
     },
     {
       "command": "Get-HardwareSummary",
@@ -434,7 +434,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1602
+      "line": 1604
     },
     {
       "command": "Get-UptimeReport",
@@ -450,7 +450,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1731
+      "line": 1733
     },
     {
       "command": "Get-BiosInfo",
@@ -464,7 +464,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1469
+      "line": 1471
     },
     {
       "command": "Get-MotherboardInfo",
@@ -478,7 +478,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1503
+      "line": 1505
     },
     {
       "command": "Get-DiskLayout",
@@ -494,7 +494,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1667
+      "line": 1669
     },
     {
       "command": "Get-DriverInventory",
@@ -508,7 +508,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1557
+      "line": 1559
     },
     {
       "command": "Get-InstalledProgram",
@@ -522,7 +522,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1573
+      "line": 1575
     },
     {
       "command": "Get-ServiceStatus",
@@ -538,7 +538,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1766
+      "line": 1768
     },
     {
       "command": "Start-ServiceAndWait",
@@ -552,7 +552,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 1818
+      "line": 1820
     },
     {
       "command": "Stop-ServiceAndWait",
@@ -566,7 +566,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 1858
+      "line": 1860
     },
     {
       "command": "Get-ServiceAccountUsage",
@@ -580,7 +580,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 1917
+      "line": 1919
     },
     {
       "command": "Get-ProcessUsage",
@@ -596,7 +596,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 1989
+      "line": 1991
     },
     {
       "command": "Stop-RunningProcess",
@@ -612,7 +612,7 @@
       "risk": "Disruptive",
       "admin": false,
       "module": [],
-      "line": 2037
+      "line": 2039
     },
     {
       "command": "Get-PendingReboot",
@@ -626,7 +626,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2079
+      "line": 2081
     },
     {
       "command": "Get-DiskSpaceReport",
@@ -640,7 +640,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2343
+      "line": 2345
     },
     {
       "command": "Get-StabilityScore",
@@ -654,7 +654,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2145
+      "line": 2147
     },
     {
       "command": "Get-DiskCheckResult",
@@ -668,7 +668,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2166
+      "line": 2168
     },
     {
       "command": "Get-EventLogSummary",
@@ -682,7 +682,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2192
+      "line": 2194
     },
     {
       "command": "Export-EventLogFile",
@@ -696,7 +696,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 2241
+      "line": 2243
     },
     {
       "command": "Clear-EventLogArchive",
@@ -710,7 +710,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 2270
+      "line": 2272
     },
     {
       "command": "Send-DiskSpaceAlert",
@@ -724,7 +724,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 2376
+      "line": 2378
     },
     {
       "command": "Send-SmtpMessage",
@@ -740,7 +740,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 2428
+      "line": 2430
     },
     {
       "command": "Get-FileInventory",
@@ -756,7 +756,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2514
+      "line": 2516
     },
     {
       "command": "Find-DuplicateFile",
@@ -772,7 +772,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2547
+      "line": 2549
     },
     {
       "command": "Compare-CsvFile",
@@ -788,7 +788,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2586
+      "line": 2588
     },
     {
       "command": "Edit-TextInFile",
@@ -804,7 +804,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 2625
+      "line": 2627
     },
     {
       "command": "Rename-FileText",
@@ -820,7 +820,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 2668
+      "line": 2670
     },
     {
       "command": "Rename-FileSequence",
@@ -836,7 +836,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 2728
+      "line": 2730
     },
     {
       "command": "Rename-FileExtension",
@@ -852,7 +852,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 2698
+      "line": 2700
     },
     {
       "command": "Set-AdministratorOwnership",
@@ -866,7 +866,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 2792
+      "line": 2794
     },
     {
       "command": "Remove-TemporaryFile",
@@ -882,7 +882,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 2830
+      "line": 2832
     },
     {
       "command": "Get-SignedInUser",
@@ -896,7 +896,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2877
+      "line": 2879
     },
     {
       "command": "Get-LocalAccount",
@@ -910,7 +910,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2912
+      "line": 2914
     },
     {
       "command": "Enable-LocalAccount",
@@ -924,7 +924,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 2944
+      "line": 2946
     },
     {
       "command": "Disable-LocalAccount",
@@ -938,7 +938,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 2968
+      "line": 2970
     },
     {
       "command": "Get-UserProfileList",
@@ -952,7 +952,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 2987
+      "line": 2989
     },
     {
       "command": "Remove-UserProfile",
@@ -966,7 +966,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 3018
+      "line": 3020
     },
     {
       "command": "Repair-ShellFolder",
@@ -980,7 +980,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 3051
+      "line": 3053
     },
     {
       "command": "Get-RegistryValue",
@@ -994,7 +994,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 3092
+      "line": 3094
     },
     {
       "command": "Set-ComputerDescription",
@@ -1008,7 +1008,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3140
+      "line": 3142
     },
     {
       "command": "Set-HibernationState",
@@ -1022,7 +1022,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3247
+      "line": 3249
     },
     {
       "command": "Expand-DiskPartition",
@@ -1036,7 +1036,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3265
+      "line": 3267
     },
     {
       "command": "Get-TimeSource",
@@ -1050,7 +1050,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 3199
+      "line": 3201
     },
     {
       "command": "Set-TimeSource",
@@ -1064,7 +1064,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3219
+      "line": 3221
     },
     {
       "command": "Set-ComputerTimeZone",
@@ -1078,7 +1078,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3167
+      "line": 3169
     },
     {
       "command": "Get-WindowsComponent",
@@ -1092,7 +1092,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 3352
+      "line": 3354
     },
     {
       "command": "Add-WindowsComponent",
@@ -1106,7 +1106,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3379
+      "line": 3381
     },
     {
       "command": "Remove-WindowsComponent",
@@ -1120,7 +1120,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 3408
+      "line": 3410
     },
     {
       "command": "Add-ServerManagementTool",
@@ -1134,7 +1134,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3437
+      "line": 3439
     },
     {
       "command": "Get-StoreApp",
@@ -1148,7 +1148,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 3289
+      "line": 3291
     },
     {
       "command": "Remove-StoreApp",
@@ -1162,7 +1162,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 3303
+      "line": 3305
     },
     {
       "command": "Test-WmiRepository",
@@ -1176,7 +1176,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 3491
+      "line": 3493
     },
     {
       "command": "Repair-WmiRepository",
@@ -1190,7 +1190,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 3504
+      "line": 3506
     },
     {
       "command": "Restart-RemoteComputer",
@@ -1204,7 +1204,7 @@
       "risk": "Disruptive",
       "admin": false,
       "module": [],
-      "line": 3571
+      "line": 3573
     },
     {
       "command": "Restart-LongRunningComputer",
@@ -1220,7 +1220,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 3540
+      "line": 3542
     },
     {
       "command": "Restart-ToStartupOption",
@@ -1234,7 +1234,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 3521
+      "line": 3523
     },
     {
       "command": "Get-InstalledUpdate",
@@ -1248,7 +1248,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 3642
+      "line": 3644
     },
     {
       "command": "Get-AvailableUpdate",
@@ -1262,7 +1262,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 3694
+      "line": 3696
     },
     {
       "command": "Install-AvailableUpdate",
@@ -1276,7 +1276,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3717
+      "line": 3719
     },
     {
       "command": "Set-AutomaticUpdate",
@@ -1290,7 +1290,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3775
+      "line": 3777
     },
     {
       "command": "Reset-WindowsUpdateCache",
@@ -1304,7 +1304,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 3806
+      "line": 3808
     },
     {
       "command": "Add-UpdateToImage",
@@ -1318,7 +1318,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3863
+      "line": 3865
     },
     {
       "command": "Get-PowerShellInfo",
@@ -1334,7 +1334,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 3931
+      "line": 3933
     },
     {
       "command": "Install-LatestPowerShell",
@@ -1348,7 +1348,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 3950
+      "line": 3952
     },
     {
       "command": "Set-ScriptExecutionPolicy",
@@ -1362,7 +1362,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 4102
+      "line": 4104
     },
     {
       "command": "Add-PowerShellContextMenu",
@@ -1376,7 +1376,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 4125
+      "line": 4127
     },
     {
       "command": "Get-InstalledModuleList",
@@ -1394,7 +1394,7 @@
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
       ],
-      "line": 3970
+      "line": 3972
     },
     {
       "command": "Install-GalleryModule",
@@ -1412,7 +1412,7 @@
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
       ],
-      "line": 3991
+      "line": 3993
     },
     {
       "command": "Remove-OldModuleVersion",
@@ -1430,7 +1430,7 @@
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
       ],
-      "line": 4023
+      "line": 4025
     },
     {
       "command": "Add-ModuleFolder",
@@ -1444,7 +1444,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 4054
+      "line": 4056
     },
     {
       "command": "Set-RepositoryTrust",
@@ -1462,7 +1462,7 @@
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
       ],
-      "line": 4082
+      "line": 4084
     },
     {
       "command": "Get-WinRmListener",
@@ -1476,7 +1476,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 4148
+      "line": 4150
     },
     {
       "command": "Enable-RemoteManagement",
@@ -1490,7 +1490,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 4182
+      "line": 4184
     },
     {
       "command": "Set-TrustedHostList",
@@ -1504,7 +1504,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 4195
+      "line": 4197
     },
     {
       "command": "Set-CredentialDelegation",
@@ -1518,7 +1518,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 4219
+      "line": 4221
     },
     {
       "command": "Enable-RemoteDesktop",
@@ -1532,7 +1532,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 4275
+      "line": 4277
     },
     {
       "command": "Disable-RemoteDesktop",
@@ -1546,7 +1546,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 4294
+      "line": 4296
     },
     {
       "command": "Install-OpenSsh",
@@ -1560,7 +1560,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 4313
+      "line": 4315
     },
     {
       "command": "Copy-FileToComputer",
@@ -1574,7 +1574,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 4341
+      "line": 4343
     },
     {
       "command": "Clear-ComputerCache",
@@ -1588,7 +1588,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 4388
+      "line": 4390
     },
     {
       "command": "Get-ExploitedVulnerability",
@@ -1604,7 +1604,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 4561
+      "line": 4563
     },
     {
       "command": "Get-BitLockerReport",
@@ -1618,7 +1618,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 4438
+      "line": 4440
     },
     {
       "command": "Get-SecureBootCertificateStatus",
@@ -1632,7 +1632,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 4508
+      "line": 4510
     },
     {
       "command": "Get-SecurityLoggingStatus",
@@ -1646,7 +1646,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 4709
+      "line": 4711
     },
     {
       "command": "Get-ListeningPort",
@@ -1660,7 +1660,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 4815
+      "line": 4817
     },
     {
       "command": "Get-ShareRisk",
@@ -1674,7 +1674,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 4936
+      "line": 4938
     },
     {
       "command": "Get-ServicePermissionRisk",
@@ -1688,7 +1688,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 5000
+      "line": 5002
     },
     {
       "command": "Get-NtlmUsage",
@@ -1702,7 +1702,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 5137
+      "line": 5139
     },
     {
       "command": "Get-PrivilegedAccountRisk",
@@ -1718,7 +1718,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 5208
+      "line": 5210
     },
     {
       "command": "Get-KerberosRc4Risk",
@@ -1734,7 +1734,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 5291
+      "line": 5293
     },
     {
       "command": "Get-LapsCoverage",
@@ -1750,7 +1750,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 5398
+      "line": 5400
     },
     {
       "command": "Get-CertificateTemplateRisk",
@@ -1766,7 +1766,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 5458
+      "line": 5460
     },
     {
       "command": "Find-ExposedSecret",
@@ -1782,7 +1782,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 5836
+      "line": 5838
     },
     {
       "command": "Find-RiskyPowerShellCode",
@@ -1798,7 +1798,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 5568
+      "line": 5570
     },
     {
       "command": "Find-WorkflowRisk",
@@ -1814,7 +1814,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 5695
+      "line": 5697
     },
     {
       "command": "Get-SecurityBaseline",
@@ -1828,7 +1828,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 6021
+      "line": 6023
     },
     {
       "command": "Enable-FirewallProfile",
@@ -1842,7 +1842,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 6049
+      "line": 6051
     },
     {
       "command": "Disable-FirewallProfile",
@@ -1856,7 +1856,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 6066
+      "line": 6068
     },
     {
       "command": "Disable-DriveEncryption",
@@ -1872,7 +1872,7 @@
       "module": [
         "BitLocker"
       ],
-      "line": 6132
+      "line": 6134
     },
     {
       "command": "Set-UacPrompt",
@@ -1886,7 +1886,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 6084
+      "line": 6086
     },
     {
       "command": "Disable-Uac",
@@ -1900,7 +1900,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 6120
+      "line": 6122
     },
     {
       "command": "Set-CredSspProtection",
@@ -1914,7 +1914,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 6152
+      "line": 6154
     },
     {
       "command": "Set-RemoteDesktopIdleLimit",
@@ -1928,7 +1928,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 6173
+      "line": 6175
     },
     {
       "command": "Add-PermissionAudit",
@@ -1942,7 +1942,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 6192
+      "line": 6194
     },
     {
       "command": "Get-CertificateReport",
@@ -1958,7 +1958,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 8747
+      "line": 8749
     },
     {
       "command": "Test-EndpointCertificate",
@@ -1974,7 +1974,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 8774
+      "line": 8776
     },
     {
       "command": "Remove-ExpiredCertificate",
@@ -1990,7 +1990,7 @@
       "risk": "Disruptive",
       "admin": false,
       "module": [],
-      "line": 8859
+      "line": 8861
     },
     {
       "command": "Import-CertificateFile",
@@ -2004,7 +2004,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 8886
+      "line": 8888
     },
     {
       "command": "Export-CertificateFile",
@@ -2018,7 +2018,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 8918
+      "line": 8920
     },
     {
       "command": "New-TestCertificate",
@@ -2032,7 +2032,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 8955
+      "line": 8957
     },
     {
       "command": "Request-DomainCertificate",
@@ -2046,7 +2046,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 8986
+      "line": 8988
     },
     {
       "command": "Set-RemoteDesktopCertificate",
@@ -2060,7 +2060,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 9024
+      "line": 9026
     },
     {
       "command": "Find-DirectoryUser",
@@ -2076,7 +2076,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6228
+      "line": 6230
     },
     {
       "command": "Get-DirectoryUserReport",
@@ -2092,7 +2092,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6257
+      "line": 6259
     },
     {
       "command": "Unlock-DirectoryUser",
@@ -2108,7 +2108,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6308
+      "line": 6310
     },
     {
       "command": "Get-LockoutSource",
@@ -2124,7 +2124,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6338
+      "line": 6340
     },
     {
       "command": "Reset-DirectoryPassword",
@@ -2140,7 +2140,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6454
+      "line": 6456
     },
     {
       "command": "Reset-PasswordExpiry",
@@ -2156,7 +2156,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6500
+      "line": 6502
     },
     {
       "command": "Set-HomeFolder",
@@ -2172,7 +2172,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6693
+      "line": 6695
     },
     {
       "command": "Find-DuplicateAddress",
@@ -2188,7 +2188,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6733
+      "line": 6735
     },
     {
       "command": "Test-DirectoryCredential",
@@ -2204,7 +2204,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6776
+      "line": 6778
     },
     {
       "command": "Move-StaleDirectoryUser",
@@ -2220,7 +2220,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6549
+      "line": 6551
     },
     {
       "command": "Remove-StaleDirectoryUser",
@@ -2236,7 +2236,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6594
+      "line": 6596
     },
     {
       "command": "Remove-DepartedUser",
@@ -2252,7 +2252,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6633
+      "line": 6635
     },
     {
       "command": "Get-GroupMemberReport",
@@ -2268,7 +2268,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6811
+      "line": 6813
     },
     {
       "command": "Copy-GroupMembership",
@@ -2284,7 +2284,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6843
+      "line": 6845
     },
     {
       "command": "Get-GroupObjectPermission",
@@ -2300,7 +2300,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6881
+      "line": 6883
     },
     {
       "command": "Get-FolderAccessMember",
@@ -2316,7 +2316,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6916
+      "line": 6918
     },
     {
       "command": "Join-ComputerToDomain",
@@ -2330,7 +2330,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 7460
+      "line": 7462
     },
     {
       "command": "Join-ComputerToWorkgroup",
@@ -2344,7 +2344,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 7517
+      "line": 7519
     },
     {
       "command": "Test-DomainTrust",
@@ -2358,7 +2358,7 @@
       "risk": "Read",
       "admin": true,
       "module": [],
-      "line": 7558
+      "line": 7560
     },
     {
       "command": "Repair-DomainTrust",
@@ -2372,7 +2372,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 7577
+      "line": 7579
     },
     {
       "command": "Test-RemoteSignIn",
@@ -2386,7 +2386,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 7600
+      "line": 7602
     },
     {
       "command": "Get-DeletedObject",
@@ -2402,7 +2402,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6963
+      "line": 6965
     },
     {
       "command": "Restore-DeletedObject",
@@ -2418,7 +2418,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6995
+      "line": 6997
     },
     {
       "command": "New-OrganizationalUnit",
@@ -2434,7 +2434,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7025
+      "line": 7027
     },
     {
       "command": "Remove-OrganizationalUnit",
@@ -2450,7 +2450,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7065
+      "line": 7067
     },
     {
       "command": "Move-DirectoryObject",
@@ -2466,7 +2466,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7109
+      "line": 7111
     },
     {
       "command": "Get-DirectorySite",
@@ -2482,7 +2482,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7144
+      "line": 7146
     },
     {
       "command": "New-DirectorySite",
@@ -2498,7 +2498,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7171
+      "line": 7173
     },
     {
       "command": "Set-DirectorySite",
@@ -2514,7 +2514,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7209
+      "line": 7211
     },
     {
       "command": "Get-SiteLink",
@@ -2530,7 +2530,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7254
+      "line": 7256
     },
     {
       "command": "Set-SiteLink",
@@ -2546,7 +2546,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7275
+      "line": 7277
     },
     {
       "command": "New-DirectorySubnet",
@@ -2562,7 +2562,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7335
+      "line": 7337
     },
     {
       "command": "Set-DirectorySubnet",
@@ -2578,7 +2578,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7377
+      "line": 7379
     },
     {
       "command": "Remove-DirectorySubnet",
@@ -2594,7 +2594,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7420
+      "line": 7422
     },
     {
       "command": "Get-DomainControllerList",
@@ -2610,7 +2610,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7638
+      "line": 7640
     },
     {
       "command": "Get-FsmoRole",
@@ -2626,7 +2626,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7658
+      "line": 7660
     },
     {
       "command": "Test-DomainControllerPort",
@@ -2640,7 +2640,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 7827
+      "line": 7829
     },
     {
       "command": "Move-FsmoRole",
@@ -2656,7 +2656,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7680
+      "line": 7682
     },
     {
       "command": "Invoke-FsmoSeizure",
@@ -2672,7 +2672,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7713
+      "line": 7715
     },
     {
       "command": "Get-ReplicationStatus",
@@ -2688,7 +2688,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7746
+      "line": 7748
     },
     {
       "command": "Get-ReplicationDetail",
@@ -2702,7 +2702,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 7777
+      "line": 7779
     },
     {
       "command": "Start-Replication",
@@ -2716,7 +2716,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 7805
+      "line": 7807
     },
     {
       "command": "Get-DomainPasswordPolicy",
@@ -2732,7 +2732,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7846
+      "line": 7848
     },
     {
       "command": "Set-DomainPasswordPolicy",
@@ -2748,7 +2748,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7873
+      "line": 7875
     },
     {
       "command": "Reset-KerberosKey",
@@ -2764,7 +2764,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7940
+      "line": 7942
     },
     {
       "command": "Enable-DirectoryRecycleBin",
@@ -2780,7 +2780,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7968
+      "line": 7970
     },
     {
       "command": "Install-DomainController",
@@ -2796,7 +2796,7 @@
       "module": [
         "ServerManager"
       ],
-      "line": 7992
+      "line": 7994
     },
     {
       "command": "Update-DirectorySchema",
@@ -2810,7 +2810,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 8048
+      "line": 8050
     },
     {
       "command": "Test-DirectoryDatabase",
@@ -2824,7 +2824,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 8076
+      "line": 8078
     },
     {
       "command": "Export-GroupPolicyReport",
@@ -2840,7 +2840,7 @@
       "module": [
         "GroupPolicy"
       ],
-      "line": 8112
+      "line": 8114
     },
     {
       "command": "Reset-GroupPolicyCache",
@@ -2854,7 +2854,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 8146
+      "line": 8148
     },
     {
       "command": "Get-DnsZoneRecord",
@@ -2870,7 +2870,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8231
+      "line": 8233
     },
     {
       "command": "Set-DnsRoundRobin",
@@ -2886,7 +2886,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8262
+      "line": 8264
     },
     {
       "command": "Import-DnsRoundRobin",
@@ -2902,7 +2902,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8315
+      "line": 8317
     },
     {
       "command": "Remove-StaleDnsRecord",
@@ -2918,7 +2918,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8351
+      "line": 8353
     },
     {
       "command": "Remove-DomainControllerDnsRecord",
@@ -2934,7 +2934,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8391
+      "line": 8393
     },
     {
       "command": "Register-DnsName",
@@ -2948,7 +2948,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 8432
+      "line": 8434
     },
     {
       "command": "Set-AzureCaaRecord",
@@ -2966,7 +2966,7 @@
       "module": [
         "Az.Dns"
       ],
-      "line": 8445
+      "line": 8447
     },
     {
       "command": "Get-DhcpScopeReport",
@@ -2982,7 +2982,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8488
+      "line": 8490
     },
     {
       "command": "Get-DhcpLeaseReport",
@@ -2998,7 +2998,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8508
+      "line": 8510
     },
     {
       "command": "Export-DhcpConfiguration",
@@ -3014,7 +3014,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8531
+      "line": 8533
     },
     {
       "command": "New-DhcpScope",
@@ -3030,7 +3030,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8561
+      "line": 8563
     },
     {
       "command": "Install-DhcpRole",
@@ -3046,7 +3046,7 @@
       "module": [
         "ServerManager"
       ],
-      "line": 8660
+      "line": 8662
     },
     {
       "command": "Get-VirtualMachineReport",
@@ -3062,7 +3062,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9067
+      "line": 9069
     },
     {
       "command": "New-VirtualMachine",
@@ -3078,7 +3078,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9088
+      "line": 9090
     },
     {
       "command": "Add-VirtualNetworkAdapter",
@@ -3094,7 +3094,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9162
+      "line": 9164
     },
     {
       "command": "New-VirtualCheckpoint",
@@ -3110,7 +3110,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9193
+      "line": 9195
     },
     {
       "command": "Get-SqlDatabaseReport",
@@ -3128,7 +3128,7 @@
       "module": [
         "SqlServer"
       ],
-      "line": 9238
+      "line": 9240
     },
     {
       "command": "Get-SqlBackupReport",
@@ -3146,7 +3146,7 @@
       "module": [
         "SqlServer"
       ],
-      "line": 9269
+      "line": 9271
     },
     {
       "command": "Get-SqlInstance",
@@ -3160,7 +3160,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 9311
+      "line": 9313
     },
     {
       "command": "Get-WindowsActivation",
@@ -3174,7 +3174,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 9342
+      "line": 9344
     },
     {
       "command": "Install-ProductKey",
@@ -3188,7 +3188,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 9367
+      "line": 9369
     },
     {
       "command": "Install-KmsClientKey",
@@ -3202,7 +3202,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 9408
+      "line": 9410
     },
     {
       "command": "Set-ImageProductKey",
@@ -3216,7 +3216,7 @@
       "risk": "Change",
       "admin": true,
       "module": [],
-      "line": 9444
+      "line": 9446
     },
     {
       "command": "New-UnattendedSetup",
@@ -3230,7 +3230,7 @@
       "risk": "Change",
       "admin": false,
       "module": [],
-      "line": 9468
+      "line": 9470
     },
     {
       "command": "Get-AppPermissionRisk",
@@ -3248,7 +3248,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9692
+      "line": 9694
     },
     {
       "command": "Get-AppSecretExpiry",
@@ -3266,7 +3266,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9785
+      "line": 9787
     },
     {
       "command": "Get-MfaReport",
@@ -3284,7 +3284,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9852
+      "line": 9854
     },
     {
       "command": "Get-LicenseReport",
@@ -3302,7 +3302,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9896
+      "line": 9898
     },
     {
       "command": "Add-UserLicense",
@@ -3320,7 +3320,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9910
+      "line": 9912
     },
     {
       "command": "Remove-UserLicense",
@@ -3338,7 +3338,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9931
+      "line": 9933
     },
     {
       "command": "Rename-CloudUser",
@@ -3356,7 +3356,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9952
+      "line": 9954
     },
     {
       "command": "Import-CloudUserName",
@@ -3374,7 +3374,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9975
+      "line": 9977
     },
     {
       "command": "Get-DeletedCloudUser",
@@ -3392,7 +3392,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 9998
+      "line": 10000
     },
     {
       "command": "Restore-CloudUser",
@@ -3410,7 +3410,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10013
+      "line": 10015
     },
     {
       "command": "Remove-DeletedCloudUser",
@@ -3428,7 +3428,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10033
+      "line": 10035
     },
     {
       "command": "Send-CloudMail",
@@ -3446,7 +3446,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10063
+      "line": 10065
     },
     {
       "command": "Get-MailboxAuditStatus",
@@ -3464,7 +3464,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10110
+      "line": 10112
     },
     {
       "command": "Enable-MailboxAudit",
@@ -3482,7 +3482,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10122
+      "line": 10124
     },
     {
       "command": "Get-InboxRuleEvent",
@@ -3500,7 +3500,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10135
+      "line": 10137
     },
     {
       "command": "Get-Microsoft365Endpoint",
@@ -3516,7 +3516,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 10168
+      "line": 10170
     },
     {
       "command": "Uninstall-Office",
@@ -3530,7 +3530,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 10203
+      "line": 10205
     },
     {
       "command": "Remove-OfficeLeftover",
@@ -3544,7 +3544,7 @@
       "risk": "Disruptive",
       "admin": true,
       "module": [],
-      "line": 10233
+      "line": 10235
     },
     {
       "command": "Disconnect-CloudService",
@@ -3560,7 +3560,7 @@
       "risk": "Read",
       "admin": false,
       "module": [],
-      "line": 10259
+      "line": 10261
     },
     {
       "command": "Get-SharePointSite",
@@ -3578,7 +3578,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10292
+      "line": 10294
     },
     {
       "command": "Set-SharePointSiteLock",
@@ -3596,7 +3596,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10335
+      "line": 10337
     },
     {
       "command": "Get-SharePointUser",
@@ -3614,7 +3614,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10369
+      "line": 10371
     },
     {
       "command": "Get-SharePointGroupMember",
@@ -3632,7 +3632,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10396
+      "line": 10398
     },
     {
       "command": "Get-SharePointDeletedItem",
@@ -3650,7 +3650,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10425
+      "line": 10427
     },
     {
       "command": "Restore-SharePointItem",
@@ -3668,7 +3668,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10448
+      "line": 10450
     },
     {
       "command": "Clear-SharePointRecycleBin",
@@ -3686,7 +3686,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10487
+      "line": 10489
     },
     {
       "command": "Get-DeletedSharePointSite",
@@ -3704,7 +3704,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10526
+      "line": 10528
     },
     {
       "command": "Remove-DeletedSharePointSite",
@@ -3722,7 +3722,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10548
+      "line": 10550
     }
   ]
 }
