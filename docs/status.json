@@ -19,7 +19,7 @@
     },
     "Set-ComputerNetworkIdentity": {
       "status": "working",
-      "note": "Passed on Windows 11 and Debian, also when changing an existing static address. If a change fails on a PC that uses DHCP, the tool requests a new address, which passed 4 of 4 runs on Windows 11."
+      "note": "Passed on Windows 11 and Debian, also when changing an existing static address. If a change fails on a PC that uses DHCP, the address comes back, or the tool says that none was received. Both cases passed on Windows 11."
     },
     "Get-NetworkSummary": {
       "status": "working",
