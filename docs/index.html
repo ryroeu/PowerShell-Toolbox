@@ -75,7 +75,7 @@ thead th { background: var(--surface); color: var(--muted); font-size: 12.5px; f
 tbody tr { border-top: 1px solid var(--soft-line); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 
-.filters { display: grid; grid-template-columns: minmax(0, 1fr) 220px 170px; gap: 10px; margin: 20px 0 11px; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) 220px 190px; gap: 10px; margin: 20px 0 11px; }
 .filters label { display: block; color: var(--muted); font-size: 12.5px; font-weight: 650; }
 .filters input, .filters select { display: block; width: 100%; height: 43px; margin-top: 5px; padding: 0 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--fg); font-size: 14px; font-weight: 400; }
 .filters input::placeholder { color: var(--subtle); }
@@ -98,14 +98,14 @@ tbody tr { border-top: 1px solid var(--soft-line); }
 .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; }
 .status::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: currentColor; }
 .working { color: var(--good); }
-.limited { color: var(--warn); }
+.partial { color: var(--warn); }
 .failing { color: var(--bad); }
-.untested { color: var(--muted); }
-.untested.status::before { border: 1.5px solid currentColor; background: none; }
+.unrecorded, .untested { color: var(--muted); }
+.unrecorded.status::before, .untested.status::before { border: 1.5px solid currentColor; background: none; }
 .group table { table-layout: fixed; }
 .group .table-wrap { margin: 0; border: 0; border-radius: 0; }
 .group th:first-child { width: 36%; }
-.group th:nth-child(2) { width: 170px; }
+.group th:nth-child(2) { width: 195px; }
 .group td code { display: block; font-size: 12.5px; }
 .group td { color: var(--muted); font-size: 13.5px; }
 .group td .name { color: var(--fg); font-weight: 650; }
@@ -281,7 +281,7 @@ Get-Help Find-NetworkHost -Full</code></pre>
   };
   const plural = (number, word) => number + " " + word + (number === 1 ? "" : "s");
   const platformName = (name) => name === "MacOS" ? "macOS" : name;
-  const statuses = { working: "Working", limited: "Works with limits", failing: "Not working", untested: "Not tested" };
+  const statuses = { working: "Working", partial: "Partly tested", failing: "Not working", unrecorded: "No individual result", untested: "Not tested" };
 
   // Tabs
   const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -381,7 +381,7 @@ Get-Help Find-NetworkHost -Full</code></pre>
       return option;
     }));
     list("status", tools, (own) => {
-      const head = make("tr", "", ...["Function", "Status", "How it was tested"].map((text) => { const th = make("th", "", text); th.scope = "col"; return th; }));
+      const head = make("tr", "", ...["Function", "Status", "Test record"].map((text) => { const th = make("th", "", text); th.scope = "col"; return th; }));
       const rows = own.map((tool) => make("tr", "",
         make("td", "", make("span", "name", tool.title), make("code", "", functionLink(tool, catalog.commit))),
         make("td", "", make("span", "status " + tool.status, statuses[tool.status])),
