@@ -1,977 +1,977 @@
 {
-  "about": "Taken from the test record of December 24, 2026, on a Windows 11 virtual machine and a Debian one. No failures were open at the end. The record names results for only some functions, so the others are marked \"No individual result\". Nothing was tested on macOS.",
+  "about": "Test results from December 24 and 25, 2026, on Windows 11 and Debian virtual machines, with a few tools also run on macOS. \"Working\" means that the tool ran on a real system. \"Simulated only\" means that it worked against a stand-in for the real server or cloud service. No tool is known to be failing.",
   "functions": {
     "Get-MacAddress": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Get-IPConfiguration": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-NetworkDevice": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-NetBandwidth": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-ComputerNetworkIdentity": {
       "status": "working",
-      "note": "Passed on Windows 11 and Debian. If a change fails on a PC that uses DHCP, the tool now requests a new address. That recovery passed 4 of 4 runs on Windows 11."
+      "note": "Passed on Windows 11 and Debian, also when changing an existing static address. If a change fails on a PC that uses DHCP, the tool requests a new address, which passed 4 of 4 runs on Windows 11."
     },
     "Get-NetworkSummary": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Get-IPAddressList": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Clear-DhcpLease": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Update-DhcpLease": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Clear-ArpCache": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-ArpRetryCount": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Start-TcpListener": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Send-TcpMessage": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Get-GeoLocation": {
       "status": "untested",
       "note": "Needs a Google API key."
     },
     "Test-NetworkPort": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Debian. No Windows run is recorded."
     },
     "Test-WebService": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Debian. No Windows run is recorded."
     },
     "Find-NetworkHost": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Connect-VpnProfile": {
       "status": "partial",
-      "note": "Connected on Debian. On Windows, only the failure message was seen."
+      "note": "Connected on Debian. On Windows 11 there was no VPN server, so only the failure message was seen."
     },
     "Get-DnsServerSetting": {
       "status": "working",
-      "note": "Ran on Debian with the DNS tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Windows 11 and Debian."
     },
     "Set-DnsServerSetting": {
       "status": "working",
-      "note": "Ran on Debian with the DNS tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Windows 11 and Debian."
     },
     "Clear-DnsCache": {
       "status": "working",
-      "note": "Ran from the Windows app on Windows 11, and on Debian with the DNS tools."
+      "note": "Ran on Windows 11. Debian had no DNS cache to clear, and the tool said so."
     },
     "Get-WiFiEvent": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11. The computer had no Wi-Fi, so only network events were seen."
     },
     "Get-WiFiProfile": {
       "status": "untested",
-      "note": "The test computer had no Wi-Fi."
+      "note": "Needs Wi-Fi, which the test computer did not have."
     },
     "Get-WiFiDetail": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "partial",
+      "note": "Ran on Windows 11 without Wi-Fi hardware, so real Wi-Fi data was not seen."
     },
     "New-WiFiReport": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "partial",
+      "note": "Ran on Windows 11 without Wi-Fi hardware, so real Wi-Fi data was not seen."
     },
     "Get-NetworkCertificate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-CurrentUserInfo": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-ComputerInventory": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-HardwareSummary": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Get-UptimeReport": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Get-BiosInfo": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-MotherboardInfo": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-DiskLayout": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Get-DriverInventory": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-InstalledProgram": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-ServiceStatus": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Start-ServiceAndWait": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11. Protected and dependent services were refused, as intended."
     },
     "Stop-ServiceAndWait": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11. Protected and dependent services were refused, as intended."
     },
     "Get-ServiceAccountUsage": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-ProcessUsage": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Stop-RunningProcess": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian. A missing program name on Debian was fixed."
     },
     "Get-PendingReboot": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-DiskSpaceReport": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-StabilityScore": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-DiskCheckResult": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-EventLogSummary": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Export-EventLogFile": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Clear-EventLogArchive": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Send-DiskSpaceAlert": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Send-SmtpMessage": {
       "status": "working",
-      "note": "Sent mail on Windows 11 and Debian."
+      "note": "Sent mail to a test server from Windows 11 and Debian."
     },
     "Get-FileInventory": {
       "status": "working",
-      "note": "Ran on Debian with the file tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Windows 11, Debian and macOS."
     },
     "Find-DuplicateFile": {
       "status": "working",
-      "note": "Ran on Debian with the file tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Windows 11, Debian and macOS."
     },
     "Compare-CsvFile": {
       "status": "working",
-      "note": "Ran on Debian with the file tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Edit-TextInFile": {
       "status": "working",
-      "note": "Ran on Debian with the file tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Rename-FileText": {
       "status": "working",
-      "note": "Ran on Debian with the file tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Rename-FileSequence": {
       "status": "working",
-      "note": "Ran on Debian with the file tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Rename-FileExtension": {
       "status": "working",
-      "note": "Ran on Debian with the file tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Set-AdministratorOwnership": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Remove-TemporaryFile": {
       "status": "working",
-      "note": "Ran on Debian with the file tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Windows 11."
     },
     "Get-SignedInUser": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-LocalAccount": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Enable-LocalAccount": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 with a test account. Turning off your own account is refused."
     },
     "Disable-LocalAccount": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 with a test account. Turning off your own account is refused."
     },
     "Get-UserProfileList": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Remove-UserProfile": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Deleted a test profile on Windows 11. A profile in use is refused."
     },
     "Repair-ShellFolder": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-RegistryValue": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-ComputerDescription": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-HibernationState": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Expand-DiskPartition": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Enlarged a test virtual disk on Windows 11."
     },
     "Get-TimeSource": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-TimeSource": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-ComputerTimeZone": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-WindowsComponent": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Add-WindowsComponent": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Remove-WindowsComponent": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Add-ServerManagementTool": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11. A failure on Windows on ARM was fixed."
     },
     "Get-StoreApp": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Remove-StoreApp": {
-      "status": "untested",
-      "note": "Not run."
+      "status": "partial",
+      "note": "Only \"not found\" and \"nothing to remove\" were seen on Windows 11. No app was removed."
     },
     "Test-WmiRepository": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Repair-WmiRepository": {
       "status": "partial",
-      "note": "The full reset was not run. There is no individual result for the default repair."
+      "note": "The default repair worked on Windows 11. The full reset was not run."
     },
     "Restart-RemoteComputer": {
-      "status": "working",
-      "note": "Ran on Windows 11 with the restart tools, which were recorded as a group."
+      "status": "partial",
+      "note": "Restarted a Windows 11 computer over SSH. PowerShell remoting was not tried."
     },
     "Restart-LongRunningComputer": {
       "status": "working",
-      "note": "Ran on Windows 11 and Debian with the restart tools, which were recorded as a group."
+      "note": "Restarted Debian. On Windows 11, the restart was scheduled and then canceled."
     },
     "Restart-ToStartupOption": {
-      "status": "working",
-      "note": "Ran on Windows 11 with the restart tools, which were recorded as a group."
+      "status": "partial",
+      "note": "Windows 11 accepted the restart, which was then canceled."
     },
     "Get-InstalledUpdate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-AvailableUpdate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Install-AvailableUpdate": {
       "status": "working",
-      "note": "Installed a real update (KB5143899) on Windows 11. Windows does not allow this over SSH, and the tool says so."
+      "note": "Installed a real update on Windows 11. Windows does not allow this over SSH, and the tool says so."
     },
     "Set-AutomaticUpdate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Reset-WindowsUpdateCache": {
       "status": "partial",
-      "note": "Clearing the download queue was not run. There is no individual result for the rest."
+      "note": "Ran on Windows 11. Clearing the download queue was not run."
     },
     "Add-UpdateToImage": {
       "status": "partial",
-      "note": "Tested only with a bad update, which it should reject. Adding a good update was not tested."
+      "note": "Tested only with a bad update, which left the image unchanged. No successful update was tried."
     },
     "Get-PowerShellInfo": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11, Debian and macOS."
     },
     "Install-LatestPowerShell": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "partial",
+      "note": "The newest PowerShell was already on Windows 11, so nothing was installed."
     },
     "Set-ScriptExecutionPolicy": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 for the current user. The Store version of PowerShell cannot set it for the whole computer."
     },
     "Add-PowerShellContextMenu": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-InstalledModuleList": {
       "status": "working",
-      "note": "Ran on Debian with the module tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Windows 11, Debian and macOS."
     },
     "Install-GalleryModule": {
       "status": "working",
-      "note": "Ran on Debian with the module tools, which were recorded as a group. No individual result for Windows."
+      "note": "Installed a module on Debian. On Windows 11 it was already installed."
     },
     "Remove-OldModuleVersion": {
       "status": "working",
-      "note": "Ran on Debian with the module tools, which were recorded as a group. No individual result for Windows."
+      "note": "Removed an old version on Debian. Windows 11 had none to remove."
     },
     "Add-ModuleFolder": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Set-RepositoryTrust": {
       "status": "working",
-      "note": "Ran on Debian with the module tools, which were recorded as a group. No individual result for Windows."
+      "note": "Ran on Windows 11 and Debian."
     },
     "Get-WinRmListener": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Enable-RemoteManagement": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-TrustedHostList": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-CredentialDelegation": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Enable-RemoteDesktop": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Disable-RemoteDesktop": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Install-OpenSsh": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Copy-FileToComputer": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Copied files on Windows 11 over a remote connection to the same computer. A second computer was not tried."
     },
     "Clear-ComputerCache": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-ExploitedVulnerability": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11, Debian and macOS. A stray error message was fixed."
     },
     "Get-BitLockerReport": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-SecureBootCertificateStatus": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-SecurityLoggingStatus": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-ListeningPort": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-ShareRisk": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-ServicePermissionRisk": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-NtlmUsage": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-PrivilegedAccountRisk": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Get-KerberosRc4Risk": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Get-LapsCoverage": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Get-CertificateTemplateRisk": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Find-ExposedSecret": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11, Debian and macOS."
     },
     "Find-RiskyPowerShellCode": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11, Debian and macOS."
     },
     "Find-WorkflowRisk": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on macOS and found every planted problem in a sample workflow. No Windows run is recorded."
     },
     "Get-SecurityBaseline": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Enable-FirewallProfile": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Disable-FirewallProfile": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Disable-DriveEncryption": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "untested",
+      "note": "The test drive was not encrypted, so there was nothing to turn off."
     },
     "Set-UacPrompt": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Disable-Uac": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Changed the setting on Windows 11 and put it back. Windows was not restarted with it off."
     },
     "Set-CredSspProtection": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-RemoteDesktopIdleLimit": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Add-PermissionAudit": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Get-CertificateReport": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11 and Debian."
     },
     "Test-EndpointCertificate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Checked valid and expired certificates on Debian. On Windows 11, only a server that could not be reached was tried."
     },
     "Remove-ExpiredCertificate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Import-CertificateFile": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Export-CertificateFile": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "New-TestCertificate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Request-DomainCertificate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "untested",
+      "note": "Needs a certificate server. Without one, only the expected error was seen."
     },
     "Set-RemoteDesktopCertificate": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Find-DirectoryUser": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-DirectoryUserReport": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Unlock-DirectoryUser": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-LockoutSource": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Reset-DirectoryPassword": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Reset-PasswordExpiry": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-HomeFolder": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Find-DuplicateAddress": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Test-DirectoryCredential": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Move-StaleDirectoryUser": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Remove-StaleDirectoryUser": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Remove-DepartedUser": {
-      "status": "partial",
-      "note": "Deleting the user's folders was not run. There is no individual result for the rest."
+      "status": "simulated",
+      "note": "Turning off and deleting the account worked against a simulated domain. Deleting the user's folders was not tested."
     },
     "Get-GroupMemberReport": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Copy-GroupMembership": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-GroupObjectPermission": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Get-FolderAccessMember": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Join-ComputerToDomain": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Join-ComputerToWorkgroup": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Test-DomainTrust": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Repair-DomainTrust": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Test-RemoteSignIn": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Get-DeletedObject": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Restore-DeletedObject": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "New-OrganizationalUnit": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Remove-OrganizationalUnit": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Move-DirectoryObject": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-DirectorySite": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "New-DirectorySite": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-DirectorySite": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-SiteLink": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-SiteLink": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "New-DirectorySubnet": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-DirectorySubnet": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Remove-DirectorySubnet": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-DomainControllerList": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-FsmoRole": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Test-DomainControllerPort": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11, but not against a real domain controller."
     },
     "Move-FsmoRole": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Invoke-FsmoSeizure": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-ReplicationStatus": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Works against a simulated domain after a fix. Never run on a real one."
     },
     "Get-ReplicationDetail": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Start-Replication": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Get-DomainPasswordPolicy": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-DomainPasswordPolicy": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Reset-KerberosKey": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Enable-DirectoryRecycleBin": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Install-DomainController": {
       "status": "untested",
-      "note": "Never run. Only checked against Microsoft documentation."
+      "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Update-DirectorySchema": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs Windows Server setup files. Only the error for the missing adprep program was seen."
     },
     "Test-DirectoryDatabase": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Export-GroupPolicyReport": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Reset-GroupPolicyCache": {
-      "status": "unrecorded",
-      "note": "Most Active Directory tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Get-DnsZoneRecord": {
-      "status": "unrecorded",
-      "note": "Most DNS server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated DNS server. Never run on a real one."
     },
     "Set-DnsRoundRobin": {
-      "status": "unrecorded",
-      "note": "Most DNS server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Works against a simulated DNS server after a fix. Never run on a real one."
     },
     "Import-DnsRoundRobin": {
-      "status": "unrecorded",
-      "note": "Most DNS server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Works against a simulated DNS server after a fix. Never run on a real one."
     },
     "Remove-StaleDnsRecord": {
-      "status": "unrecorded",
-      "note": "Most DNS server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated DNS server. Never run on a real one."
     },
     "Remove-DomainControllerDnsRecord": {
-      "status": "unrecorded",
-      "note": "Most DNS server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated DNS server. Never run on a real one."
     },
     "Register-DnsName": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Set-AzureCaaRecord": {
-      "status": "unrecorded",
-      "note": "The record does not mention this tool."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Get-DhcpScopeReport": {
-      "status": "unrecorded",
-      "note": "Most DHCP server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated DHCP server. Never run on a real one."
     },
     "Get-DhcpLeaseReport": {
-      "status": "unrecorded",
-      "note": "Most DHCP server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated DHCP server. Never run on a real one."
     },
     "Export-DhcpConfiguration": {
-      "status": "unrecorded",
-      "note": "Most DHCP server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated DHCP server. Never run on a real one."
     },
     "New-DhcpScope": {
-      "status": "unrecorded",
-      "note": "Most DHCP server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated DHCP server. Never run on a real one."
     },
     "Install-DhcpRole": {
-      "status": "unrecorded",
-      "note": "Most DHCP server tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Get-VirtualMachineReport": {
       "status": "untested",
-      "note": "Never run. Only checked against Microsoft documentation."
+      "note": "Needs Hyper-V. Only checked against Microsoft's documentation."
     },
     "New-VirtualMachine": {
       "status": "untested",
-      "note": "Never run. Only checked against Microsoft documentation."
+      "note": "Needs Hyper-V. Only checked against Microsoft's documentation."
     },
     "Add-VirtualNetworkAdapter": {
       "status": "untested",
-      "note": "Never run. Only checked against Microsoft documentation."
+      "note": "Needs Hyper-V. Only checked against Microsoft's documentation."
     },
     "New-VirtualCheckpoint": {
       "status": "untested",
-      "note": "Never run. Only checked against Microsoft documentation."
+      "note": "Needs Hyper-V. Only checked against Microsoft's documentation."
     },
     "Get-SqlDatabaseReport": {
-      "status": "unrecorded",
-      "note": "Most SQL Server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SQL Server. Never run on a real one."
     },
     "Get-SqlBackupReport": {
-      "status": "unrecorded",
-      "note": "Most SQL Server tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SQL Server. Never run on a real one."
     },
     "Get-SqlInstance": {
-      "status": "unrecorded",
-      "note": "Most SQL Server tools were tested only against simulated data. The record does not say which."
+      "status": "partial",
+      "note": "Ran on Windows 11, which had no SQL Server to find."
     },
     "Get-WindowsActivation": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "working",
+      "note": "Ran on Windows 11."
     },
     "Install-ProductKey": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "partial",
+      "note": "Tested only with an invalid key, which Windows 11 rejected."
     },
     "Install-KmsClientKey": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Set-ImageProductKey": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "partial",
+      "note": "Only the error for a missing folder was seen."
     },
     "New-UnattendedSetup": {
-      "status": "unrecorded",
-      "note": "Most local tools ran on Windows 11. The record does not say which."
+      "status": "partial",
+      "note": "Built the answer file on Windows 11. Building an ISO was not run."
     },
     "Get-AppPermissionRisk": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-AppSecretExpiry": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-MfaReport": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-LicenseReport": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Add-UserLicense": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Remove-UserLicense": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Rename-CloudUser": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Import-CloudUserName": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-DeletedCloudUser": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Restore-CloudUser": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Remove-DeletedCloudUser": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Send-CloudMail": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Works against a simulated Microsoft 365 after a fix. Never run on a real tenant."
     },
     "Get-MailboxAuditStatus": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Enable-MailboxAudit": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-InboxRuleEvent": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-Microsoft365Endpoint": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "working",
+      "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Uninstall-Office": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "The test computer had no Office to uninstall."
     },
     "Remove-OfficeLeftover": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "untested",
+      "note": "No run is recorded."
     },
     "Disconnect-CloudService": {
-      "status": "unrecorded",
-      "note": "Most Microsoft 365 and Entra tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-SharePointSite": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Set-SharePointSiteLock": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Get-SharePointUser": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Get-SharePointGroupMember": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Get-SharePointDeletedItem": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Restore-SharePointItem": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Clear-SharePointRecycleBin": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Get-DeletedSharePointSite": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Remove-DeletedSharePointSite": {
-      "status": "unrecorded",
-      "note": "Most SharePoint tools were tested only against simulated data. The record does not say which."
+      "status": "simulated",
+      "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     }
   }
 }

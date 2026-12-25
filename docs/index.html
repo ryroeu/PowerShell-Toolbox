@@ -100,8 +100,9 @@ tbody tr { border-top: 1px solid var(--soft-line); }
 .working { color: var(--good); }
 .partial { color: var(--warn); }
 .failing { color: var(--bad); }
-.unrecorded, .untested { color: var(--muted); }
-.unrecorded.status::before, .untested.status::before { border: 1.5px solid currentColor; background: none; }
+.simulated { color: var(--accent); }
+.untested { color: var(--muted); }
+.untested.status::before { border: 1.5px solid currentColor; background: none; }
 .group table { table-layout: fixed; }
 .group .table-wrap { margin: 0; border: 0; border-radius: 0; }
 .group th:first-child { width: 36%; }
@@ -281,7 +282,7 @@ Get-Help Find-NetworkHost -Full</code></pre>
   };
   const plural = (number, word) => number + " " + word + (number === 1 ? "" : "s");
   const platformName = (name) => name === "MacOS" ? "macOS" : name;
-  const statuses = { working: "Working", partial: "Partly tested", failing: "Not working", unrecorded: "No individual result", untested: "Not tested" };
+  const statuses = { working: "Working", partial: "Partly tested", failing: "Not working", simulated: "Simulated only", untested: "Not tested" };
 
   // Tabs
   const tabs = [...document.querySelectorAll('[role="tab"]')];
