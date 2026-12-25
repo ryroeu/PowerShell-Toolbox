@@ -1,0 +1,3728 @@
+{
+  "commit": "743ee004969ab9132ca34abca28e5f0694371b7a",
+  "tools": [
+    {
+      "command": "Get-MacAddress",
+      "title": "MAC addresses",
+      "about": "Lists the MAC addresses of network adapters on Windows or Linux.",
+      "category": "Networking",
+      "group": "Adapters and addresses",
+      "platform": [
+        "Windows",
+        "Linux"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 198
+    },
+    {
+      "command": "Get-IPConfiguration",
+      "title": "IP configuration",
+      "about": "Shows the full ipconfig report for every adapter.",
+      "category": "Networking",
+      "group": "Adapters and addresses",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 681
+    },
+    {
+      "command": "Get-NetworkDevice",
+      "title": "Network devices and drivers",
+      "about": "Lists network hardware with its status, MAC address and driver version.",
+      "category": "Networking",
+      "group": "Adapters and addresses",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1383
+    },
+    {
+      "command": "Get-NetBandwidth",
+      "title": "Measure bandwidth",
+      "about": "Measures how much traffic each network adapter is sending and receiving, in Mbps.",
+      "category": "Networking",
+      "group": "Adapters and addresses",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 243
+    },
+    {
+      "command": "Set-ComputerNetworkIdentity",
+      "title": "Set static IP, DNS and computer name",
+      "about": "Gives this computer a static IPv4 address, DNS servers and a new name. Replaces the adapter's current IPv4 addresses and gateway.",
+      "category": "Networking",
+      "group": "Adapters and addresses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 503
+    },
+    {
+      "command": "Get-NetworkSummary",
+      "title": "Network summary",
+      "about": "Shows this computer's IP address, network, router, DNS servers and, if you want, its public IP address.",
+      "category": "Networking",
+      "group": "Adapters and addresses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 874
+    },
+    {
+      "command": "Get-IPAddressList",
+      "title": "IP addresses",
+      "about": "Lists the IP addresses of this computer.",
+      "category": "Networking",
+      "group": "Adapters and addresses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 835
+    },
+    {
+      "command": "Clear-DhcpLease",
+      "title": "Release DHCP address",
+      "about": "Releases the IP address this computer got from DHCP.",
+      "category": "Networking",
+      "group": "DHCP and ARP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 445
+    },
+    {
+      "command": "Update-DhcpLease",
+      "title": "Renew DHCP address",
+      "about": "Renews the IP address this computer gets from DHCP.",
+      "category": "Networking",
+      "group": "DHCP and ARP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 465
+    },
+    {
+      "command": "Clear-ArpCache",
+      "title": "Clear ARP cache",
+      "about": "Clears remembered neighbor addresses: ARP for IPv4, neighbor discovery for IPv6.",
+      "category": "Networking",
+      "group": "DHCP and ARP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 330
+    },
+    {
+      "command": "Set-ArpRetryCount",
+      "title": "Set ARP retry count",
+      "about": "Sets how many times Windows repeats an ARP request at startup to check for a duplicate IP address.",
+      "category": "Networking",
+      "group": "DHCP and ARP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 401
+    },
+    {
+      "command": "Start-TcpListener",
+      "title": "Listen on a TCP port",
+      "about": "Listens on a TCP port and shows the text it receives, to test that a connection gets through.",
+      "category": "Networking",
+      "group": "Connection tests",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 692
+    },
+    {
+      "command": "Send-TcpMessage",
+      "title": "Send text to a TCP port",
+      "about": "Sends a line of text to a TCP port, for example to the TCP listener on another computer.",
+      "category": "Networking",
+      "group": "Connection tests",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 768
+    },
+    {
+      "command": "Get-GeoLocation",
+      "title": "Find this computer's location",
+      "about": "Estimates this computer's location with the Google Geolocation API.",
+      "category": "Networking",
+      "group": "Connection tests",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 806
+    },
+    {
+      "command": "Test-NetworkPort",
+      "title": "Test TCP ports",
+      "about": "Checks whether TCP ports on a computer can be reached.",
+      "category": "Networking",
+      "group": "Connection tests",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 984
+    },
+    {
+      "command": "Test-WebService",
+      "title": "Test websites",
+      "about": "Checks whether websites or web services answer, and how fast.",
+      "category": "Networking",
+      "group": "Connection tests",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1020
+    },
+    {
+      "command": "Find-NetworkHost",
+      "title": "Scan a network for devices",
+      "about": "Scans a network for computers and devices that answer a ping.",
+      "category": "Networking",
+      "group": "Connection tests",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 922
+    },
+    {
+      "command": "Connect-VpnProfile",
+      "title": "Connect a VPN",
+      "about": "Connects a VPN that is already set up on this computer.",
+      "category": "Networking",
+      "group": "Connection tests",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 1177
+    },
+    {
+      "command": "Get-DnsServerSetting",
+      "title": "DNS servers in use",
+      "about": "Shows which DNS servers this computer uses.",
+      "category": "Networking",
+      "group": "DNS client",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1059
+    },
+    {
+      "command": "Set-DnsServerSetting",
+      "title": "Change DNS servers",
+      "about": "Changes the DNS servers this computer uses.",
+      "category": "Networking",
+      "group": "DNS client",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 1099
+    },
+    {
+      "command": "Clear-DnsCache",
+      "title": "Clear the DNS cache",
+      "about": "Clears the remembered DNS answers on this computer.",
+      "category": "Networking",
+      "group": "DNS client",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 1146
+    },
+    {
+      "command": "Get-WiFiEvent",
+      "title": "Wi-Fi and network events",
+      "about": "Shows recent Windows events about Wi-Fi, sign-in to networks, sleep and errors.",
+      "category": "Networking",
+      "group": "Wi-Fi",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 1224
+    },
+    {
+      "command": "Get-WiFiProfile",
+      "title": "Saved Wi-Fi networks",
+      "about": "Lists the Wi-Fi networks saved on this computer.",
+      "category": "Networking",
+      "group": "Wi-Fi",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1308
+    },
+    {
+      "command": "Get-WiFiDetail",
+      "title": "All Wi-Fi details",
+      "about": "Shows everything netsh knows about Wi-Fi: adapters, drivers, settings and nearby networks.",
+      "category": "Networking",
+      "group": "Wi-Fi",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1297
+    },
+    {
+      "command": "New-WiFiReport",
+      "title": "Create the Windows Wi-Fi report",
+      "about": "Creates the full Windows Wi-Fi report as a web page.",
+      "category": "Networking",
+      "group": "Wi-Fi",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 1319
+    },
+    {
+      "command": "Get-NetworkCertificate",
+      "title": "Sign-in certificates",
+      "about": "Lists the personal certificates that this computer and user can sign in to networks with.",
+      "category": "Networking",
+      "group": "Wi-Fi",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1347
+    },
+    {
+      "command": "Get-CurrentUserInfo",
+      "title": "Current user and domain",
+      "about": "Shows the user name and domain this session runs as.",
+      "category": "Networking",
+      "group": "Wi-Fi",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1368
+    },
+    {
+      "command": "Get-ComputerInventory",
+      "title": "Full computer inventory",
+      "about": "Collects a full inventory of this computer: model, Windows, processor, disks, network and busiest processes.",
+      "category": "System inventory",
+      "group": "Overview",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1414
+    },
+    {
+      "command": "Get-HardwareSummary",
+      "title": "Hardware summary",
+      "about": "Shows the processor, memory, disk space and operating system of this computer.",
+      "category": "System inventory",
+      "group": "Overview",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1602
+    },
+    {
+      "command": "Get-UptimeReport",
+      "title": "Uptime",
+      "about": "Shows how long computers have been running since the last restart.",
+      "category": "System inventory",
+      "group": "Overview",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1731
+    },
+    {
+      "command": "Get-BiosInfo",
+      "title": "BIOS information",
+      "about": "Shows the BIOS maker, version, release date and serial number.",
+      "category": "System inventory",
+      "group": "Hardware",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1469
+    },
+    {
+      "command": "Get-MotherboardInfo",
+      "title": "Motherboard and chassis",
+      "about": "Shows the motherboard, chassis type, asset tag and BIOS version.",
+      "category": "System inventory",
+      "group": "Hardware",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1503
+    },
+    {
+      "command": "Get-DiskLayout",
+      "title": "Disks",
+      "about": "Lists the disks in this computer with their type, size and drive letters or mount points.",
+      "category": "System inventory",
+      "group": "Hardware",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1667
+    },
+    {
+      "command": "Get-DriverInventory",
+      "title": "Installed drivers",
+      "about": "Lists installed device drivers with their version, date and signature.",
+      "category": "System inventory",
+      "group": "Software",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1557
+    },
+    {
+      "command": "Get-InstalledProgram",
+      "title": "Installed programs",
+      "about": "Lists installed programs with their version, publisher and uninstall command.",
+      "category": "System inventory",
+      "group": "Software",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1573
+    },
+    {
+      "command": "Get-ServiceStatus",
+      "title": "Services",
+      "about": "Lists services and whether they are running.",
+      "category": "Services and processes",
+      "group": "Services",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1766
+    },
+    {
+      "command": "Start-ServiceAndWait",
+      "title": "Start services",
+      "about": "Starts Windows services and waits until they are running.",
+      "category": "Services and processes",
+      "group": "Services",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 1818
+    },
+    {
+      "command": "Stop-ServiceAndWait",
+      "title": "Stop services",
+      "about": "Stops Windows services and waits until they have stopped. Services that Windows cannot do without are refused.",
+      "category": "Services and processes",
+      "group": "Services",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 1858
+    },
+    {
+      "command": "Get-ServiceAccountUsage",
+      "title": "Where service accounts are used",
+      "about": "Finds the services, scheduled tasks and IIS application pools that run under a user or service account.",
+      "category": "Services and processes",
+      "group": "Services",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 1917
+    },
+    {
+      "command": "Get-ProcessUsage",
+      "title": "Running programs",
+      "about": "Lists running programs with the processor and memory they use.",
+      "category": "Services and processes",
+      "group": "Processes",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 1989
+    },
+    {
+      "command": "Stop-RunningProcess",
+      "title": "Close programs",
+      "about": "Closes running programs by name or number, on this computer or others.",
+      "category": "Services and processes",
+      "group": "Processes",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [],
+      "line": 2037
+    },
+    {
+      "command": "Get-PendingReboot",
+      "title": "Pending restarts",
+      "about": "Shows whether Windows computers are waiting for a restart, and why.",
+      "category": "Monitoring and event logs",
+      "group": "Health",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2079
+    },
+    {
+      "command": "Get-DiskSpaceReport",
+      "title": "Free disk space",
+      "about": "Shows the free space on every fixed drive and marks the ones that are nearly full.",
+      "category": "Monitoring and event logs",
+      "group": "Health",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2343
+    },
+    {
+      "command": "Get-StabilityScore",
+      "title": "Stability score",
+      "about": "Shows the Windows stability score, from 1 (unstable) to 10 (stable).",
+      "category": "Monitoring and event logs",
+      "group": "Health",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2145
+    },
+    {
+      "command": "Get-DiskCheckResult",
+      "title": "Disk check results",
+      "about": "Shows the results of earlier disk checks (CHKDSK) from the event log.",
+      "category": "Monitoring and event logs",
+      "group": "Health",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2166
+    },
+    {
+      "command": "Get-EventLogSummary",
+      "title": "Recent errors and warnings",
+      "about": "Lists the newest errors and warnings in the event logs, with the most frequent first.",
+      "category": "Monitoring and event logs",
+      "group": "Event logs",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2192
+    },
+    {
+      "command": "Export-EventLogFile",
+      "title": "Save event logs to files",
+      "about": "Saves Windows event logs as .evtx files, from this computer or others.",
+      "category": "Monitoring and event logs",
+      "group": "Event logs",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 2241
+    },
+    {
+      "command": "Clear-EventLogArchive",
+      "title": "Save and empty event logs",
+      "about": "Saves Windows event logs as .evtx files, checks the files, and then empties the logs.",
+      "category": "Monitoring and event logs",
+      "group": "Event logs",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 2270
+    },
+    {
+      "command": "Send-DiskSpaceAlert",
+      "title": "Email a low disk space warning",
+      "about": "Emails a warning if a drive is nearly full. Nothing is sent when every drive has enough space.",
+      "category": "Monitoring and event logs",
+      "group": "Email",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 2376
+    },
+    {
+      "command": "Send-SmtpMessage",
+      "title": "Send an email",
+      "about": "Sends an email through a mail server (SMTP). For Microsoft 365, use the Microsoft 365 tool instead.",
+      "category": "Monitoring and event logs",
+      "group": "Email",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 2428
+    },
+    {
+      "command": "Get-FileInventory",
+      "title": "List files",
+      "about": "Lists the files in a folder with their size and dates.",
+      "category": "Files and folders",
+      "group": "Find",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2514
+    },
+    {
+      "command": "Find-DuplicateFile",
+      "title": "Find duplicate files",
+      "about": "Finds files with the same content, whatever their names are.",
+      "category": "Files and folders",
+      "group": "Find",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2547
+    },
+    {
+      "command": "Compare-CsvFile",
+      "title": "Compare two CSV files",
+      "about": "Compares two CSV files by one column, for example to find computers that are missing from a list.",
+      "category": "Files and folders",
+      "group": "Find",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2586
+    },
+    {
+      "command": "Edit-TextInFile",
+      "title": "Find and replace in a file",
+      "about": "Replaces text in a file and keeps a copy of the original next to it.",
+      "category": "Files and folders",
+      "group": "Change",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 2625
+    },
+    {
+      "command": "Rename-FileText",
+      "title": "Replace text in file names",
+      "about": "Replaces part of the name of every file in a folder, such as spaces with underscores.",
+      "category": "Files and folders",
+      "group": "Change",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 2668
+    },
+    {
+      "command": "Rename-FileSequence",
+      "title": "Rename files to a numbered series",
+      "about": "Renames the files in a folder to a name with a number, such as photo_0001.jpg, in order of their current names.",
+      "category": "Files and folders",
+      "group": "Change",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 2728
+    },
+    {
+      "command": "Rename-FileExtension",
+      "title": "Change file extensions",
+      "about": "Changes the extension of every matching file in a folder. The content is not converted.",
+      "category": "Files and folders",
+      "group": "Change",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 2698
+    },
+    {
+      "command": "Set-AdministratorOwnership",
+      "title": "Take ownership of a file or folder",
+      "about": "Makes the Administrators group the owner of a file or folder and gives it full control.",
+      "category": "Files and folders",
+      "group": "Change",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 2792
+    },
+    {
+      "command": "Remove-TemporaryFile",
+      "title": "Delete temporary files",
+      "about": "Deletes old files from the temporary folders of this computer. Files in use are skipped.",
+      "category": "Files and folders",
+      "group": "Clean up",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 2830
+    },
+    {
+      "command": "Get-SignedInUser",
+      "title": "Who is signed in",
+      "about": "Shows who is signed in to Windows computers, at the screen or through Remote Desktop.",
+      "category": "Users and profiles",
+      "group": "Accounts",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2877
+    },
+    {
+      "command": "Get-LocalAccount",
+      "title": "Local accounts",
+      "about": "Lists the local accounts of Windows computers and shows which ones are administrators.",
+      "category": "Users and profiles",
+      "group": "Accounts",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2912
+    },
+    {
+      "command": "Enable-LocalAccount",
+      "title": "Turn on a local account",
+      "about": "Turns on a local Windows account and can give it a new password.",
+      "category": "Users and profiles",
+      "group": "Accounts",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 2944
+    },
+    {
+      "command": "Disable-LocalAccount",
+      "title": "Turn off a local account",
+      "about": "Turns off a local Windows account. Its files are kept.",
+      "category": "Users and profiles",
+      "group": "Accounts",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 2968
+    },
+    {
+      "command": "Get-UserProfileList",
+      "title": "User profiles",
+      "about": "Lists the user profiles on Windows computers with their owner and last use.",
+      "category": "Users and profiles",
+      "group": "Profiles",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 2987
+    },
+    {
+      "command": "Remove-UserProfile",
+      "title": "Delete a user profile",
+      "about": "Deletes a user's profile from a Windows computer: the folder with all files in it, and its registry entry. The account itself stays.",
+      "category": "Users and profiles",
+      "group": "Profiles",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 3018
+    },
+    {
+      "command": "Repair-ShellFolder",
+      "title": "Repair Desktop and Documents locations",
+      "about": "Points the current user's Desktop, Documents and other personal folders back to one location, and saves the old values first.",
+      "category": "Users and profiles",
+      "group": "Profiles",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 3051
+    },
+    {
+      "command": "Get-RegistryValue",
+      "title": "Registry values",
+      "about": "Shows the values of a Windows registry key, and can check one of them against an expected value.",
+      "category": "System settings",
+      "group": "General",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 3092
+    },
+    {
+      "command": "Set-ComputerDescription",
+      "title": "Set the computer description",
+      "about": "Sets the description that Windows computers show on the network.",
+      "category": "System settings",
+      "group": "General",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3140
+    },
+    {
+      "command": "Set-HibernationState",
+      "title": "Turn hibernation on or off",
+      "about": "Turns hibernation on or off. Turning it off also deletes the large file hiberfil.sys.",
+      "category": "System settings",
+      "group": "General",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3247
+    },
+    {
+      "command": "Expand-DiskPartition",
+      "title": "Enlarge a drive",
+      "about": "Makes a Windows drive use the free space directly after it, for example after a virtual disk was enlarged.",
+      "category": "System settings",
+      "group": "General",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3265
+    },
+    {
+      "command": "Get-TimeSource",
+      "title": "Time source",
+      "about": "Shows where this Windows computer gets its time from and when it last did.",
+      "category": "System settings",
+      "group": "Date and time",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 3199
+    },
+    {
+      "command": "Set-TimeSource",
+      "title": "Set time servers",
+      "about": "Makes this Windows computer get its time from the servers you choose.",
+      "category": "System settings",
+      "group": "Date and time",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3219
+    },
+    {
+      "command": "Set-ComputerTimeZone",
+      "title": "Set the time zone",
+      "about": "Sets the time zone of Windows computers.",
+      "category": "System settings",
+      "group": "Date and time",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3167
+    },
+    {
+      "command": "Get-WindowsComponent",
+      "title": "Windows features",
+      "about": "Lists the optional features of Windows, or the roles and features of Windows Server, and whether they are on.",
+      "category": "System settings",
+      "group": "Features and apps",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 3352
+    },
+    {
+      "command": "Add-WindowsComponent",
+      "title": "Turn on a Windows feature",
+      "about": "Turns on Windows features, or installs roles and features on Windows Server. Windows is not restarted.",
+      "category": "System settings",
+      "group": "Features and apps",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3379
+    },
+    {
+      "command": "Remove-WindowsComponent",
+      "title": "Turn off a Windows feature",
+      "about": "Turns off Windows features, or removes roles and features from Windows Server. Windows is not restarted.",
+      "category": "System settings",
+      "group": "Features and apps",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 3408
+    },
+    {
+      "command": "Add-ServerManagementTool",
+      "title": "Add a Windows management tool (RSAT)",
+      "about": "Installs Microsoft's remote server administration tools (RSAT), which the Active Directory, DNS and DHCP tools need.",
+      "category": "System settings",
+      "group": "Features and apps",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3437
+    },
+    {
+      "command": "Get-StoreApp",
+      "title": "Microsoft Store apps",
+      "about": "Lists the Microsoft Store apps installed for any user of this computer.",
+      "category": "System settings",
+      "group": "Features and apps",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 3289
+    },
+    {
+      "command": "Remove-StoreApp",
+      "title": "Remove a Microsoft Store app",
+      "about": "Removes a Microsoft Store app for everyone, or only for users who are not administrators.",
+      "category": "System settings",
+      "group": "Features and apps",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 3303
+    },
+    {
+      "command": "Test-WmiRepository",
+      "title": "Check WMI",
+      "about": "Checks the Windows Management Instrumentation (WMI) database, which many management tools depend on.",
+      "category": "System settings",
+      "group": "Repair",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 3491
+    },
+    {
+      "command": "Repair-WmiRepository",
+      "title": "Repair WMI",
+      "about": "Repairs a damaged Windows Management Instrumentation (WMI) database.",
+      "category": "System settings",
+      "group": "Repair",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 3504
+    },
+    {
+      "command": "Restart-RemoteComputer",
+      "title": "Restart remote computers",
+      "about": "Restarts Windows computers over the network and can wait until they are back.",
+      "category": "System settings",
+      "group": "Restart",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [],
+      "line": 3571
+    },
+    {
+      "command": "Restart-LongRunningComputer",
+      "title": "Restart if running too long",
+      "about": "Restarts this computer, but only if it has been running for longer than you allow.",
+      "category": "System settings",
+      "group": "Restart",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 3540
+    },
+    {
+      "command": "Restart-ToStartupOption",
+      "title": "Restart to the startup options",
+      "about": "Restarts this computer into the Windows startup options, for safe mode, recovery or the firmware settings.",
+      "category": "System settings",
+      "group": "Restart",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 3521
+    },
+    {
+      "command": "Get-InstalledUpdate",
+      "title": "Installed updates",
+      "about": "Lists the Windows updates installed on computers, or checks for specific ones.",
+      "category": "Windows Update",
+      "group": "Updates",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 3642
+    },
+    {
+      "command": "Get-AvailableUpdate",
+      "title": "Available updates",
+      "about": "Asks Windows Update which updates this computer still needs.",
+      "category": "Windows Update",
+      "group": "Updates",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 3694
+    },
+    {
+      "command": "Install-AvailableUpdate",
+      "title": "Install updates",
+      "about": "Downloads and installs the updates that Windows Update offers. Windows is not restarted.",
+      "category": "Windows Update",
+      "group": "Updates",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3717
+    },
+    {
+      "command": "Set-AutomaticUpdate",
+      "title": "Turn automatic updates on or off",
+      "about": "Turns automatic Windows updates on or off with the local policy.",
+      "category": "Windows Update",
+      "group": "Settings and repair",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3775
+    },
+    {
+      "command": "Reset-WindowsUpdateCache",
+      "title": "Repair Windows Update",
+      "about": "Fixes stuck Windows updates by starting with new update folders. The old folders are kept as a backup.",
+      "category": "Windows Update",
+      "group": "Settings and repair",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 3806
+    },
+    {
+      "command": "Add-UpdateToImage",
+      "title": "Add updates to an offline image",
+      "about": "Adds update files (.msu or .cab) to a Windows image or virtual disk that is not running.",
+      "category": "Windows Update",
+      "group": "Settings and repair",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3863
+    },
+    {
+      "command": "Get-PowerShellInfo",
+      "title": "PowerShell version",
+      "about": "Shows the version of PowerShell, where it is installed and how it is set up.",
+      "category": "PowerShell modules",
+      "group": "PowerShell",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 3931
+    },
+    {
+      "command": "Install-LatestPowerShell",
+      "title": "Install or update PowerShell",
+      "about": "Installs the newest PowerShell on this Windows computer, or updates it, with WinGet.",
+      "category": "PowerShell modules",
+      "group": "PowerShell",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 3950
+    },
+    {
+      "command": "Set-ScriptExecutionPolicy",
+      "title": "Set the script execution policy",
+      "about": "Chooses which scripts PowerShell may run on this Windows computer.",
+      "category": "PowerShell modules",
+      "group": "PowerShell",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 4102
+    },
+    {
+      "command": "Add-PowerShellContextMenu",
+      "title": "Add PowerShell 7 to the right-click menu",
+      "about": "Adds \"Run with PowerShell 7 (Administrator)\" to the right-click menu of .ps1 files.",
+      "category": "PowerShell modules",
+      "group": "PowerShell",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 4125
+    },
+    {
+      "command": "Get-InstalledModuleList",
+      "title": "Installed modules",
+      "about": "Lists the PowerShell modules that were installed from a gallery, with every installed version.",
+      "category": "PowerShell modules",
+      "group": "Modules",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "Microsoft.PowerShell.PSResourceGet"
+      ],
+      "line": 3970
+    },
+    {
+      "command": "Install-GalleryModule",
+      "title": "Install a PowerShell module",
+      "about": "Installs PowerShell modules from the PowerShell Gallery, or updates them.",
+      "category": "PowerShell modules",
+      "group": "Modules",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "Microsoft.PowerShell.PSResourceGet"
+      ],
+      "line": 3991
+    },
+    {
+      "command": "Remove-OldModuleVersion",
+      "title": "Remove old module versions",
+      "about": "Removes old versions of PowerShell modules and keeps the newest one.",
+      "category": "PowerShell modules",
+      "group": "Modules",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "Microsoft.PowerShell.PSResourceGet"
+      ],
+      "line": 4023
+    },
+    {
+      "command": "Add-ModuleFolder",
+      "title": "Add a module folder",
+      "about": "Adds a folder to the places where PowerShell on Windows looks for modules.",
+      "category": "PowerShell modules",
+      "group": "Modules",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 4054
+    },
+    {
+      "command": "Set-RepositoryTrust",
+      "title": "Trust a module repository",
+      "about": "Chooses whether PowerShell asks before it installs modules from a repository.",
+      "category": "PowerShell modules",
+      "group": "Modules",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "Microsoft.PowerShell.PSResourceGet"
+      ],
+      "line": 4082
+    },
+    {
+      "command": "Get-WinRmListener",
+      "title": "PowerShell remoting listeners",
+      "about": "Shows where Windows computers accept PowerShell remoting: protocol, port and addresses.",
+      "category": "Remote management",
+      "group": "PowerShell remoting",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 4148
+    },
+    {
+      "command": "Enable-RemoteManagement",
+      "title": "Turn on PowerShell remoting",
+      "about": "Turns on PowerShell remoting on this computer, also for connections to PowerShell 7.",
+      "category": "Remote management",
+      "group": "PowerShell remoting",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 4182
+    },
+    {
+      "command": "Set-TrustedHostList",
+      "title": "Set trusted hosts",
+      "about": "Sets the computers outside your domain that this computer may connect to with PowerShell remoting.",
+      "category": "Remote management",
+      "group": "PowerShell remoting",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 4195
+    },
+    {
+      "command": "Set-CredentialDelegation",
+      "title": "Turn CredSSP on or off",
+      "about": "Turns CredSSP on or off, which lets a remote computer use your sign-in to reach a further computer.",
+      "category": "Remote management",
+      "group": "PowerShell remoting",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 4219
+    },
+    {
+      "command": "Enable-RemoteDesktop",
+      "title": "Turn on Remote Desktop",
+      "about": "Turns on Remote Desktop on Windows computers and opens the firewall for it.",
+      "category": "Remote management",
+      "group": "Remote Desktop and SSH",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 4275
+    },
+    {
+      "command": "Disable-RemoteDesktop",
+      "title": "Turn off Remote Desktop",
+      "about": "Turns off Remote Desktop on Windows computers and closes the firewall for it.",
+      "category": "Remote management",
+      "group": "Remote Desktop and SSH",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 4294
+    },
+    {
+      "command": "Install-OpenSsh",
+      "title": "Install the SSH client or server",
+      "about": "Installs the SSH client or server that comes with Windows. The server is also started.",
+      "category": "Remote management",
+      "group": "Remote Desktop and SSH",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 4313
+    },
+    {
+      "command": "Copy-FileToComputer",
+      "title": "Copy files to computers",
+      "about": "Copies a file or folder to Windows computers over the network.",
+      "category": "Remote management",
+      "group": "Files",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 4341
+    },
+    {
+      "command": "Clear-ComputerCache",
+      "title": "Free disk space on computers",
+      "about": "Frees disk space on Windows computers by deleting temporary files, downloaded updates or the recycle bin.",
+      "category": "Remote management",
+      "group": "Files",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 4388
+    },
+    {
+      "command": "Get-ExploitedVulnerability",
+      "title": "Missing fixes for attacked vulnerabilities",
+      "about": "Finds Windows computers that miss a fix for a vulnerability that attackers are known to use.",
+      "category": "Security audits",
+      "group": "Computers",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 4561
+    },
+    {
+      "command": "Get-BitLockerReport",
+      "title": "BitLocker encryption",
+      "about": "Shows whether the drives of Windows computers are encrypted with BitLocker and how they are unlocked.",
+      "category": "Security audits",
+      "group": "Computers",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 4438
+    },
+    {
+      "command": "Get-SecureBootCertificateStatus",
+      "title": "Secure Boot certificates",
+      "about": "Shows whether Windows computers have the new Secure Boot certificates that replace the ones from 2011.",
+      "category": "Security audits",
+      "group": "Computers",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 4508
+    },
+    {
+      "command": "Get-SecurityLoggingStatus",
+      "title": "Security logging",
+      "about": "Checks whether Windows computers record the events that are needed to investigate an attack.",
+      "category": "Security audits",
+      "group": "Computers",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 4709
+    },
+    {
+      "command": "Get-ListeningPort",
+      "title": "Open ports",
+      "about": "Lists the network ports that programs have open on Windows computers, and who can reach them.",
+      "category": "Security audits",
+      "group": "Computers",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 4815
+    },
+    {
+      "command": "Get-ShareRisk",
+      "title": "Shared folders",
+      "about": "Finds shared folders and file sharing settings that give too many people access.",
+      "category": "Security audits",
+      "group": "Computers",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 4936
+    },
+    {
+      "command": "Get-ServicePermissionRisk",
+      "title": "Weak service and task permissions",
+      "about": "Finds services and scheduled tasks whose files or settings ordinary users could change to gain control.",
+      "category": "Security audits",
+      "group": "Computers",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 5000
+    },
+    {
+      "command": "Get-NtlmUsage",
+      "title": "Use of NTLM",
+      "about": "Shows which accounts still sign in with the old NTLM protocol, and from where.",
+      "category": "Security audits",
+      "group": "Computers",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 5137
+    },
+    {
+      "command": "Get-PrivilegedAccountRisk",
+      "title": "High-rights accounts",
+      "about": "Lists the accounts with high rights in Active Directory and accounts with settings that attackers use.",
+      "category": "Security audits",
+      "group": "Active Directory",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 5208
+    },
+    {
+      "command": "Get-KerberosRc4Risk",
+      "title": "Old Kerberos encryption",
+      "about": "Finds Active Directory accounts that still depend on the old RC4 or DES encryption.",
+      "category": "Security audits",
+      "group": "Active Directory",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 5291
+    },
+    {
+      "command": "Get-LapsCoverage",
+      "title": "Computers without LAPS",
+      "about": "Shows which Windows computers have a local administrator password managed by LAPS.",
+      "category": "Security audits",
+      "group": "Active Directory",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 5398
+    },
+    {
+      "command": "Get-CertificateTemplateRisk",
+      "title": "Certificate templates",
+      "about": "Finds certificate templates that would let ordinary users sign in as someone else.",
+      "category": "Security audits",
+      "group": "Active Directory",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 5458
+    },
+    {
+      "command": "Find-ExposedSecret",
+      "title": "Passwords and keys in files",
+      "about": "Finds passwords, keys and tokens in files. The results show only the first characters.",
+      "category": "Security audits",
+      "group": "Files and code",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 5836
+    },
+    {
+      "command": "Find-RiskyPowerShellCode",
+      "title": "Risky PowerShell code",
+      "about": "Finds PowerShell code that could run injected commands or weakens security. The scripts are not run.",
+      "category": "Security audits",
+      "group": "Files and code",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 5568
+    },
+    {
+      "command": "Find-WorkflowRisk",
+      "title": "Risky GitHub workflows",
+      "about": "Finds risky settings in the GitHub Actions workflows of a repository on this computer.",
+      "category": "Security audits",
+      "group": "Files and code",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 5695
+    },
+    {
+      "command": "Get-SecurityBaseline",
+      "title": "Protection overview",
+      "about": "Shows the main protections of this Windows computer: firewall, antivirus, User Account Control and more.",
+      "category": "Security settings",
+      "group": "Overview",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 6021
+    },
+    {
+      "command": "Enable-FirewallProfile",
+      "title": "Turn on the firewall",
+      "about": "Turns on the Windows firewall.",
+      "category": "Security settings",
+      "group": "Firewall and encryption",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 6049
+    },
+    {
+      "command": "Disable-FirewallProfile",
+      "title": "Turn off the firewall",
+      "about": "Turns off the Windows firewall, for example for a short test.",
+      "category": "Security settings",
+      "group": "Firewall and encryption",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 6066
+    },
+    {
+      "command": "Disable-DriveEncryption",
+      "title": "Turn off BitLocker",
+      "about": "Turns off BitLocker for a drive and starts to decrypt it. Windows continues in the background.",
+      "category": "Security settings",
+      "group": "Firewall and encryption",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [
+        "BitLocker"
+      ],
+      "line": 6132
+    },
+    {
+      "command": "Set-UacPrompt",
+      "title": "Set User Account Control prompts",
+      "about": "Turns on User Account Control and sets when it asks for permission.",
+      "category": "Security settings",
+      "group": "Sign-in and permissions",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 6084
+    },
+    {
+      "command": "Disable-Uac",
+      "title": "Turn off User Account Control",
+      "about": "Turns off User Account Control completely after the next restart.",
+      "category": "Security settings",
+      "group": "Sign-in and permissions",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 6120
+    },
+    {
+      "command": "Set-CredSspProtection",
+      "title": "Set CredSSP protection",
+      "about": "Sets how Remote Desktop and PowerShell treat computers that miss the CredSSP security fix from 2018.",
+      "category": "Security settings",
+      "group": "Sign-in and permissions",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 6152
+    },
+    {
+      "command": "Set-RemoteDesktopIdleLimit",
+      "title": "Disconnect idle Remote Desktop sessions",
+      "about": "Disconnects Remote Desktop sessions that nobody uses for a while.",
+      "category": "Security settings",
+      "group": "Sign-in and permissions",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 6173
+    },
+    {
+      "command": "Add-PermissionAudit",
+      "title": "Watch permission changes",
+      "about": "Records in the Security log when someone changes the permissions or the owner of important files or folders.",
+      "category": "Security settings",
+      "group": "Sign-in and permissions",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 6192
+    },
+    {
+      "command": "Get-CertificateReport",
+      "title": "List certificates",
+      "about": "Lists the certificates on this computer, or only those that have expired or expire soon.",
+      "category": "Certificates",
+      "group": "Find and check",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 8747
+    },
+    {
+      "command": "Test-EndpointCertificate",
+      "title": "Check the certificate of a server",
+      "about": "Checks the certificates that servers show to clients, such as those of web sites, and warns before they expire.",
+      "category": "Certificates",
+      "group": "Find and check",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 8774
+    },
+    {
+      "command": "Remove-ExpiredCertificate",
+      "title": "Delete expired certificates",
+      "about": "Deletes certificates that have expired from this computer.",
+      "category": "Certificates",
+      "group": "Add and remove",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [],
+      "line": 8859
+    },
+    {
+      "command": "Import-CertificateFile",
+      "title": "Import a certificate",
+      "about": "Adds a certificate from a file to a Windows certificate store.",
+      "category": "Certificates",
+      "group": "Add and remove",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 8886
+    },
+    {
+      "command": "Export-CertificateFile",
+      "title": "Export a certificate",
+      "about": "Saves a certificate with its private key to a password-protected .pfx file.",
+      "category": "Certificates",
+      "group": "Add and remove",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 8918
+    },
+    {
+      "command": "New-TestCertificate",
+      "title": "Create a self-signed certificate",
+      "about": "Creates a certificate for tests that is not issued by an authority.",
+      "category": "Certificates",
+      "group": "Add and remove",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 8955
+    },
+    {
+      "command": "Request-DomainCertificate",
+      "title": "Request a certificate",
+      "about": "Requests a certificate from the certificate authority of your domain.",
+      "category": "Certificates",
+      "group": "Add and remove",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 8986
+    },
+    {
+      "command": "Set-RemoteDesktopCertificate",
+      "title": "New certificate for Remote Desktop",
+      "about": "Creates a self-signed certificate on Windows computers and uses it for Remote Desktop.",
+      "category": "Certificates",
+      "group": "Add and remove",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 9024
+    },
+    {
+      "command": "Find-DirectoryUser",
+      "title": "Look up a user",
+      "about": "Shows the main details of Active Directory users, found by part of a name, sign-in name or email address.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6228
+    },
+    {
+      "command": "Get-DirectoryUserReport",
+      "title": "User report",
+      "about": "Lists Active Directory users, or only those with a certain state such as locked or expired.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6257
+    },
+    {
+      "command": "Unlock-DirectoryUser",
+      "title": "Unlock users",
+      "about": "Unlocks Active Directory users who entered a wrong password too often.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6308
+    },
+    {
+      "command": "Get-LockoutSource",
+      "title": "Find the source of a lockout",
+      "about": "Shows which computer caused an Active Directory account to be locked out.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6338
+    },
+    {
+      "command": "Reset-DirectoryPassword",
+      "title": "Reset a password",
+      "about": "Sets a new password for an Active Directory user.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6454
+    },
+    {
+      "command": "Reset-PasswordExpiry",
+      "title": "Turn off \"Password never expires\"",
+      "about": "Makes the passwords of Active Directory users expire again.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6500
+    },
+    {
+      "command": "Set-HomeFolder",
+      "title": "Set home folders",
+      "about": "Sets the home folder of Active Directory users to a subfolder with their sign-in name.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6693
+    },
+    {
+      "command": "Find-DuplicateAddress",
+      "title": "Find who uses an address",
+      "about": "Finds every account, group and contact in the forest that uses an email address or sign-in name.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6733
+    },
+    {
+      "command": "Test-DirectoryCredential",
+      "title": "Check a password",
+      "about": "Checks whether a user name and password are correct, by signing in to a domain controller.",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6776
+    },
+    {
+      "command": "Move-StaleDirectoryUser",
+      "title": "Move unused accounts",
+      "about": "Moves disabled, expired or inactive users to another organizational unit.",
+      "category": "AD users and groups",
+      "group": "Clean up",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6549
+    },
+    {
+      "command": "Remove-StaleDirectoryUser",
+      "title": "Delete unused accounts",
+      "about": "Deletes disabled, expired or inactive users from Active Directory.",
+      "category": "AD users and groups",
+      "group": "Clean up",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6594
+    },
+    {
+      "command": "Remove-DepartedUser",
+      "title": "Remove a user who left",
+      "about": "Removes the home folders, Exchange Server mailbox and account of a user who left.",
+      "category": "AD users and groups",
+      "group": "Clean up",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6633
+    },
+    {
+      "command": "Get-GroupMemberReport",
+      "title": "Group members",
+      "about": "Lists the members of Active Directory groups, including members of groups inside them.",
+      "category": "AD users and groups",
+      "group": "Groups",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6811
+    },
+    {
+      "command": "Copy-GroupMembership",
+      "title": "Copy group membership",
+      "about": "Adds users to every group that another user is a member of.",
+      "category": "AD users and groups",
+      "group": "Groups",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6843
+    },
+    {
+      "command": "Get-GroupObjectPermission",
+      "title": "Who can change a group",
+      "about": "Shows who has rights on Active Directory groups, such as changing their members.",
+      "category": "AD users and groups",
+      "group": "Groups",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6881
+    },
+    {
+      "command": "Get-FolderAccessMember",
+      "title": "Who can open a folder",
+      "about": "Lists the people who have access to a folder, including the members of its Active Directory groups.",
+      "category": "AD users and groups",
+      "group": "Groups",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6916
+    },
+    {
+      "command": "Join-ComputerToDomain",
+      "title": "Join a domain",
+      "about": "Joins a Windows computer to an Active Directory domain, or moves it from one domain to another.",
+      "category": "AD computers",
+      "group": "Joining and leaving",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 7460
+    },
+    {
+      "command": "Join-ComputerToWorkgroup",
+      "title": "Leave the domain",
+      "about": "Removes a Windows computer from its domain and puts it in a workgroup.",
+      "category": "AD computers",
+      "group": "Joining and leaving",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 7517
+    },
+    {
+      "command": "Test-DomainTrust",
+      "title": "Check the trust with the domain",
+      "about": "Checks whether this computer can still prove its identity to its domain.",
+      "category": "AD computers",
+      "group": "Trust and sign-in",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [],
+      "line": 7558
+    },
+    {
+      "command": "Repair-DomainTrust",
+      "title": "Repair the trust with the domain",
+      "about": "Repairs the error \"The trust relationship between this workstation and the primary domain failed\".",
+      "category": "AD computers",
+      "group": "Trust and sign-in",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 7577
+    },
+    {
+      "command": "Test-RemoteSignIn",
+      "title": "Check an account on computers",
+      "about": "Checks whether an account can sign in to computers over PowerShell remoting.",
+      "category": "AD computers",
+      "group": "Trust and sign-in",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 7600
+    },
+    {
+      "command": "Get-DeletedObject",
+      "title": "List deleted objects",
+      "about": "Lists deleted Active Directory objects that can still be restored.",
+      "category": "AD structure",
+      "group": "Deleted objects",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6963
+    },
+    {
+      "command": "Restore-DeletedObject",
+      "title": "Restore a deleted object",
+      "about": "Restores deleted Active Directory objects to the place where they were.",
+      "category": "AD structure",
+      "group": "Deleted objects",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6995
+    },
+    {
+      "command": "New-OrganizationalUnit",
+      "title": "Create an organizational unit",
+      "about": "Creates an organizational unit in Active Directory.",
+      "category": "AD structure",
+      "group": "Organizational units",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7025
+    },
+    {
+      "command": "Remove-OrganizationalUnit",
+      "title": "Delete an organizational unit",
+      "about": "Deletes an organizational unit, even if it is protected against accidental deletion.",
+      "category": "AD structure",
+      "group": "Organizational units",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7065
+    },
+    {
+      "command": "Move-DirectoryObject",
+      "title": "Move to another organizational unit",
+      "about": "Moves users, computers or groups to another organizational unit.",
+      "category": "AD structure",
+      "group": "Organizational units",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7109
+    },
+    {
+      "command": "Get-DirectorySite",
+      "title": "List sites and subnets",
+      "about": "Lists the Active Directory sites with their subnets and domain controllers.",
+      "category": "AD structure",
+      "group": "Sites and subnets",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7144
+    },
+    {
+      "command": "New-DirectorySite",
+      "title": "Create a site",
+      "about": "Creates an Active Directory site.",
+      "category": "AD structure",
+      "group": "Sites and subnets",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7171
+    },
+    {
+      "command": "Set-DirectorySite",
+      "title": "Change a site",
+      "about": "Renames an Active Directory site or changes its description or location.",
+      "category": "AD structure",
+      "group": "Sites and subnets",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7209
+    },
+    {
+      "command": "Get-SiteLink",
+      "title": "List site links",
+      "about": "Lists the links between Active Directory sites with their cost and replication interval.",
+      "category": "AD structure",
+      "group": "Sites and subnets",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7254
+    },
+    {
+      "command": "Set-SiteLink",
+      "title": "Change a site link",
+      "about": "Sets the cost, interval or hours of replication between Active Directory sites.",
+      "category": "AD structure",
+      "group": "Sites and subnets",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7275
+    },
+    {
+      "command": "New-DirectorySubnet",
+      "title": "Create a subnet",
+      "about": "Adds a network to an Active Directory site.",
+      "category": "AD structure",
+      "group": "Sites and subnets",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7335
+    },
+    {
+      "command": "Set-DirectorySubnet",
+      "title": "Change a subnet",
+      "about": "Moves an Active Directory subnet to another site or changes its description or location.",
+      "category": "AD structure",
+      "group": "Sites and subnets",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7377
+    },
+    {
+      "command": "Remove-DirectorySubnet",
+      "title": "Delete a subnet",
+      "about": "Deletes a subnet from Active Directory.",
+      "category": "AD structure",
+      "group": "Sites and subnets",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7420
+    },
+    {
+      "command": "Get-DomainControllerList",
+      "title": "List domain controllers",
+      "about": "Lists the domain controllers of a domain.",
+      "category": "AD domain controllers",
+      "group": "Overview",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7638
+    },
+    {
+      "command": "Get-FsmoRole",
+      "title": "Show the FSMO roles",
+      "about": "Shows which domain controllers hold the five special roles of the forest and the domain.",
+      "category": "AD domain controllers",
+      "group": "Overview",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7658
+    },
+    {
+      "command": "Test-DomainControllerPort",
+      "title": "Check domain controller ports",
+      "about": "Checks whether the network ports of Active Directory can be reached.",
+      "category": "AD domain controllers",
+      "group": "Overview",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 7827
+    },
+    {
+      "command": "Move-FsmoRole",
+      "title": "Move FSMO roles",
+      "about": "Moves special roles to another domain controller. Both domain controllers must be running.",
+      "category": "AD domain controllers",
+      "group": "Roles",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7680
+    },
+    {
+      "command": "Invoke-FsmoSeizure",
+      "title": "Take over FSMO roles",
+      "about": "Takes special roles from a domain controller that is lost for good.",
+      "category": "AD domain controllers",
+      "group": "Roles",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7713
+    },
+    {
+      "command": "Get-ReplicationStatus",
+      "title": "Replication status",
+      "about": "Shows when each domain controller last received changes from its partners.",
+      "category": "AD domain controllers",
+      "group": "Replication",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7746
+    },
+    {
+      "command": "Get-ReplicationDetail",
+      "title": "Repadmin reports",
+      "about": "Runs one of the reports of repadmin, the replication tool of Windows Server.",
+      "category": "AD domain controllers",
+      "group": "Replication",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 7777
+    },
+    {
+      "command": "Start-Replication",
+      "title": "Replicate now",
+      "about": "Makes domain controllers exchange their changes now instead of at the next planned time.",
+      "category": "AD domain controllers",
+      "group": "Replication",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 7805
+    },
+    {
+      "command": "Get-DomainPasswordPolicy",
+      "title": "Show the password policy",
+      "about": "Shows the password and lockout rules of the domain, including special rules for some groups.",
+      "category": "AD domain controllers",
+      "group": "Policy and accounts",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7846
+    },
+    {
+      "command": "Set-DomainPasswordPolicy",
+      "title": "Set the password policy",
+      "about": "Sets the password and lockout rules of the domain.",
+      "category": "AD domain controllers",
+      "group": "Policy and accounts",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7873
+    },
+    {
+      "command": "Reset-KerberosKey",
+      "title": "Reset the KRBTGT password",
+      "about": "Resets the password that protects all Kerberos tickets of the domain, for example after an attack.",
+      "category": "AD domain controllers",
+      "group": "Policy and accounts",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7940
+    },
+    {
+      "command": "Enable-DirectoryRecycleBin",
+      "title": "Turn on the AD Recycle Bin",
+      "about": "Turns on the Active Directory Recycle Bin, so that deleted objects can be fully restored.",
+      "category": "AD domain controllers",
+      "group": "Policy and accounts",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7968
+    },
+    {
+      "command": "Install-DomainController",
+      "title": "Make this server a domain controller",
+      "about": "Installs Active Directory on this server and adds it to an existing domain as a domain controller.",
+      "category": "AD domain controllers",
+      "group": "Install and repair",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [
+        "ServerManager"
+      ],
+      "line": 7992
+    },
+    {
+      "command": "Update-DirectorySchema",
+      "title": "Prepare the forest for a newer Windows Server",
+      "about": "Updates the schema of Active Directory with adprep, before the first domain controller with a newer Windows Server.",
+      "category": "AD domain controllers",
+      "group": "Install and repair",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 8048
+    },
+    {
+      "command": "Test-DirectoryDatabase",
+      "title": "Check the Active Directory database",
+      "about": "Checks the database of this domain controller for errors, and can repair them.",
+      "category": "AD domain controllers",
+      "group": "Install and repair",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 8076
+    },
+    {
+      "command": "Export-GroupPolicyReport",
+      "title": "Group Policy report",
+      "about": "Saves the settings of one or all Group Policy Objects as a web page.",
+      "category": "AD domain controllers",
+      "group": "Group Policy",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "GroupPolicy"
+      ],
+      "line": 8112
+    },
+    {
+      "command": "Reset-GroupPolicyCache",
+      "title": "Rebuild Group Policy settings",
+      "about": "Deletes the Group Policy settings stored on this computer and downloads them again. This can fix folder redirection.",
+      "category": "AD domain controllers",
+      "group": "Group Policy",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 8146
+    },
+    {
+      "command": "Get-DnsZoneRecord",
+      "title": "List DNS records",
+      "about": "Lists the records of the zones on a DNS server.",
+      "category": "DNS and DHCP servers",
+      "group": "DNS",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "DnsServer"
+      ],
+      "line": 8231
+    },
+    {
+      "command": "Set-DnsRoundRobin",
+      "title": "Spread a name over several servers",
+      "about": "Gives one DNS name several addresses, so that clients are spread over the servers.",
+      "category": "DNS and DHCP servers",
+      "group": "DNS",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "DnsServer"
+      ],
+      "line": 8262
+    },
+    {
+      "command": "Import-DnsRoundRobin",
+      "title": "Set many names from a file",
+      "about": "Sets the addresses of many DNS names from a CSV or JSON file.",
+      "category": "DNS and DHCP servers",
+      "group": "DNS",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "DnsServer"
+      ],
+      "line": 8315
+    },
+    {
+      "command": "Remove-StaleDnsRecord",
+      "title": "Delete old DNS records",
+      "about": "Deletes records that computers registered themselves and have not renewed for a while.",
+      "category": "DNS and DHCP servers",
+      "group": "DNS",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "DnsServer"
+      ],
+      "line": 8351
+    },
+    {
+      "command": "Remove-DomainControllerDnsRecord",
+      "title": "Delete records of an old domain controller",
+      "about": "Deletes the DNS records that point to a domain controller that no longer exists.",
+      "category": "DNS and DHCP servers",
+      "group": "DNS",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "DnsServer"
+      ],
+      "line": 8391
+    },
+    {
+      "command": "Register-DnsName",
+      "title": "Register this computer in DNS",
+      "about": "Clears the DNS cache of this computer and registers its name and addresses at its DNS server again.",
+      "category": "DNS and DHCP servers",
+      "group": "DNS",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 8432
+    },
+    {
+      "command": "Set-AzureCaaRecord",
+      "title": "Limit who can issue certificates (Azure DNS)",
+      "about": "Sets which certificate authorities may issue certificates for a name in Azure DNS (CAA record).",
+      "category": "DNS and DHCP servers",
+      "group": "DNS",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "Az.Dns"
+      ],
+      "line": 8445
+    },
+    {
+      "command": "Get-DhcpScopeReport",
+      "title": "DHCP scopes",
+      "about": "Lists the address ranges of a DHCP server and how full they are.",
+      "category": "DNS and DHCP servers",
+      "group": "DHCP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "DhcpServer"
+      ],
+      "line": 8488
+    },
+    {
+      "command": "Get-DhcpLeaseReport",
+      "title": "DHCP leases",
+      "about": "Lists the computers that got an address from a DHCP server.",
+      "category": "DNS and DHCP servers",
+      "group": "DHCP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "DhcpServer"
+      ],
+      "line": 8508
+    },
+    {
+      "command": "Export-DhcpConfiguration",
+      "title": "Back up a DHCP server",
+      "about": "Saves the settings and leases of a DHCP server to an XML file.",
+      "category": "DNS and DHCP servers",
+      "group": "DHCP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "DhcpServer"
+      ],
+      "line": 8531
+    },
+    {
+      "command": "New-DhcpScope",
+      "title": "Create a DHCP scope",
+      "about": "Creates a range of addresses on a DHCP server, with the router and DNS servers for the clients.",
+      "category": "DNS and DHCP servers",
+      "group": "DHCP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "DhcpServer"
+      ],
+      "line": 8561
+    },
+    {
+      "command": "Install-DhcpRole",
+      "title": "Set up a DHCP server",
+      "about": "Installs the DHCP role on this server and authorizes it in Active Directory.",
+      "category": "DNS and DHCP servers",
+      "group": "DHCP",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [
+        "ServerManager"
+      ],
+      "line": 8660
+    },
+    {
+      "command": "Get-VirtualMachineReport",
+      "title": "List virtual machines",
+      "about": "Lists the virtual machines of a Hyper-V server.",
+      "category": "Hyper-V",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": true,
+      "module": [
+        "Hyper-V"
+      ],
+      "line": 9067
+    },
+    {
+      "command": "New-VirtualMachine",
+      "title": "Create a virtual machine",
+      "about": "Creates a virtual machine for Windows with a new virtual disk, on this Hyper-V server.",
+      "category": "Hyper-V",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [
+        "Hyper-V"
+      ],
+      "line": 9088
+    },
+    {
+      "command": "Add-VirtualNetworkAdapter",
+      "title": "Add a network adapter",
+      "about": "Adds a network adapter to a virtual machine.",
+      "category": "Hyper-V",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [
+        "Hyper-V"
+      ],
+      "line": 9162
+    },
+    {
+      "command": "New-VirtualCheckpoint",
+      "title": "Create a checkpoint",
+      "about": "Saves the current state of a virtual machine, so that you can go back to it.",
+      "category": "Hyper-V",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [
+        "Hyper-V"
+      ],
+      "line": 9193
+    },
+    {
+      "command": "Get-SqlDatabaseReport",
+      "title": "List databases",
+      "about": "Lists the databases of SQL Servers with their size and state.",
+      "category": "SQL Server",
+      "group": "Databases",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "SqlServer"
+      ],
+      "line": 9238
+    },
+    {
+      "command": "Get-SqlBackupReport",
+      "title": "Last database backups",
+      "about": "Shows when the databases of SQL Servers were last backed up.",
+      "category": "SQL Server",
+      "group": "Databases",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "SqlServer"
+      ],
+      "line": 9269
+    },
+    {
+      "command": "Get-SqlInstance",
+      "title": "Installed SQL Server versions",
+      "about": "Lists the SQL Server instances that are installed on Windows computers, with edition and patch level.",
+      "category": "SQL Server",
+      "group": "Databases",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 9311
+    },
+    {
+      "command": "Get-WindowsActivation",
+      "title": "Activation status",
+      "about": "Shows whether Windows is activated and with which kind of licence.",
+      "category": "Deployment and licensing",
+      "group": "Licences",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 9342
+    },
+    {
+      "command": "Install-ProductKey",
+      "title": "Change the product key",
+      "about": "Installs a product key on Windows computers and activates it.",
+      "category": "Deployment and licensing",
+      "group": "Licences",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 9367
+    },
+    {
+      "command": "Install-KmsClientKey",
+      "title": "Activate with a KMS server",
+      "about": "Installs Microsoft's public client key for this edition of Windows, so that it activates with the KMS server of your organization.",
+      "category": "Deployment and licensing",
+      "group": "Licences",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 9408
+    },
+    {
+      "command": "Set-ImageProductKey",
+      "title": "Set the product key of an image",
+      "about": "Puts a product key in a Windows image that is mounted in a folder.",
+      "category": "Deployment and licensing",
+      "group": "Installation",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": true,
+      "module": [],
+      "line": 9444
+    },
+    {
+      "command": "New-UnattendedSetup",
+      "title": "Create an unattended installation",
+      "about": "Creates an answer file (Autounattend.xml) for Windows Server, and optionally an ISO file that installs without questions.",
+      "category": "Deployment and licensing",
+      "group": "Installation",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [],
+      "line": 9468
+    },
+    {
+      "command": "Get-AppPermissionRisk",
+      "title": "Apps with powerful permissions",
+      "about": "Finds Entra applications whose permissions would do serious damage if the application were compromised.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Security reports",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9692
+    },
+    {
+      "command": "Get-AppSecretExpiry",
+      "title": "App secrets that expire",
+      "about": "Lists the secrets and certificates of Entra applications that have expired or expire soon.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Security reports",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9785
+    },
+    {
+      "command": "Get-MfaReport",
+      "title": "Multifactor sign-in of users",
+      "about": "Shows how well each Entra user is protected by multifactor authentication. Needs Entra ID P1 or P2.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Security reports",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9852
+    },
+    {
+      "command": "Get-LicenseReport",
+      "title": "License overview",
+      "about": "Lists the Microsoft 365 licenses of your organization and how many are free.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Users and licenses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9896
+    },
+    {
+      "command": "Add-UserLicense",
+      "title": "Give users a license",
+      "about": "Assigns a Microsoft 365 license to users.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Users and licenses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9910
+    },
+    {
+      "command": "Remove-UserLicense",
+      "title": "Take a license from users",
+      "about": "Removes a Microsoft 365 license from users.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Users and licenses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9931
+    },
+    {
+      "command": "Rename-CloudUser",
+      "title": "Change a sign-in name",
+      "about": "Changes the sign-in name (UPN) of an Entra user.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Users and licenses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9952
+    },
+    {
+      "command": "Import-CloudUserName",
+      "title": "Change sign-in names from a file",
+      "about": "Changes the sign-in names (UPN) of many Entra users from a CSV file.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Users and licenses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9975
+    },
+    {
+      "command": "Get-DeletedCloudUser",
+      "title": "List deleted users",
+      "about": "Lists deleted Entra users that can still be restored.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Users and licenses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 9998
+    },
+    {
+      "command": "Restore-CloudUser",
+      "title": "Restore a deleted user",
+      "about": "Restores deleted Entra users.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Users and licenses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 10013
+    },
+    {
+      "command": "Remove-DeletedCloudUser",
+      "title": "Delete users for good",
+      "about": "Permanently deletes Entra users that were deleted before.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Users and licenses",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 10033
+    },
+    {
+      "command": "Send-CloudMail",
+      "title": "Send an email",
+      "about": "Sends an email from your own Microsoft 365 mailbox.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Mail",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "Microsoft.Graph.Authentication"
+      ],
+      "line": 10063
+    },
+    {
+      "command": "Get-MailboxAuditStatus",
+      "title": "Mailbox auditing",
+      "about": "Shows whether Exchange Online records who opens and changes mailboxes.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Mail",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ExchangeOnlineManagement"
+      ],
+      "line": 10110
+    },
+    {
+      "command": "Enable-MailboxAudit",
+      "title": "Turn on mailbox auditing",
+      "about": "Makes Exchange Online record who opens and changes mailboxes, for the whole organization.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Mail",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "ExchangeOnlineManagement"
+      ],
+      "line": 10122
+    },
+    {
+      "command": "Get-InboxRuleEvent",
+      "title": "Changes to inbox rules",
+      "about": "Lists inbox rules that were created or changed. Attackers use these rules to hide or forward mail.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Mail",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "ExchangeOnlineManagement"
+      ],
+      "line": 10135
+    },
+    {
+      "command": "Get-Microsoft365Endpoint",
+      "title": "Addresses for the firewall",
+      "about": "Lists the web addresses, IP ranges and ports that Microsoft 365 needs. No sign-in is needed.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Office and network",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 10168
+    },
+    {
+      "command": "Uninstall-Office",
+      "title": "Uninstall Office",
+      "about": "Removes all Microsoft 365 Apps and Office products from this computer.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Office and network",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 10203
+    },
+    {
+      "command": "Remove-OfficeLeftover",
+      "title": "Clean up after Office",
+      "about": "Deletes files, services and tasks that stay behind after Office was uninstalled.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Office and network",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Disruptive",
+      "admin": true,
+      "module": [],
+      "line": 10233
+    },
+    {
+      "command": "Disconnect-CloudService",
+      "title": "Sign out",
+      "about": "Signs out of Microsoft Graph, Exchange Online, SharePoint and Azure.",
+      "category": "Microsoft 365 and Entra",
+      "group": "Account",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [],
+      "line": 10259
+    },
+    {
+      "command": "Get-SharePointSite",
+      "title": "List sites",
+      "about": "Lists the SharePoint sites of your organization.",
+      "category": "SharePoint",
+      "group": "Sites",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10292
+    },
+    {
+      "command": "Set-SharePointSiteLock",
+      "title": "Lock or unlock a site",
+      "about": "Makes a SharePoint site read-only, blocks it completely or opens it again.",
+      "category": "SharePoint",
+      "group": "Sites",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10335
+    },
+    {
+      "command": "Get-SharePointUser",
+      "title": "Users of a site",
+      "about": "Lists the users that a SharePoint site knows.",
+      "category": "SharePoint",
+      "group": "Sites",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10369
+    },
+    {
+      "command": "Get-SharePointGroupMember",
+      "title": "Members of site groups",
+      "about": "Lists the members of the groups of a SharePoint site.",
+      "category": "SharePoint",
+      "group": "Sites",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10396
+    },
+    {
+      "command": "Get-SharePointDeletedItem",
+      "title": "Deleted files of a site",
+      "about": "Lists the files and folders in the recycle bin of a SharePoint or OneDrive site.",
+      "category": "SharePoint",
+      "group": "Recycle bin",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10425
+    },
+    {
+      "command": "Restore-SharePointItem",
+      "title": "Restore deleted files",
+      "about": "Restores files and folders from the recycle bin of a site.",
+      "category": "SharePoint",
+      "group": "Recycle bin",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Change",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10448
+    },
+    {
+      "command": "Clear-SharePointRecycleBin",
+      "title": "Empty the recycle bin of a site",
+      "about": "Permanently deletes files from the recycle bin of a site.",
+      "category": "SharePoint",
+      "group": "Recycle bin",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10487
+    },
+    {
+      "command": "Get-DeletedSharePointSite",
+      "title": "List deleted sites",
+      "about": "Lists deleted SharePoint sites that can still be restored.",
+      "category": "SharePoint",
+      "group": "Recycle bin",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10526
+    },
+    {
+      "command": "Remove-DeletedSharePointSite",
+      "title": "Delete sites for good",
+      "about": "Permanently deletes SharePoint sites that were deleted before.",
+      "category": "SharePoint",
+      "group": "Recycle bin",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "admin": false,
+      "module": [
+        "PnP.PowerShell"
+      ],
+      "line": 10548
+    }
+  ]
+}

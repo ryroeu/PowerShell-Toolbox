@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="243 system administration tools for Windows, Windows Server and Microsoft 365, in a terminal menu and a Windows app.">
+  <title>PowerShell Toolbox</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --panel: #0a0b0d;
+  --surface: #111316;
+  --line: #263442;
+  --soft-line: #18212a;
+  --fg: #b9dcfb;
+  --muted: #8fb6da;
+  --subtle: #7499bb;
+  --accent: #7ab8f5;
+  --accent-ink: #07121d;
+  --good: #6fdc9a;
+  --warn: #f2c35b;
+  --bad: #ff8a80;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.6; }
+[hidden] { display: none !important; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button, input, select { font: inherit; }
+.contain { width: min(1120px, calc(100% - 80px)); margin-inline: auto; }
+.skip-link { position: absolute; z-index: 3; top: 12px; left: 20px; padding: 10px 14px; transform: translateY(-180%); background: var(--accent); color: var(--accent-ink); }
+.skip-link:focus { transform: none; }
+
+.masthead { border-bottom: 1px solid var(--line); }
+.masthead-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 65px; }
+.wordmark { display: inline-flex; gap: 11px; align-items: center; font: 750 14px/1 var(--mono); letter-spacing: .04em; color: var(--fg); }
+.mark { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font: 800 14px/1 var(--mono); }
+.masthead a { font-size: 13px; font-weight: 650; text-decoration: none; }
+.masthead a:hover { text-decoration: underline; }
+
+.intro { position: relative; overflow: hidden; background: radial-gradient(ellipse at 84% 0%, #13202e 0, transparent 55%); }
+.intro::before { content: ""; position: absolute; inset: 0 0 auto auto; width: 40%; height: 100%; background: repeating-linear-gradient(90deg, transparent 0 29px, #7ab8f50d 29px 30px), repeating-linear-gradient(0deg, transparent 0 29px, #7ab8f50d 29px 30px); mask-image: linear-gradient(140deg, transparent 11%, #000 85%); pointer-events: none; }
+.intro-inner { position: relative; padding-block: 51px 40px; }
+h1 { margin: 0; color: var(--accent); font-size: clamp(38px, 6.4vw, 74px); font-weight: 780; line-height: 1; letter-spacing: -.055em; }
+.description { max-width: 680px; margin: 18px 0 0; font-size: clamp(16px, 1.7vw, 20px); line-height: 1.55; }
+
+.tabs { position: sticky; z-index: 2; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tablist { display: flex; gap: 28px; }
+.tab { padding: 15px 0 13px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 15px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.tab:hover { color: var(--fg); }
+.tab[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+.tab:focus-visible { outline-offset: -3px; }
+
+.panel { padding-block: 40px 72px; }
+h2 { margin: 52px 0 12px; color: var(--accent); font-size: 25px; font-weight: 720; line-height: 1.25; letter-spacing: -.025em; }
+h2:first-child { margin-top: 0; }
+h3 { margin: 26px 0 8px; font-size: 17px; font-weight: 700; line-height: 1.35; }
+.prose { max-width: 760px; }
+.prose p, .prose li { color: var(--fg); }
+.prose li { margin-block: 5px; }
+.prose ul, .prose ol { padding-left: 22px; }
+code { font: .9em var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+pre { overflow-x: auto; margin: 14px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+pre code { color: var(--fg); font-size: 13.5px; line-height: 1.65; overflow-wrap: normal; }
+.note { padding: 13px 16px; border: 1px solid #6b5626; border-radius: 8px; background: #14100544; }
+.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+th, td { padding: 10px 15px; text-align: left; vertical-align: top; }
+thead th { background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+tbody tr { border-top: 1px solid var(--soft-line); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) 220px 170px; gap: 10px; margin: 20px 0 11px; }
+.filters label { display: block; color: var(--muted); font-size: 12.5px; font-weight: 650; }
+.filters input, .filters select { display: block; width: 100%; height: 43px; margin-top: 5px; padding: 0 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--fg); font-size: 14px; font-weight: 400; }
+.filters input::placeholder { color: var(--subtle); }
+.count { margin: 0 0 17px; color: var(--muted); font-size: 13px; }
+.group { overflow: hidden; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+.group h3 { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 10px 15px; background: var(--surface); font-size: 14px; }
+.group h3 span { color: var(--muted); font-weight: 400; font-size: 13px; }
+.group ul { margin: 0; padding: 0; list-style: none; }
+.tool { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 4px 24px; padding: 12px 15px; border-top: 1px solid var(--soft-line); }
+.tool-name { font-size: 14.5px; font-weight: 650; }
+.tool-name a { margin-left: 8px; font: 12.5px var(--mono); overflow-wrap: anywhere; }
+.tool p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.tool-side { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+.tool-side strong { display: block; font-weight: 650; }
+.Change { color: var(--warn); }
+.Disruptive { color: var(--bad); }
+
+.totals { display: flex; flex-wrap: wrap; gap: 12px 34px; margin: 22px 0 0; padding: 0; list-style: none; }
+.totals strong { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; }
+.status::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: currentColor; }
+.working { color: var(--good); }
+.limited { color: var(--warn); }
+.failing { color: var(--bad); }
+.untested { color: var(--muted); }
+.untested.status::before { border: 1.5px solid currentColor; background: none; }
+.group table { table-layout: fixed; }
+.group .table-wrap { margin: 0; border: 0; border-radius: 0; }
+.group th:first-child { width: 36%; }
+.group th:nth-child(2) { width: 170px; }
+.group td code { display: block; font-size: 12.5px; }
+.group td { color: var(--muted); font-size: 13.5px; }
+.group td .name { color: var(--fg); font-weight: 650; }
+
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; padding-block: 22px; }
+@media (max-width: 720px) {
+  .contain { width: calc(100% - 32px); }
+  .intro-inner { padding-block: 34px 28px; }
+  .tablist { gap: 22px; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  .filters label:first-child { grid-column: 1 / -1; }
+  .tool { grid-template-columns: 1fr; }
+  .tool-name a { display: block; margin-left: 0; }
+  .tool-side strong { display: inline; }
+  .group table, .group tbody, .group tr, .group td { display: block; width: auto !important; }
+  .group thead { display: none; }
+  .group tr { padding: 11px 15px; }
+  .group td { padding: 2px 0; }
+}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="contain masthead-inner">
+      <span class="wordmark"><span class="mark" aria-hidden="true">&gt;_</span>PowerShell Toolbox</span>
+      <a href="https://github.com/ryroeu/PowerShell-Toolbox">View on GitHub</a>
+    </div>
+  </header>
+  <div class="intro">
+    <div class="contain intro-inner">
+      <h1>PowerShell Toolbox</h1>
+      <p class="description">243 system administration tools for Windows, Windows Server and Microsoft 365, in one terminal menu and one Windows app. Pick a tool, answer its questions, check the exact command, and run it.</p>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="contain tablist" role="tablist" aria-label="Page sections">
+      <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+      <button class="tab" role="tab" id="tab-functions" aria-controls="panel-functions" aria-selected="false" tabindex="-1">All functions</button>
+      <button class="tab" role="tab" id="tab-status" aria-controls="panel-status" aria-selected="false" tabindex="-1">Current status</button>
+    </div>
+  </div>
+  <main class="contain" id="main" tabindex="-1">
+    <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="prose">
+        <h2>What it does</h2>
+        <p>The toolbox covers everyday administration, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Every tool asks for each input, shows the PowerShell command it is about to run, and returns a result that you can save.</p>
+        <p>There are two ways to use it, with the same tools in both:</p>
+        <ul>
+          <li><strong>Terminal menu</strong>, <code>AdminToolbox.ps1</code>. It contains every tool, works on its own, and runs on Windows, Linux and macOS.</li>
+          <li><strong>Windows app</strong>, <code>AdminToolboxApp.ps1</code>. It has a form for each tool and shows results in a table. It needs <code>AdminToolbox.ps1</code> in the same folder.</li>
+        </ul>
+
+        <h2>Get started</h2>
+        <p>You need PowerShell 7.0 or later. Windows PowerShell 5.1 cannot run either file, and the SharePoint tools need PowerShell 7.4 or later.</p>
+<pre><code>git clone https://github.com/ryroeu/PowerShell-Toolbox.git
+cd PowerShell-Toolbox
+
+./AdminToolbox.ps1       # terminal menu
+./AdminToolboxApp.ps1    # Windows app</code></pre>
+
+        <h3>In the terminal menu</h3>
+        <ol>
+          <li>Type the number of a category, then the number of a tool. You can also type a word, such as <code>dns</code> or <code>reboot</code>, to search all tools.</li>
+          <li>Answer the questions. Press Enter to keep the value in brackets, or type <code>cancel</code> to go back. Where a list is accepted, separate values with commas, or type <code>@file.txt</code> to read them from a file.</li>
+          <li>Check the command, confirm if asked, and read the result. Type <code>S</code> to save it as CSV, JSON or text.</li>
+        </ol>
+
+        <h3>In the Windows app</h3>
+        <p>Choose a category or search with Ctrl+F, fill in the form and select <strong>Run</strong>. Tools run in the background, so you can stop one while it works. You can also copy the command, save the result, or restart the app as an administrator. With PowerShell 7.5 or later the app has the Windows 11 look.</p>
+
+        <h3>As functions</h3>
+        <p>Dot-source the file to load the tools into your session without opening the menu:</p>
+<pre><code>. ./AdminToolbox.ps1
+Get-MacAddress -PhysicalOnly
+Get-Help Find-NetworkHost -Full</code></pre>
+        <p class="note">A function that you call directly runs at once. The warnings and questions below belong to the menu and the app, and the tools do not support <code>-WhatIf</code>.</p>
+
+        <h2>Before a tool changes something</h2>
+        <p>Every tool has a risk level, and the menu and the app ask before they run anything that makes a change.</p>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Risk</th><th scope="col" class="num">Tools</th><th scope="col">What happens</th></tr></thead>
+        <tbody>
+          <tr><td>Read</td><td class="num">111</td><td>Runs straight away. A few save a report or backup to a file, and "Sign out" ends your cloud sign-ins.</td></tr>
+          <tr><td class="Change">Change</td><td class="num">86</td><td>Shows a warning and asks you to confirm.</td></tr>
+          <tr><td class="Disruptive">Disruptive</td><td class="num">46</td><td>Shows a warning and asks you to type <code>RUN</code>. These can delete data, lock people out or cut a connection, and many cannot be undone.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2>What is in the toolbox</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Category</th><th scope="col" class="num">Tools</th><th scope="col">Covers</th></tr></thead>
+        <tbody id="categories"></tbody>
+      </table></div>
+
+      <div class="prose">
+        <h2>Platforms</h2>
+        <p>All 243 tools work on Windows, 71 also on Linux and 70 also on macOS. Tools that cannot run in your session stay in the list in gray, with the reason. Some Windows tools also need a particular edition, a server role or a domain.</p>
+
+        <h2>Permissions</h2>
+        <ul>
+          <li><strong>Administrator:</strong> 87 tools need an administrator session on Windows. Five of them also run on Linux and macOS, where they need root.</li>
+          <li><strong>Remote computers:</strong> 44 tools can work on other computers. Many need PowerShell remoting there and an account that is allowed to use it.</li>
+          <li><strong>Active Directory:</strong> your account, or one you enter, needs rights for the task.</li>
+          <li><strong>Microsoft 365, Exchange Online and Azure:</strong> the tools open a sign-in and ask for the permissions they need.</li>
+          <li><strong>SharePoint:</strong> each tool asks for the client ID of your own app registration for PnP PowerShell in Entra.</li>
+          <li><strong>Google location lookup:</strong> needs your own Google API key with the Geolocation API turned on.</li>
+        </ul>
+        <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox#permissions">README</a> lists each Microsoft Graph permission.</p>
+
+        <h2>Extra modules</h2>
+        <p>Most tools need no extra module. These do, and the toolbox has tools that install most of them:</p>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Module</th><th scope="col">Used for</th><th scope="col">How to get it</th></tr></thead>
+        <tbody>
+          <tr><td><code>ActiveDirectory</code></td><td>42 tools in the AD categories and Security audits</td><td>Remote Server Administration Tools (RSAT), or a domain controller</td></tr>
+          <tr><td><code>GroupPolicy</code></td><td>Group Policy report</td><td>RSAT, or a domain controller</td></tr>
+          <tr><td><code>DnsServer</code></td><td>DNS server tools</td><td>RSAT, or a DNS server</td></tr>
+          <tr><td><code>DhcpServer</code></td><td>DHCP server tools</td><td>RSAT, or a DHCP server</td></tr>
+          <tr><td><code>ServerManager</code></td><td>Setting up a domain controller or DHCP server</td><td>Comes with Windows Server</td></tr>
+          <tr><td><code>Hyper-V</code></td><td>Hyper-V tools</td><td>Windows feature</td></tr>
+          <tr><td><code>BitLocker</code></td><td>Turning off BitLocker</td><td>Windows feature</td></tr>
+          <tr><td><code>Microsoft.Graph.Authentication</code></td><td>12 Microsoft 365 and Entra tools</td><td>PowerShell Gallery</td></tr>
+          <tr><td><code>ExchangeOnlineManagement</code></td><td>3 mailbox tools</td><td>PowerShell Gallery</td></tr>
+          <tr><td><code>PnP.PowerShell</code></td><td>All SharePoint tools</td><td>PowerShell Gallery</td></tr>
+          <tr><td><code>SqlServer</code></td><td>Listing databases and backups</td><td>PowerShell Gallery</td></tr>
+          <tr><td><code>Az.Dns</code></td><td>Azure DNS tool</td><td>PowerShell Gallery</td></tr>
+          <tr><td><code>Microsoft.PowerShell.PSResourceGet</code></td><td>Listing and installing modules</td><td>Not confirmed</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="panel" id="panel-functions" role="tabpanel" aria-labelledby="tab-functions" hidden>
+      <h2>All functions</h2>
+      <p class="prose">Every tool, with the function it runs. Select a function name to read its code.</p>
+      <div class="filters" id="function-filters">
+        <label>Search<input type="search" data-filter="text" placeholder="Name, function or description" autocomplete="off"></label>
+        <label>Category<select data-filter="category"><option value="">All categories</option></select></label>
+        <label>Platform<select data-filter="platform"><option value="">All platforms</option><option>Windows</option><option>Linux</option><option value="MacOS">macOS</option></select></label>
+      </div>
+      <p class="count" id="function-count" role="status"></p>
+      <div id="function-list"></div>
+    </section>
+
+    <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
+      <h2>Current status</h2>
+      <p class="prose" id="status-about"></p>
+      <ul class="totals" id="totals"></ul>
+      <div class="filters" id="status-filters">
+        <label>Search<input type="search" data-filter="text" placeholder="Name, function or test note" autocomplete="off"></label>
+        <label>Category<select data-filter="category"><option value="">All categories</option></select></label>
+        <label>Status<select data-filter="status"><option value="">Any status</option></select></label>
+      </div>
+      <p class="count" id="status-count" role="status"></p>
+      <div id="status-list"></div>
+    </section>
+  </main>
+  <footer>
+    <div class="contain footer-inner"><span>MIT License</span><a href="https://github.com/ryroeu/PowerShell-Toolbox/issues">Report a problem</a></div>
+  </footer>
+  <script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, className, ...children) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    element.append(...children);
+    return element;
+  };
+  const plural = (number, word) => number + " " + word + (number === 1 ? "" : "s");
+  const platformName = (name) => name === "MacOS" ? "macOS" : name;
+  const statuses = { working: "Working", limited: "Works with limits", failing: "Not working", untested: "Not tested" };
+
+  // Tabs
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function show(name, focus) {
+    if (!tabs.some((tab) => tab.id === "tab-" + name)) return;
+    for (const tab of tabs) {
+      const active = tab.id === "tab-" + name;
+      tab.setAttribute("aria-selected", active);
+      tab.tabIndex = active ? 0 : -1;
+      $(tab.getAttribute("aria-controls")).hidden = !active;
+      if (active && focus) tab.focus();
+    }
+  }
+  function open(name, focus) {
+    show(name, focus);
+    history.replaceState(null, "", "#" + name);
+    const top = document.querySelector(".intro").getBoundingClientRect().bottom + scrollY;
+    if (scrollY > top) scrollTo(0, top);
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => open(tab.id.slice(4)));
+    tab.addEventListener("keydown", (event) => {
+      const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      open(tabs[(next + tabs.length) % tabs.length].id.slice(4), true);
+    });
+  });
+  const fromHash = () => show(location.hash.slice(1) || "overview");
+  addEventListener("hashchange", fromHash);
+  fromHash();
+
+  function functionLink(tool, commit) {
+    const link = make("a", "", tool.command);
+    link.href = "https://github.com/ryroeu/PowerShell-Toolbox/blob/" + commit + "/AdminToolbox.ps1#L" + tool.line;
+    return link;
+  }
+
+  // Shows the tools that match a set of filters, grouped by category.
+  function list(name, tools, body, extra) {
+    const inputs = [...$(name + "-filters").querySelectorAll("[data-filter]")];
+    const categories = [...new Set(tools.map((tool) => tool.category))];
+    const select = inputs.find((input) => input.dataset.filter === "category");
+    select.append(...categories.map((category) => make("option", "", category)));
+    function render() {
+      const value = Object.fromEntries(inputs.map((input) => [input.dataset.filter, input.value]));
+      const words = value.text.toLowerCase().split(/\s+/).filter(Boolean);
+      const found = tools.filter((tool) =>
+        words.every((word) => (tool.title + " " + tool.command + " " + extra(tool)).toLowerCase().includes(word)) &&
+        (!value.category || tool.category === value.category) &&
+        (!value.platform || tool.platform.includes(value.platform)) &&
+        (!value.status || tool.status === value.status));
+      $(name + "-count").textContent = found.length ? plural(found.length, "function") : "No functions match. Try another word or clear a filter.";
+      $(name + "-list").replaceChildren(...categories.flatMap((category) => {
+        const own = found.filter((tool) => tool.category === category);
+        if (!own.length) return [];
+        return [make("section", "group", make("h3", "", category, make("span", "", String(own.length))), body(own))];
+      }));
+    }
+    inputs.forEach((input) => input.addEventListener("input", render));
+    render();
+    return (filters) => { inputs.forEach((input) => { input.value = filters[input.dataset.filter] || ""; }); render(); };
+  }
+
+  async function load() {
+    const [catalog, results] = await Promise.all(["catalog.json", "status.json"].map(async (file) => {
+      const response = await fetch(file, { cache: "no-cache" });
+      if (!response.ok) throw new Error(file + ": " + response.status);
+      return response.json();
+    }));
+    const tools = catalog.tools.map((tool) => ({ ...tool, status: "untested", note: "", ...results.functions[tool.command] }));
+
+    const filterFunctions = list("function", tools, (own) => make("ul", "", ...own.map((tool) => {
+      const needs = [tool.admin && "administrator", ...tool.module].filter(Boolean);
+      const side = make("div", "tool-side", make("strong", tool.risk, tool.risk), " " + tool.platform.map(platformName).join(", "));
+      if (needs.length) side.append(make("br"), "Needs " + needs.join(", "));
+      return make("li", "tool",
+        make("div", "", make("div", "tool-name", tool.title, " ", functionLink(tool, catalog.commit)), make("p", "", tool.about)), side);
+    })), (tool) => tool.about + " " + tool.category);
+
+    $("categories").replaceChildren(...[...new Set(tools.map((tool) => tool.category))].map((category) => {
+      const own = tools.filter((tool) => tool.category === category);
+      const link = make("a", "", category);
+      link.href = "#functions";
+      link.addEventListener("click", (event) => { event.preventDefault(); filterFunctions({ category }); open("functions", true); });
+      const count = make("td", "num", String(own.length));
+      return make("tr", "", make("td", "", link), count, make("td", "", [...new Set(own.map((tool) => tool.group))].join(", ")));
+    }));
+
+    $("status-about").textContent = results.about;
+    const used = Object.keys(statuses).filter((status) => tools.some((tool) => tool.status === status));
+    $("totals").replaceChildren(...used.map((status) =>
+      make("li", "", make("strong", status, String(tools.filter((tool) => tool.status === status).length)), statuses[status])));
+    $("status-filters").querySelector('[data-filter="status"]').append(...used.map((status) => {
+      const option = make("option", "", statuses[status]);
+      option.value = status;
+      return option;
+    }));
+    list("status", tools, (own) => {
+      const head = make("tr", "", ...["Function", "Status", "How it was tested"].map((text) => { const th = make("th", "", text); th.scope = "col"; return th; }));
+      const rows = own.map((tool) => make("tr", "",
+        make("td", "", make("span", "name", tool.title), make("code", "", functionLink(tool, catalog.commit))),
+        make("td", "", make("span", "status " + tool.status, statuses[tool.status])),
+        make("td", "", tool.note)));
+      return make("div", "table-wrap", make("table", "", make("thead", "", head), make("tbody", "", ...rows)));
+    }, (tool) => tool.note + " " + tool.category);
+  }
+  load().catch((error) => {
+    console.error(error);
+    for (const id of ["function-count", "status-count"]) $(id).textContent = "The list of functions could not be loaded. Reload the page to try again.";
+  });
+})();
+  </script>
+</body>
+</html>
