@@ -19,7 +19,7 @@
     },
     "Set-ComputerNetworkIdentity": {
       "status": "working",
-      "note": "Passed on Windows 11 and Debian. If a change fails on a PC that uses DHCP, the tool now requests a new address. That last fix is still being retested on Windows."
+      "note": "Passed on Windows 11 and Debian. If a change fails on a PC that uses DHCP, the tool now requests a new address. That recovery passed 4 of 4 runs on Windows 11."
     },
     "Get-NetworkSummary": {
       "status": "unrecorded",
