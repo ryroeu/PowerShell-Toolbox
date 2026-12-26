@@ -6,9 +6,9 @@ BeforeAll {
 Describe 'Per-computer results' {
     It 'keeps rows emitted before a local failure with array properties intact' {
         $rows = @(Invoke-OnComputer -ErrorAction SilentlyContinue -ErrorVariable problems -ScriptBlock {
-            [pscustomobject]@{ Services = @('One'); Errors = @() }
-            throw 'Second action failed'
-        })
+                [pscustomobject]@{ Services = @('One'); Errors = @() }
+                throw 'Second action failed'
+            })
         $rows.Count | Should -Be 1
         $rows[0].ComputerName | Should -Be ([Environment]::MachineName)
         $rows[0].Services.GetType().IsArray | Should -BeTrue

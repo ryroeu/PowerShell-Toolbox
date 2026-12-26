@@ -9952,28 +9952,28 @@ function Get-CloudWritePlan {
     $bound.ExpectedTenantId = $identity.TenantId
     $bound.ExpectedAccount = $identity.Account
     $targets = @(switch ($Command) {
-        { $_ -in 'Restore-CloudUser', 'Remove-DeletedCloudUser' } {
-            if ($Command -eq 'Restore-CloudUser' -and $bound.All) { throw 'Choose the users to restore by ID.' }
-            $users = @(Resolve-DeletedCloudUser -Id $bound.Id -All:$bound.All)
-            if (-not $users) { throw 'No deleted users were found.' }
-            # Replace -All with the reviewed IDs so newly deleted users are left alone.
-            $bound.Remove('All')
-            $bound.Id = [guid[]]$users.Id
-            foreach ($user in $users) { "$($user.SignInName) ($($user.Id))" }
-        }
-        'Import-CloudUserName' {
-            $csv = Read-CloudRenameFile -Path $bound.Path -ExpectedCsvHash $bound.ExpectedCsvHash
-            $bound.ExpectedCsvHash = $csv.Hash
-            foreach ($row in $csv.Rows) { "$($row.UserId) -> $($row.NewUserPrincipalName)" }
-        }
-        'Rename-CloudUser' { "$($bound.User) -> $($bound.NewName)" }
-        'Send-CloudMail' {
-            if ($identity.AppOnly) { throw 'Sending from your own mailbox requires a user sign-in.' }
-            foreach ($recipient in $bound.To) { "To $recipient" }
-            foreach ($recipient in $bound.Cc) { "Cc $recipient" }
-        }
-        default { foreach ($user in $bound.User) { "$user ($($bound.License))" } }
-    })
+            { $_ -in 'Restore-CloudUser', 'Remove-DeletedCloudUser' } {
+                if ($Command -eq 'Restore-CloudUser' -and $bound.All) { throw 'Choose the users to restore by ID.' }
+                $users = @(Resolve-DeletedCloudUser -Id $bound.Id -All:$bound.All)
+                if (-not $users) { throw 'No deleted users were found.' }
+                # Replace -All with the reviewed IDs so newly deleted users are left alone.
+                $bound.Remove('All')
+                $bound.Id = [guid[]]$users.Id
+                foreach ($user in $users) { "$($user.SignInName) ($($user.Id))" }
+            }
+            'Import-CloudUserName' {
+                $csv = Read-CloudRenameFile -Path $bound.Path -ExpectedCsvHash $bound.ExpectedCsvHash
+                $bound.ExpectedCsvHash = $csv.Hash
+                foreach ($row in $csv.Rows) { "$($row.UserId) -> $($row.NewUserPrincipalName)" }
+            }
+            'Rename-CloudUser' { "$($bound.User) -> $($bound.NewName)" }
+            'Send-CloudMail' {
+                if ($identity.AppOnly) { throw 'Sending from your own mailbox requires a user sign-in.' }
+                foreach ($recipient in $bound.To) { "To $recipient" }
+                foreach ($recipient in $bound.Cc) { "Cc $recipient" }
+            }
+            default { foreach ($user in $bound.User) { "$user ($($bound.License))" } }
+        })
     Assert-CloudWriteContext $identity.TenantId $identity.Account
     [pscustomobject]@{
         TenantId = $identity.TenantId
@@ -11015,13 +11015,13 @@ function Remove-DeletedSharePointSite {
 # How to get the modules that come with Windows. Other modules come from the PowerShell Gallery.
 $script:ToolboxModuleSource = @{
     'Microsoft.PowerShell.PSResourceGet' = 'Run Install-Module Microsoft.PowerShell.PSResourceGet -Scope CurrentUser in a session with PowerShellGet.'
-    ActiveDirectory = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a domain controller.'
-    GroupPolicy     = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a domain controller.'
-    DnsServer       = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a DNS server.'
-    DhcpServer      = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a DHCP server.'
-    'Hyper-V'       = 'Turn on the Hyper-V feature with the tool "Turn on a Windows feature".'
-    ServerManager   = 'It comes with Windows Server.'
-    BitLocker       = 'Turn on the BitLocker feature with the tool "Turn on a Windows feature".'
+    ActiveDirectory                      = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a domain controller.'
+    GroupPolicy                          = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a domain controller.'
+    DnsServer                            = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a DNS server.'
+    DhcpServer                           = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a DHCP server.'
+    'Hyper-V'                            = 'Turn on the Hyper-V feature with the tool "Turn on a Windows feature".'
+    ServerManager                        = 'It comes with Windows Server.'
+    BitLocker                            = 'Turn on the BitLocker feature with the tool "Turn on a Windows feature".'
 }
 $script:ToolboxCatalog = @(
     @{ Command = 'Get-MacAddress'; Title = 'MAC addresses'; Category = 'Networking'; Group = 'Adapters and addresses'
@@ -11995,7 +11995,7 @@ function Get-ToolboxParameter {
             Mandatory   = @($metadata.Attributes | Where-Object { $_ -is [Parameter] -and $_.Mandatory }).Count -gt 0
             Default     = $default
             RemoteOnly  = $type -eq [pscredential] -and $function.Parameters.ContainsKey('ComputerName') -and
-                ($name -eq 'LocalCredential' -or ($name -eq 'Credential' -and $Command -notin 'Join-ComputerToDomain', 'Join-ComputerToWorkgroup'))
+            ($name -eq 'LocalCredential' -or ($name -eq 'Credential' -and $Command -notin 'Join-ComputerToDomain', 'Join-ComputerToWorkgroup'))
             ShowDefault = $type.IsArray -or $Command -eq 'Set-DomainPasswordPolicy'
             Validation  = @($metadata.Attributes | Where-Object { $_ -is [Management.Automation.ValidateArgumentsAttribute] })
         }
@@ -12146,13 +12146,13 @@ function Export-ToolboxResult {
     param([object[]]$InputObject, [string]$Path)
 
     $InputObject = @(foreach ($row in $InputObject) {
-        if ($row.PSObject.Properties['NewPassword'] -and $row.NewPassword -is [securestring]) {
-            $copy = $row.PSObject.Copy()
-            $copy.NewPassword = '[redacted]'
-            $copy
-        }
-        else { $row }
-    })
+            if ($row.PSObject.Properties['NewPassword'] -and $row.NewPassword -is [securestring]) {
+                $copy = $row.PSObject.Copy()
+                $copy.NewPassword = '[redacted]'
+                $copy
+            }
+            else { $row }
+        })
     $folder = Split-Path $Path
     if ($folder -and -not (Test-Path -LiteralPath $folder)) { throw "The folder $folder does not exist." }
     switch ([IO.Path]::GetExtension($Path)) {

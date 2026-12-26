@@ -587,7 +587,7 @@ function Start-AppTool {
     $script:Run = @{
         Preparing = [bool]$Prepare
         Shell = $shell; Output = $output; Started = [datetime]::UtcNow; Seen = @{ Error = 0; Warning = 0; Information = 0 }; IsStopping = $false
-        Handle = $shell.BeginInvoke($source, $output)
+        Handle    = $shell.BeginInvoke($source, $output)
     }
     Set-AppBusy $true
     $script:ui.StatusText.Text = if ($Prepare) { 'Checking targets...' } else { 'Running...' }
@@ -887,10 +887,10 @@ $loader = [powershell]::Create()
 $loader.Runspace = $script:Runspace
 $script:WorkingDirectory = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.Path
 $null = $loader.AddScript({
-    param($Path, $Location)
-    Set-Location -LiteralPath $Location -ErrorAction Stop
-    . $Path
-}).AddArgument($script:ToolboxPath).AddArgument($script:WorkingDirectory)
+        param($Path, $Location)
+        Set-Location -LiteralPath $Location -ErrorAction Stop
+        . $Path
+    }).AddArgument($script:ToolboxPath).AddArgument($script:WorkingDirectory)
 $script:Loading = @{ Shell = $loader; Handle = $loader.BeginInvoke() }
 
 try {
