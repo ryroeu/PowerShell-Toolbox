@@ -11905,12 +11905,13 @@ function Get-ToolboxTool {
     # Returns the catalog as objects, with the reason a tool cannot run here in Unavailable.
     $platform = if ($IsWindows) { 'Windows' } elseif ($IsLinux) { 'Linux' } else { 'MacOS' }
     $isAdmin = Test-ToolboxAdministrator
-    $moduleFolders = @($env:PSModulePath -split [IO.Path]::PathSeparator | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    # Inherited module paths may include another user's private directories.
+    $moduleFolders = @($env:PSModulePath -split [IO.Path]::PathSeparator | Where-Object { [IO.Directory]::Exists($_) })
     $hasModule = @{}
     foreach ($name in $script:ToolboxCatalog.Module | Where-Object { $_ } | Select-Object -Unique) {
         # Looking for the manifest takes milliseconds. Get-Module -ListAvailable takes seconds.
         $manifests = foreach ($folder in $moduleFolders) { "$folder/$name/$name.psd1"; "$folder/$name/*/$name.psd1" }
-        $hasModule[$name] = Test-Path -Path $manifests -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1
+        $hasModule[$name] = $manifests -and (Test-Path -Path $manifests -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1)
     }
     if (-not $script:ToolboxDescription) { Import-ToolboxDescription }
     foreach ($entry in $script:ToolboxCatalog) {

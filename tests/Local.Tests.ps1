@@ -150,9 +150,13 @@ Describe 'CredSSP policy' {
 Describe 'CSV comparison' {
     It 'reads the <_> column on each row instead of a property of the array' -ForEach @('Count', 'Length') {
         $column = $_
-        Set-Content -LiteralPath 'TestDrive:/first.csv' -Value $column, '21', '1'
-        Set-Content -LiteralPath 'TestDrive:/second.csv' -Value $column, '21'
-        $paths = @{ FirstPath = 'TestDrive:/first.csv'; SecondPath = 'TestDrive:/second.csv'; KeyColumn = $column }
+        $paths = @{
+            FirstPath  = Join-Path $TestDrive 'first.csv'
+            SecondPath = Join-Path $TestDrive 'second.csv'
+            KeyColumn  = $column
+        }
+        Set-Content -LiteralPath $paths.FirstPath -Value $column, '21', '1'
+        Set-Content -LiteralPath $paths.SecondPath -Value $column, '21'
         (Compare-CsvFile @paths -Show InBoth).$column | Should -Be '21'
         (Compare-CsvFile @paths -Show Missing).$column | Should -Be '1'
     }

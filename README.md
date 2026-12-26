@@ -208,6 +208,8 @@ The scripts do not settle these points, so check them before you rely on them:
 2. Add one entry to the catalog in part 3, with its category, platform, risk and warning.
 3. Run `./docs/Update-Catalog.ps1 -WorkingTree` to refresh the website catalog and README counts. Commit these files with the script. When publishing from a clean checkout, omit `-WorkingTree` to pin source links to the last script commit.
 
+For category-by-category editing, run `./scripts/Sync-ToolboxSource.ps1 Expand`. Edit the section files in the local `.toolbox-src` directory, then run `./scripts/Sync-ToolboxSource.ps1 Build` before updating the catalog. The build checks syntax and stops if the standalone file changed independently. Commit the rebuilt `AdminToolbox.ps1`. The section files stay local.
+
 ## Validation
 
 Use PowerShell 7.4 or later with Pester 5.7.1. Run these checks from the repository root.
