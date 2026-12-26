@@ -1,0 +1,48 @@
+name: PowerShell tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check PowerShell version and parse scripts
+        run: |
+          if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'PowerShell 7.4 or newer is required.' }
+          foreach ($scriptFile in Get-ChildItem -Recurse -File -Filter '*.ps1') {
+              $parseErrors = $null
+              $null = [Management.Automation.Language.Parser]::ParseFile($scriptFile.FullName, [ref]$null, [ref]$parseErrors)
+              if ($parseErrors) { throw ($parseErrors -join [Environment]::NewLine) }
+          }
+
+      - name: Verify the published tool catalog
+        run: ./docs/Update-Catalog.ps1 -Check
+
+      - name: Prepare Pester
+        run: |
+          if (-not (Get-Module -ListAvailable Pester | Where-Object Version -EQ '5.7.1')) {
+              Install-PSResource -Name Pester -Version 5.7.1 -Scope CurrentUser -Repository PSGallery -TrustRepository
+          }
+
+      - name: Run offline tests
+        run: |
+          Import-Module Pester -RequiredVersion 5.7.1
+          Invoke-Pester -Path ./tests -CI

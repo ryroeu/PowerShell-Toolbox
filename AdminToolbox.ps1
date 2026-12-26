@@ -4,7 +4,7 @@
 .DESCRIPTION
     Self-contained: every tool is a function in this file, so the file can be copied to a computer and run on its own.
     Choose a category and a tool by number, or type a word to search. The toolbox explains each input, shows the
-    exact command, and asks before it runs anything that changes the computer.
+    command preview, and asks before it runs tools marked Change or Disruptive.
 
     Tools that cannot run in the current session, for example because they need Windows or an administrator, are
     listed in gray with the reason.
@@ -26,7 +26,7 @@
     Get-MacAddress -PhysicalOnly
 #>
 
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 [CmdletBinding()]
 param()
@@ -105,25 +105,28 @@ function Invoke-OnComputer {
         [object[]]$ArgumentList = @()
     )
 
+    # Stream each row so a later failure cannot discard the work already reported by this computer.
+    $addComputerName = {
+        $item = $_
+        if ($item -isnot [Management.Automation.PSCustomObject]) { $item; return }
+        $row = [ordered]@{ ComputerName = $label }
+        foreach ($property in $item.PSObject.Properties) {
+            if ($property.Name -in 'ComputerName', 'PSComputerName', 'PSShowComputerName', 'RunspaceId') { continue }
+            # Remoting turns arrays into lists. Keep single-element and empty arrays intact as well.
+            $row[$property.Name] = $property.Value
+            if ($property.Value -is [Collections.ArrayList]) { $row[$property.Name] = $property.Value.ToArray() }
+        }
+        [pscustomobject]$row
+    }
     foreach ($computer in $ComputerName) {
         $isLocal = Test-LocalComputerName $computer
         $label = if ($isLocal) { [Environment]::MachineName } else { $computer }
         try {
-            $output = if ($isLocal) { & $ScriptBlock @ArgumentList }
+            if ($isLocal) { & $ScriptBlock @ArgumentList | ForEach-Object -Process $addComputerName }
             else {
                 $remote = @{ ComputerName = $computer; ScriptBlock = $ScriptBlock; ArgumentList = $ArgumentList; ErrorAction = 'Stop' }
                 if ($Credential) { $remote.Credential = $Credential }
-                Invoke-Command @remote
-            }
-            foreach ($item in $output) {
-                if ($item -isnot [Management.Automation.PSCustomObject]) { $item; continue }
-                $row = [ordered]@{ ComputerName = $label }
-                foreach ($property in $item.PSObject.Properties) {
-                    if ($property.Name -in 'ComputerName', 'PSComputerName', 'PSShowComputerName', 'RunspaceId') { continue }
-                    # Remoting turns arrays into lists.
-                    $row[$property.Name] = if ($property.Value -is [Collections.ArrayList]) { , $property.Value.ToArray() } else { $property.Value }
-                }
-                [pscustomobject]$row
+                Invoke-Command @remote | ForEach-Object -Process $addComputerName
             }
         }
         catch { Write-Error "${label}: $($_.Exception.Message)" }
@@ -608,6 +611,8 @@ function Set-WindowsStaticAddress {
                 $state = "$((Get-NetIPAddress -InterfaceIndex $index -IPAddress $IPAddress -PolicyStore ActiveStore -ErrorAction Stop).AddressState)"
             } while ($state -eq 'Tentative' -and $clock.Elapsed.TotalSeconds -lt 10)
             if ($state -eq 'Duplicate') { throw "Another device already uses $IPAddress." }
+            if ($state -eq 'Tentative') { throw "The address $IPAddress is still tentative after 10 seconds." }
+            if ($state -ne 'Preferred') { throw "The address $IPAddress is not usable. Windows reported '$state'." }
         }
         Set-DnsClientServerAddress -InterfaceIndex $index -ServerAddresses $DnsServerAddress.IPAddressToString -ErrorAction Stop
     }
@@ -2365,11 +2370,14 @@ function Get-DiskSpaceReport {
 
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $WarningPercent -ScriptBlock {
         param([int]$WarningPercent)
-        foreach ($disk in Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3 AND Size > 0' -ErrorAction Stop) {
-            $percent = [math]::Round($disk.FreeSpace / $disk.Size * 100, 1)
+        $disks = @(Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3 AND Size > 0' -ErrorAction Stop)
+        if (-not $disks) { throw 'No fixed drives with a known size were found.' }
+        foreach ($disk in $disks) {
+            if ($null -eq $disk.FreeSpace) { Write-Error "Free space is unavailable for drive $($disk.DeviceID)."; continue }
+            $percent = $disk.FreeSpace / $disk.Size * 100
             [pscustomobject]@{
                 Drive = $disk.DeviceID; Label = $disk.VolumeName; SizeGB = [math]::Round($disk.Size / 1GB, 1)
-                FreeGB = [math]::Round($disk.FreeSpace / 1GB, 1); FreePercent = $percent; Low = $percent -lt $WarningPercent
+                FreeGB = [math]::Round($disk.FreeSpace / 1GB, 1); FreePercent = [math]::Round($percent, 2); Low = $percent -lt $WarningPercent
             }
         }
     }
@@ -2420,9 +2428,14 @@ function Send-DiskSpaceAlert {
         [pscredential]$Credential
     )
 
-    $low = @(Get-DiskSpaceReport -ComputerName $MonitorComputer -WarningPercent $WarningPercent | Where-Object Low)
-    if (-not $low) { return 'Every drive has enough space, so no email was sent.' }
-    $body = @($low | ForEach-Object { '{0} {1} has {2:N1} GB free of {3:N1} GB ({4:N1} percent).' -f $_.ComputerName, $_.Drive, $_.FreeGB, $_.SizeGB, $_.FreePercent }) -join "`r`n"
+    $report = @(Get-DiskSpaceReport -ComputerName $MonitorComputer -WarningPercent $WarningPercent -ErrorVariable checkErrors)
+    $low = @($report | Where-Object Low)
+    if (-not $low) {
+        if ($checkErrors -or -not $report) { throw 'Disk checks were incomplete. No email was sent.' }
+        return 'Every drive has enough space, so no email was sent.'
+    }
+    $body = @($low | ForEach-Object { '{0} {1} has {2:N1} GB free of {3:N1} GB ({4:N2} percent).' -f $_.ComputerName, $_.Drive, $_.FreeGB, $_.SizeGB, $_.FreePercent }) -join "`r`n"
+    if ($checkErrors) { $body += "`r`nSome drives could not be checked." }
     Send-SmtpMessage -SmtpServer $SmtpServer -Port $Port -From $From -To $To -Subject "Low disk space on $(($low.ComputerName | Select-Object -Unique) -join ', ')" -Body $body -UseSsl:$UseSsl -Credential $Credential
     $low
 }
@@ -2620,8 +2633,54 @@ function Compare-CsvFile {
             throw "$($file.Path) has no column $KeyColumn. Its columns are: $($file.Rows[0].PSObject.Properties.Name -join ', ')."
         }
     }
-    $keys = [Collections.Generic.HashSet[string]]::new([string[]]@($second.$KeyColumn | ForEach-Object { "$_" }), [StringComparer]::OrdinalIgnoreCase)
+    # Count and Length can be column names as well as properties of the array itself.
+    $keys = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($row in $second) { $null = $keys.Add([string]$row.$KeyColumn) }
     $first | Where-Object { $keys.Contains("$($_.$KeyColumn)") -eq ($Show -eq 'InBoth') }
+}
+
+function Read-EditableText {
+    # Never substitute replacement characters for undecodable bytes.
+    param([string]$Path, [string]$SourceEncoding = 'Auto')
+
+    $file = Get-Item -LiteralPath $Path -ErrorAction Stop
+    if ($file -isnot [IO.FileInfo]) { throw "Expected a text file at $Path." }
+    $bytes = [IO.File]::ReadAllBytes($file.FullName)
+    $prefix = [Convert]::ToHexString($bytes, 0, [math]::Min(4, $bytes.Length))
+    $offset = 0
+    $assumed = $false
+    $encoding = if ($prefix.StartsWith('FFFE0000')) { $offset = 4; [Text.UTF32Encoding]::new($false, $true, $true) }
+    elseif ($prefix.StartsWith('0000FEFF')) { $offset = 4; [Text.UTF32Encoding]::new($true, $true, $true) }
+    elseif ($prefix.StartsWith('FEFF')) { $offset = 2; [Text.UnicodeEncoding]::new($true, $true, $true) }
+    elseif ($prefix.StartsWith('FFFE')) { $offset = 2; [Text.UnicodeEncoding]::new($false, $true, $true) }
+    elseif ($prefix.StartsWith('EFBBBF')) { $offset = 3; [Text.UTF8Encoding]::new($true, $true) }
+    elseif ($SourceEncoding -ne 'Auto') {
+        [Text.Encoding]::GetEncoding($SourceEncoding, [Text.EncoderFallback]::ExceptionFallback, [Text.DecoderFallback]::ExceptionFallback)
+    }
+    else { [Text.UTF8Encoding]::new($false, $true) }
+
+    try { $content = $encoding.GetString($bytes, $offset, $bytes.Length - $offset) }
+    catch [Text.DecoderFallbackException] {
+        if ($offset -or $SourceEncoding -ne 'Auto') { throw "Invalid $($encoding.WebName) data. The file was left unchanged." }
+        $assumed = $true
+        $encoding = [Text.Encoding]::GetEncoding(1252, [Text.EncoderFallback]::ExceptionFallback, [Text.DecoderFallback]::ExceptionFallback)
+        $content = $encoding.GetString($bytes)
+    }
+    if ($content.Contains([char]0)) { throw 'Unexpected NUL character. Check the source encoding and use a text file.' }
+    $conversion = $encoding.CodePage -ne 65001
+    $message = if ($conversion) {
+        $label = if ($assumed) { 'assumed windows-1252 (cancel and specify SourceEncoding if incorrect)' } else { $encoding.WebName }
+        "Replace the text and convert $($file.FullName) from $label to UTF-8?"
+    }
+    [pscustomobject]@{
+        Path        = $file.FullName
+        Text        = $content
+        Encoding    = $encoding.WebName
+        Convert     = $conversion
+        OutputCodec = if ($conversion) { [Text.UTF8Encoding]::new($false, $true) } else { $encoding }
+        Message     = $message
+        Hash        = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+    }
 }
 
 function Edit-TextInFile {
@@ -2636,6 +2695,12 @@ function Edit-TextInFile {
         New text. Leave blank to remove the text.
     .PARAMETER UseRegex
         Treat the text to replace as a regular expression.
+    .PARAMETER SourceEncoding
+        Encoding of a file without a byte order mark. Auto tries UTF-8 then proposes Windows-1252.
+    .PARAMETER ConvertToUtf8
+        Approve conversion of a non-UTF-8 file without an interactive question.
+    .PARAMETER ExpectedFileHash
+        Fingerprint of the file reviewed before confirmation.
     #>
     [CmdletBinding()]
     param(
@@ -2647,24 +2712,34 @@ function Edit-TextInFile {
 
         [string]$Replacement = '',
 
-        [switch]$UseRegex
+        [switch]$UseRegex,
+
+        [string]$SourceEncoding = 'Auto',
+
+        [switch]$ConvertToUtf8,
+
+        [string]$ExpectedFileHash
     )
 
-    $file = Get-Item -LiteralPath $Path -ErrorAction Stop
-    # Reading with the detected encoding and writing with the same one keeps the file as it was.
-    $reader = [IO.StreamReader]::new($file.FullName, [Text.UTF8Encoding]::new($false), $true)
-    try { $content = $reader.ReadToEnd(); $encoding = $reader.CurrentEncoding }
-    finally { $reader.Dispose() }
+    $file = Read-EditableText -Path $Path -SourceEncoding $SourceEncoding
+    if ($ExpectedFileHash -and $file.Hash -ne $ExpectedFileHash) { throw 'The file changed. Review it again before editing.' }
     $pattern = if ($UseRegex) { $Find } else { [regex]::Escape($Find) }
-    $count = [regex]::Matches($content, $pattern).Count
-    if (-not $count) { throw "The text was not found in $($file.FullName), so nothing was changed." }
+    $count = [regex]::Matches($file.Text, $pattern).Count
+    if (-not $count) { throw "The text was not found in $($file.Path), so nothing was changed." }
     $newText = if ($UseRegex) { $Replacement } else { $Replacement.Replace('$', '$$') }
+    $updated = [regex]::Replace($file.Text, $pattern, $newText)
+    if ($updated.Equals($file.Text)) { return }
+    if ($file.Convert -and -not $ConvertToUtf8) {
+        if ((Read-Host "$($file.Message) y/n [n]") -notin 'yes', 'y') { return }
+    }
 
-    $backup = '{0}.{1:yyyyMMdd-HHmmss-fff}.bak' -f $file.FullName, (Get-Date)
-    if (Test-Path -LiteralPath $backup) { throw "$backup already exists, so nothing was changed. Try again." }
-    Copy-Item -LiteralPath $file.FullName -Destination $backup -ErrorAction Stop
-    [IO.File]::WriteAllText($file.FullName, [regex]::Replace($content, $pattern, $newText), $encoding)
-    [pscustomobject]@{ File = $file.FullName; Replaced = $count; Backup = $backup }
+    $backup = '{0}.{1:yyyyMMdd-HHmmss-fff}.bak' -f $file.Path, (Get-Date)
+    [IO.File]::Copy($file.Path, $backup, $false)
+    if ((Get-FileHash -LiteralPath $backup -Algorithm SHA256 -ErrorAction Stop).Hash -ne $file.Hash) {
+        throw "The file changed during editing. No changes were written. Backup: $backup"
+    }
+    [IO.File]::WriteAllText($file.Path, $updated, $file.OutputCodec)
+    [pscustomobject]@{ File = $file.Path; Replaced = $count; Backup = $backup; SourceEncoding = $file.Encoding; Encoding = 'utf-8' }
 }
 
 function Rename-FileText {
@@ -3696,7 +3771,7 @@ function New-UpdateSearch {
 function Get-AvailableUpdate {
     <#
     .SYNOPSIS
-        Asks Windows Update which updates this computer still needs.
+        Scans Windows Update. Including other Microsoft products registers Microsoft Update permanently without prompting.
     .PARAMETER IncludeMicrosoftProduct
         Also look for updates for Office and other Microsoft products. Windows keeps this setting afterwards.
     #>
@@ -4014,10 +4089,11 @@ function Install-GalleryModule {
     )
 
     foreach ($module in $Name | Sort-Object -Unique) {
-        $before = Get-InstalledPSResource -Name $module -ErrorAction SilentlyContinue | Sort-Object Version -Descending | Select-Object -First 1
+        $before = Get-InstalledPSResource -Name $module -Scope $Scope -ErrorAction SilentlyContinue | Sort-Object Version -Descending | Select-Object -First 1
         if (-not $before) { Install-PSResource -Name $module -Scope $Scope -Repository PSGallery -TrustRepository -ErrorAction Stop }
         elseif ($UpdateExisting) { Update-PSResource -Name $module -Scope $Scope -Repository PSGallery -TrustRepository -ErrorAction Stop }
-        $after = Get-InstalledPSResource -Name $module -ErrorAction Stop | Sort-Object Version -Descending | Select-Object -First 1
+        $after = Get-InstalledPSResource -Name $module -Scope $Scope -ErrorAction Stop | Sort-Object Version -Descending | Select-Object -First 1
+        if (-not $after) { throw "$module was not found in the $Scope scope after installation." }
         [pscustomobject]@{ Name = $module; Version = "$($after.Version)"; Result = if (-not $before) { 'Installed' } elseif ($after.Version -gt $before.Version) { 'Updated' } else { 'Already installed' } }
     }
 }
@@ -4378,12 +4454,15 @@ function Copy-FileToComputer {
         try {
             $null = New-PSDrive @parameters
             $target = "${drive}:\$($DestinationFolder.Substring(3))"
-            if (-not (Test-Path -LiteralPath $target)) { $null = New-Item -ItemType Directory -Path $target -Force -ErrorAction Stop }
+            if (-not (Test-Path -LiteralPath $target -ErrorAction Stop)) { $null = New-Item -ItemType Directory -Path $target -Force -ErrorAction Stop }
+            if (-not (Test-Path -LiteralPath $target -PathType Container -ErrorAction Stop)) { throw "$DestinationFolder is not a folder." }
             Copy-Item -LiteralPath $source.FullName -Destination $target -Recurse -Force -ErrorAction Stop
         }
         catch { $failure = $_.Exception.Message }
         finally { Remove-PSDrive -Name $drive -Force -ErrorAction SilentlyContinue }
-        [pscustomobject]@{ ComputerName = $computer; Copied = -not $failure; Path = Join-Path $DestinationFolder $source.Name; Error = $failure }
+        # A drive on the remote computer may not exist here, so Join-Path cannot resolve it locally.
+        $copiedPath = if (-not $failure) { "$($DestinationFolder.TrimEnd('\', '/'))\$($source.Name)" }
+        [pscustomobject]@{ ComputerName = $computer; Copied = -not $failure; Path = $copiedPath; Error = $failure }
     }
 }
 
@@ -6151,6 +6230,13 @@ function Disable-DriveEncryption {
     Get-BitLockerVolume -MountPoint $drive | Select-Object MountPoint, @{ Name = 'Status'; Expression = { "$($_.VolumeStatus)" } }, EncryptionPercentage
 }
 
+function Get-CredSspProtectionValue {
+    # Match the case-insensitive names accepted by ValidateSet.
+    param([string]$Level)
+
+    @{ Strict = 0; Mitigated = 1; Vulnerable = 2 }[$Level]
+}
+
 function Set-CredSspProtection {
     <#
     .SYNOPSIS
@@ -6164,7 +6250,7 @@ function Set-CredSspProtection {
         [string]$Level = 'Strict'
     )
 
-    $value = [array]::IndexOf(@('Strict', 'Mitigated', 'Vulnerable'), $Level)
+    $value = Get-CredSspProtectionValue -Level $Level
     $subkey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\CredSSP\Parameters'
     [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($subkey).Dispose()
     Set-ItemProperty -LiteralPath "HKLM:\$subkey" -Name AllowEncryptionOracle -Value $value -Type DWord -ErrorAction Stop
@@ -6496,7 +6582,12 @@ function Reset-DirectoryPassword {
         if (-not $KeepPassword) { try { Set-ADUser @connection -Identity $user.DistinguishedName -ChangePasswordAtLogon $true -Confirm:$false } catch { "Change at next sign-in was not set: $($_.Exception.Message)" } }
         if ($Unlock) { try { Unlock-ADAccount @connection -Identity $user.DistinguishedName -Confirm:$false } catch { "The account was not unlocked: $($_.Exception.Message)" } }
     )
-    [pscustomobject]@{ User = $user.SamAccountName; NewPassword = $generated ?? 'As entered'; Enabled = $user.Enabled; Problems = $problems -join ' ' }
+    [pscustomobject]@{
+        User        = $user.SamAccountName
+        NewPassword = if ($generated) { $NewPassword } else { 'As entered' }
+        Enabled     = $user.Enabled
+        Problems    = $problems -join ' '
+    }
 }
 
 function Reset-PasswordExpiry {
@@ -7327,7 +7418,8 @@ function Set-SiteLink {
     elseif ($null -ne $StartHour) {
         if ($EndHour -le $StartHour) { throw 'The end hour must be later than the start hour.' }
         $options.ReplicationSchedule = [DirectoryServices.ActiveDirectory.ActiveDirectorySchedule]::new()
-        $options.ReplicationSchedule.SetDailySchedule($StartHour, 'Zero', $EndHour, 'Zero')
+        # SetDailySchedule includes the final quarter-hour, so stop just before EndHour.
+        $options.ReplicationSchedule.SetDailySchedule($StartHour, 'Zero', ($EndHour - 1), 'FortyFive')
     }
     if (-not $options.Count) { throw 'Enter at least one value to change.' }
     Set-ADReplicationSiteLink @connection -Identity $Name @options -Confirm:$false
@@ -7868,6 +7960,7 @@ function Get-DomainPasswordPolicy {
             Policy = $rule.Name ?? 'Default for the domain'; AppliesTo = if ($rule.Name) { ($rule.AppliesTo -replace '^CN=(.*?),.*$', '$1') -join ', ' } else { 'Everyone else' }
             MinimumLength = $rule.MinPasswordLength; Complexity = $rule.ComplexityEnabled; MaximumAgeDays = $rule.MaxPasswordAge.TotalDays; MinimumAgeDays = $rule.MinPasswordAge.TotalDays
             RememberedPasswords = $rule.PasswordHistoryCount; LockoutAfter = $rule.LockoutThreshold; LockoutMinutes = $rule.LockoutDuration.TotalMinutes; CountedMinutes = $rule.LockoutObservationWindow.TotalMinutes
+            ReversibleEncryptionEnabled = $rule.ReversibleEncryptionEnabled
         }
     }
 }
@@ -7892,6 +7985,8 @@ function Set-DomainPasswordPolicy {
         Minutes after which the count of wrong passwords starts again.
     .PARAMETER NoComplexity
         Do not require different kinds of characters.
+    .PARAMETER ReversibleEncryptionEnabled
+        Store passwords in a recoverable form. Disabled by default. Only enable for applications that require it.
     .PARAMETER Server
         Domain controller or domain to ask. Leave blank for your own domain.
     .PARAMETER Credential
@@ -7903,24 +7998,26 @@ function Set-DomainPasswordPolicy {
         [int]$MinimumLength = 12,
 
         [ValidateRange(0, 998)]
-        [int]$MaximumAgeDays = 42,
+        [int]$MaximumAgeDays = 180,
 
         [ValidateRange(0, 997)]
         [int]$MinimumAgeDays = 1,
 
         [ValidateRange(0, 24)]
-        [int]$RememberedPasswords = 24,
+        [int]$RememberedPasswords = 9,
 
         [ValidateRange(0, 999)]
         [int]$LockoutAfter = 5,
 
         [ValidateRange(0, 99999)]
-        [int]$LockoutMinutes = 40,
+        [int]$LockoutMinutes = 30,
 
         [ValidateRange(1, 99999)]
         [int]$CountedMinutes = 20,
 
         [switch]$NoComplexity,
+
+        [switch]$ReversibleEncryptionEnabled,
 
         [string]$Server,
 
@@ -7931,9 +8028,16 @@ function Set-DomainPasswordPolicy {
     if ($MaximumAgeDays -gt 0 -and $MaximumAgeDays -le $MinimumAgeDays) { throw 'The maximum age must be longer than the minimum age.' }
     if ($LockoutAfter -gt 0 -and $LockoutMinutes -gt 0 -and $LockoutMinutes -lt $CountedMinutes) { throw 'The lockout must last at least as long as the counted minutes.' }
     $options = @{
-        Identity = (Get-ADDomain @connection).DistinguishedName; ComplexityEnabled = -not $NoComplexity; ReversibleEncryptionEnabled = $false; MinPasswordLength = $MinimumLength; PasswordHistoryCount = $RememberedPasswords
-        MaxPasswordAge = [timespan]::FromDays($MaximumAgeDays); MinPasswordAge = [timespan]::FromDays($MinimumAgeDays); LockoutThreshold = $LockoutAfter
-        LockoutDuration = [timespan]::FromMinutes($LockoutMinutes); LockoutObservationWindow = [timespan]::FromMinutes($CountedMinutes)
+        Identity                    = (Get-ADDomain @connection).DistinguishedName
+        ComplexityEnabled           = -not $NoComplexity
+        ReversibleEncryptionEnabled = [bool]$ReversibleEncryptionEnabled
+        MinPasswordLength           = $MinimumLength
+        PasswordHistoryCount        = $RememberedPasswords
+        MaxPasswordAge              = [timespan]::FromDays($MaximumAgeDays)
+        MinPasswordAge              = [timespan]::FromDays($MinimumAgeDays)
+        LockoutThreshold            = $LockoutAfter
+        LockoutDuration             = [timespan]::FromMinutes($LockoutMinutes)
+        LockoutObservationWindow    = [timespan]::FromMinutes($CountedMinutes)
     }
     Set-ADDefaultDomainPasswordPolicy @connection @options -Confirm:$false
     Get-DomainPasswordPolicy -Server $Server -Credential $Credential | Where-Object AppliesTo -EQ 'Everyone else'
@@ -8203,17 +8307,34 @@ function Test-DnsBackend {
     catch { $false }
 }
 
+function ConvertTo-DnsBackendAddress {
+    # IPAddress.Parse accepts shortened and octal IPv4 addresses. Reject those before replacing any records.
+    param([string[]]$Address, [string]$Family)
+
+    foreach ($value in $Address) {
+        $text = "$value".Trim()
+        if (-not $text) { continue }
+        $ip = $null
+        if (-not [ipaddress]::TryParse($text, [ref]$ip) -or $text -match '[%\[\]]' -or
+            ($ip.AddressFamily -eq 'InterNetwork' -and $text -ne $ip.IPAddressToString)) {
+            throw "Enter a complete IPv4 or IPv6 address instead of '$text'."
+        }
+        if ($Family -and $Family -ne $ip.AddressFamily) { throw "Address '$text' is in the wrong IP column." }
+        $ip.IPAddressToString
+    }
+}
+
 function Sync-DnsAddress {
     # Not in the menu. Adds missing addresses to one name and, with Replace, removes the others afterwards.
-    param([hashtable]$Server, [string]$ZoneName, [string]$RecordName, [string[]]$Address, [int]$TimeToLive, [switch]$Replace, [string]$Check, [int]$Port, [string]$Path)
+    param([hashtable]$Server, [string]$ZoneName, [string]$RecordName, [string[]]$Address, [int]$TimeToLive, [switch]$Replace, [string]$Check, [int]$Port, [string]$Path, [switch]$ZoneChecked)
 
-    $wanted = @(foreach ($text in $Address) { if ("$text".Trim()) { [ipaddress]::Parse($text.Trim()).IPAddressToString } }) | Select-Object -Unique
+    $wanted = @(ConvertTo-DnsBackendAddress -Address $Address | Select-Object -Unique)
     if (-not $wanted) { throw "There is no address for $RecordName." }
+    if (-not $ZoneChecked) { $null = Get-DnsServerZone @Server -Name $ZoneName }
     $failed = @(if ($Check -in 'Port', 'Web') { $wanted | Where-Object { -not (Test-DnsBackend -Address $_ -Check $Check -Port $Port -Path $Path) } })
     $wanted = @($wanted | Where-Object { $_ -notin $failed })
     if (-not $wanted) { throw "No address of $RecordName passed the check, so nothing was changed." }
 
-    $null = Get-DnsServerZone @Server -Name $ZoneName
     $current = @(Get-DnsServerResourceRecord @Server -ZoneName $ZoneName | Where-Object { $_.HostName -eq $RecordName -and $_.RecordType -in 'A', 'AAAA' } | ForEach-Object {
             [pscustomobject]@{ Record = $_; IP = "$($_.RecordData.IPv4Address ?? $_.RecordData.IPv6Address)" }
         })
@@ -8320,6 +8441,7 @@ function Import-DnsRoundRobin {
         Sets the addresses of many DNS names from a CSV or JSON file.
     .PARAMETER Path
         File with the columns ZoneName, RecordName, IPv4 and IPv6. Separate addresses with a semicolon. TTL, ReplaceExisting, HealthProbe, ProbeType, ProbePort and ProbePath are optional.
+        Rows for the same name are combined. Conflicting settings stop the import before any changes.
     .PARAMETER Replace
         Remove all other addresses of every name in the file.
     .PARAMETER DnsServer
@@ -8336,17 +8458,56 @@ function Import-DnsRoundRobin {
     )
 
     $file = Get-Item -LiteralPath $Path -ErrorAction Stop
-    $rows = @(if ($file.Extension -eq '.json') { Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } else { Import-Csv -LiteralPath $file.FullName })
+    $rows = @(if ($file.Extension -eq '.json') { Get-Content -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop } else { Import-Csv -LiteralPath $file.FullName -ErrorAction Stop })
+    if (-not $rows.Count) { throw 'There are no DNS records in the file.' }
+
+    # Validate the whole file first. Each name gets a single replacement, even across IPv4 and IPv6 rows.
+    $plan = [ordered]@{}
     foreach ($row in $rows) {
-        if (-not $row.ZoneName -or -not $row.RecordName) { Write-Error 'A row has no ZoneName or RecordName, so it was skipped.'; continue }
-        $check = if ("$($row.HealthProbe)" -ne 'true') { 'None' } elseif ($row.ProbeType -eq 'HTTP') { 'Web' } else { 'Port' }
-        $port = if ($row.ProbePort) { [int]$row.ProbePort } elseif ($check -eq 'Web') { 80 } else { 0 }
-        try {
-            if ($check -eq 'Port' -and -not $port) { throw 'A port check needs a ProbePort.' }
-            $options = @{ Address = @(@($row.IPv4) + @($row.IPv6) | ForEach-Object { "$_" -split ';' }); TimeToLive = if ($row.TTL) { [int]$row.TTL } else { 60 }; Replace = $Replace -or "$($row.ReplaceExisting)" -eq 'true' }
-            Sync-DnsAddress -Server (Get-ServerSplat $DnsServer) -ZoneName $row.ZoneName.Trim('.') -RecordName $row.RecordName.Trim('.') @options -Check $check -Port $port -Path "$($row.ProbePath)"
+        $zone = "$($row.ZoneName)".Trim().TrimEnd('.')
+        $name = "$($row.RecordName)".Trim().TrimEnd('.')
+        if (-not $zone -or -not $name -or "$name.$zone" -match '\s|^\.|\.\.') { throw 'Each row needs a valid ZoneName and RecordName.' }
+        $addresses = @(
+            ConvertTo-DnsBackendAddress -Address ($row.IPv4 -split ';') -Family InterNetwork
+            ConvertTo-DnsBackendAddress -Address ($row.IPv6 -split ';') -Family InterNetworkV6
+        )
+        if (-not $addresses) { throw "There is no address for $name.$zone." }
+        if ("$($row.HealthProbe)" -notin '', 'true', 'false' -or "$($row.ReplaceExisting)" -notin '', 'true', 'false') {
+            throw "HealthProbe and ReplaceExisting must be true or false for $name.$zone."
         }
-        catch { Write-Error "$($row.RecordName).$($row.ZoneName): $($_.Exception.Message)" }
+        if ("$($row.ProbeType)" -notin '', 'HTTP', 'TCP') { throw "ProbeType must be HTTP or TCP for $name.$zone." }
+        $check = if ("$($row.HealthProbe)" -ne 'true') { 'None' } elseif ($row.ProbeType -eq 'HTTP') { 'Web' } else { 'Port' }
+        $ttl = 60
+        if ("$($row.TTL)" -and (-not [int]::TryParse("$($row.TTL)", [ref]$ttl) -or $ttl -lt 1 -or $ttl -gt 86400)) {
+            throw "TTL must be from 1 to 86400 for $name.$zone."
+        }
+        $port = if ($check -eq 'Web') { 80 } else { 0 }
+        if ("$($row.ProbePort)" -and (-not [int]::TryParse("$($row.ProbePort)", [ref]$port) -or $port -lt 1 -or $port -gt 65535)) {
+            throw "ProbePort must be from 1 to 65535 for $name.$zone."
+        }
+        if ($check -eq 'Port' -and -not $port) { throw "A port check needs a ProbePort for $name.$zone." }
+        $options = @{
+            ZoneName = $zone; RecordName = $name; TimeToLive = $ttl; Replace = $Replace -or "$($row.ReplaceExisting)" -eq 'true'
+            Check = $check; Port = $port; Path = if ($row.ProbePath) { "$($row.ProbePath)" } else { '/' }
+        }
+        $key = "$zone`0$name"
+        if ($plan.Contains($key)) {
+            foreach ($setting in 'TimeToLive', 'Replace', 'Check', 'Port', 'Path') {
+                if ($plan[$key][$setting] -cne $options[$setting]) { throw "Conflicting $setting settings for $name.$zone." }
+            }
+            $plan[$key].Address += $addresses
+        }
+        else {
+            $options.Address = $addresses
+            $plan[$key] = $options
+        }
+    }
+
+    $server = Get-ServerSplat $DnsServer
+    foreach ($zone in $plan.Values.ZoneName | Sort-Object -Unique) { $null = Get-DnsServerZone @server -Name $zone }
+    foreach ($options in $plan.Values) {
+        try { Sync-DnsAddress -Server $server @options -ZoneChecked }
+        catch { Write-Error "$($options.RecordName).$($options.ZoneName): $($_.Exception.Message)" }
     }
 }
 
@@ -8579,7 +8740,7 @@ function New-DhcpScope {
     .PARAMETER DnsDomain
         DNS domain for the clients.
     .PARAMETER ExcludeFrom
-        First address to leave out of the range.
+        First address to leave out of the range. Exclude any router or DNS server inside the range.
     .PARAMETER ExcludeTo
         Last address to leave out of the range.
     .PARAMETER DhcpServer
@@ -8620,10 +8781,11 @@ function New-DhcpScope {
 
     $toNumber = {
         param([string]$Text)
-        $bytes = [ipaddress]::Parse($Text).GetAddressBytes()
-        if ($bytes.Count -ne 4) { throw "$Text is not an IPv4 address." }
-        [array]::Reverse($bytes)
-        [long][BitConverter]::ToUInt32($bytes, 0)
+        $ip = $null
+        if (-not [ipaddress]::TryParse($Text, [ref]$ip) -or $ip.AddressFamily -ne 'InterNetwork' -or $Text -ne $ip.IPAddressToString) {
+            throw "$Text is not a complete IPv4 address."
+        }
+        [long](ConvertTo-IPv4Number $ip)
     }
     $size = [long][math]::Pow(2, 32 - $PrefixLength)
     $start = & $toNumber $StartAddress
@@ -8639,6 +8801,12 @@ function New-DhcpScope {
         $first = & $toNumber $ExcludeFrom
         $last = & $toNumber $ExcludeTo
         if ($first -lt $start -or $last -gt $end -or $first -gt $last) { throw 'The addresses to leave out must lie inside the range.' }
+    }
+    foreach ($address in @($Router) + $ClientDnsServer) {
+        $number = & $toNumber "$address"
+        if ($number -ge $start -and $number -le $end -and (-not $ExcludeFrom -or $number -lt $first -or $number -gt $last)) {
+            throw "Exclude the router or DNS server $address from the DHCP range before activating it."
+        }
     }
 
     $server = Get-ServerSplat $DhcpServer
@@ -8728,21 +8896,29 @@ function Get-CertificateItem {
         return
     }
     if (-not $Path) { $Path = '/etc/ssl/certs', '/etc/pki/tls/certs', '/usr/local/share/ca-certificates' | Where-Object { Test-Path -LiteralPath $_ } }
-    $seen = @{}
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($file in $Path | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -File -ErrorAction Stop } | Where-Object Extension -In '.pem', '.crt', '.cer') {
-        # Folders with links list the same file more than once.
-        $target = $file.ResolveLinkTarget($true)?.FullName ?? $file.FullName
-        if ($seen[$target]) { continue }
-        $seen[$target] = $true
         try {
+            # Follow links even outside the search path and process each Linux path once.
+            $target = $file.ResolveLinkTarget($true)?.FullName ?? $file.FullName
+            if (-not $seen.Add($target)) { continue }
             $bytes = [IO.File]::ReadAllBytes($target)
-            if ($bytes.Count -and $bytes[0] -eq 0x30) { & $result ([Security.Cryptography.X509Certificates.X509Certificate2]::new($bytes)) $target $target $true; continue }
+            if ($bytes.Count -and $bytes[0] -eq 0x30) {
+                $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($bytes)
+                try { & $result $certificate $target $target ($bytes.Length -eq $certificate.RawData.Length) }
+                finally { $certificate.Dispose() }
+                continue
+            }
             $text = [Text.Encoding]::ASCII.GetString($bytes)
             $found = [regex]::Matches($text, $pemPattern)
             $alone = $found.Count -eq 1 -and -not $text.Replace($found[0].Value, '').Trim()
-            foreach ($match in $found) { & $result ([Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPem($match.Value)) $target $target $alone }
+            foreach ($match in $found) {
+                $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPem($match.Value)
+                try { & $result $certificate $target $target $alone }
+                finally { $certificate.Dispose() }
+            }
         }
-        catch { Write-Error "${target}: $($_.Exception.Message)" }
+        catch { Write-Error "$($file.FullName): $($_.Exception.Message)" }
     }
 }
 
@@ -9667,6 +9843,147 @@ function Get-GraphItem {
     }
 }
 
+function Get-CloudWriteScope {
+    param([string]$Command)
+
+    switch ($Command) {
+        { $_ -in 'Add-UserLicense', 'Remove-UserLicense' } { 'User.ReadWrite.All', 'Organization.Read.All' }
+        { $_ -in 'Rename-CloudUser', 'Import-CloudUserName' } { 'User.ReadWrite.All' }
+        { $_ -in 'Restore-CloudUser', 'Remove-DeletedCloudUser' } { 'User.DeleteRestore.All', 'User.Read.All' }
+        'Send-CloudMail' { 'Mail.Send' }
+    }
+}
+
+function Test-CloudWriteCommand {
+    param([string]$Command)
+
+    [bool](Get-CloudWriteScope -Command $Command)
+}
+
+function Get-CloudWriteIdentity {
+    # Read the active identity again immediately before each write. Never reconnect after confirmation.
+    $context = Get-MgContext -ErrorAction Stop
+    $account = if ($context.AuthType -eq 'AppOnly') {
+        if ($context.ClientId) { "app:$($context.ClientId)" }
+    }
+    else { $context.Account }
+    if ([string]::IsNullOrWhiteSpace($context.TenantId) -or [string]::IsNullOrWhiteSpace($account)) {
+        throw 'Microsoft Graph did not identify the tenant and account. Sign in again before making changes.'
+    }
+    [pscustomobject]@{ TenantId = $context.TenantId; Account = $account; AppOnly = $context.AuthType -eq 'AppOnly' }
+}
+
+function Assert-CloudWriteContext {
+    param([string]$ExpectedTenantId, [string]$ExpectedAccount)
+
+    if (-not $ExpectedTenantId -or -not $ExpectedAccount) {
+        throw 'Use Get-CloudWritePlan and review its Summary, then pass its Argument dictionary to the command. Or specify -ExpectedTenantId and -ExpectedAccount for your existing Graph session.'
+    }
+    $identity = Get-CloudWriteIdentity
+    if ($identity.TenantId -ne $ExpectedTenantId -or $identity.Account -ne $ExpectedAccount) {
+        throw "The active Microsoft Graph session is $($identity.Account) in tenant $($identity.TenantId). Check the account and tenant again before continuing."
+    }
+}
+
+function Read-CloudRenameFile {
+    # Hash and parse the same snapshot. A replacement file must never change a confirmed batch.
+    param([string]$Path, [string]$ExpectedCsvHash)
+
+    $text = Get-Content -LiteralPath $Path -Raw -ErrorAction Stop
+    if (-not $text) { throw 'The file has no rows.' }
+    $stream = [IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($text))
+    try { $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256 -ErrorAction Stop).Hash }
+    finally { $stream.Dispose() }
+    if ($ExpectedCsvHash -and $hash -ne $ExpectedCsvHash) { throw 'The CSV file changed. Review the new list before continuing.' }
+    $rows = @(ConvertFrom-Csv -InputObject $text -ErrorAction Stop)
+    if (-not $rows) { throw 'The file has no rows.' }
+    foreach ($row in $rows) {
+        if ([string]::IsNullOrWhiteSpace($row.UserId) -or $row.NewUserPrincipalName -notmatch '^[^@\s]+@[^@\s]+$' -or
+            $null -eq ($row.NewUserPrincipalName -as [mailaddress])) {
+            throw 'Every row needs a UserId and a valid NewUserPrincipalName. Nothing was changed.'
+        }
+    }
+    [pscustomobject]@{ Rows = $rows; Hash = $hash }
+}
+
+function Resolve-DeletedCloudUser {
+    # Other deleted objects, such as groups, share the same restore and delete endpoints.
+    param([guid[]]$Id, [switch]$All)
+
+    if ([bool]$Id -eq [bool]$All) { throw 'Enter either identifiers or choose all.' }
+    $users = @(Get-DeletedCloudUserList)
+    if ($All) { return $users }
+    $byId = @{}
+    foreach ($user in $users) { $byId[[string]$user.Id] = $user }
+    foreach ($item in $Id | Select-Object -Unique) {
+        if (-not $byId.ContainsKey("$item")) { throw "$item is not a deleted user. Nothing was changed." }
+        $byId["$item"]
+    }
+}
+
+function Get-CloudWritePlan {
+    <#
+    .SYNOPSIS
+        Signs in and returns the Graph account, tenant and targets to review before a change.
+    .PARAMETER Command
+        Name of the toolbox command that will make the change.
+    .PARAMETER Argument
+        Input values for that command.
+    .EXAMPLE
+        $plan = Get-CloudWritePlan Remove-DeletedCloudUser @{ All = $true }
+        $plan.Summary
+        $parameters = $plan.Argument
+        $parameters.Id
+    #>
+    param([Parameter(Mandatory)][string]$Command, [Parameter(Mandatory)][Collections.IDictionary]$Argument)
+
+    $scope = @(Get-CloudWriteScope -Command $Command)
+    if (-not $scope) { throw "$Command is not a Microsoft Graph write command." }
+    Connect-CloudGraph -Scope $scope
+    $identity = Get-CloudWriteIdentity
+    if (($Argument.ExpectedTenantId -and $Argument.ExpectedTenantId -ne $identity.TenantId) -or
+        ($Argument.ExpectedAccount -and $Argument.ExpectedAccount -ne $identity.Account)) {
+        throw 'The supplied tenant or account differs from the active Graph session. Check the sign-in before continuing.'
+    }
+    $bound = [ordered]@{}
+    foreach ($name in $Argument.Keys) {
+        $bound[$name] = if ($Argument[$name] -is [array]) { , $Argument[$name].Clone() } else { $Argument[$name] }
+    }
+    $bound.ExpectedTenantId = $identity.TenantId
+    $bound.ExpectedAccount = $identity.Account
+    $targets = @(switch ($Command) {
+        { $_ -in 'Restore-CloudUser', 'Remove-DeletedCloudUser' } {
+            if ($Command -eq 'Restore-CloudUser' -and $bound.All) { throw 'Choose the users to restore by ID.' }
+            $users = @(Resolve-DeletedCloudUser -Id $bound.Id -All:$bound.All)
+            if (-not $users) { throw 'No deleted users were found.' }
+            # Replace -All with the reviewed IDs so newly deleted users are left alone.
+            $bound.Remove('All')
+            $bound.Id = [guid[]]$users.Id
+            foreach ($user in $users) { "$($user.SignInName) ($($user.Id))" }
+        }
+        'Import-CloudUserName' {
+            $csv = Read-CloudRenameFile -Path $bound.Path -ExpectedCsvHash $bound.ExpectedCsvHash
+            $bound.ExpectedCsvHash = $csv.Hash
+            foreach ($row in $csv.Rows) { "$($row.UserId) -> $($row.NewUserPrincipalName)" }
+        }
+        'Rename-CloudUser' { "$($bound.User) -> $($bound.NewName)" }
+        'Send-CloudMail' {
+            if ($identity.AppOnly) { throw 'Sending from your own mailbox requires a user sign-in.' }
+            foreach ($recipient in $bound.To) { "To $recipient" }
+            foreach ($recipient in $bound.Cc) { "Cc $recipient" }
+        }
+        default { foreach ($user in $bound.User) { "$user ($($bound.License))" } }
+    })
+    Assert-CloudWriteContext $identity.TenantId $identity.Account
+    [pscustomobject]@{
+        TenantId = $identity.TenantId
+        Account  = $identity.Account
+        Targets  = $targets
+        Summary  = "Microsoft Graph tenant $($identity.TenantId)`nAccount $($identity.Account)`n$($targets.Count) target(s)`n$($targets -join [Environment]::NewLine)"
+        Argument = $bound
+    }
+}
+
 function Connect-CloudExchange {
     # Not in the menu. Signs in to Exchange Online, unless there is already a sign-in.
     Import-Module -Name ExchangeOnlineManagement -ErrorAction Stop
@@ -9675,13 +9992,14 @@ function Connect-CloudExchange {
 
 function Set-CloudUserLicense {
     # Not in the menu. Adds or removes one license for several users.
-    param([string[]]$User, [string]$License, [switch]$Remove)
+    param([string[]]$User, [string]$License, [switch]$Remove, [string]$ExpectedTenantId, [string]$ExpectedAccount)
 
-    Connect-CloudGraph -Scope 'User.ReadWrite.All', 'Organization.Read.All'
+    Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
     $sku = @(Get-GraphItem -Uri 'https://graph.microsoft.com/v1.0/subscribedSkus' | Where-Object skuPartNumber -EQ $License)
     if ($sku.Count -ne 1) { throw "Your organization has no license named $License. The tool ""License overview"" lists the names." }
     $body = if ($Remove) { @{ addLicenses = @(); removeLicenses = @($sku[0].skuId) } } else { @{ addLicenses = @(@{ skuId = $sku[0].skuId; disabledPlans = @() }); removeLicenses = @() } }
     foreach ($name in $User) {
+        Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
         $result = try {
             $null = Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($name))/assignLicense" -Body ($body | ConvertTo-Json -Depth 5) -ContentType 'application/json' -ErrorAction Stop
             if ($Remove) { 'Removed' } else { 'Added' }
@@ -9729,7 +10047,7 @@ function Get-AppPermissionRisk {
     $skippedTenants = if ($IncludeMicrosoft) { @() } else { 'f8cdef31-a31e-4b4a-93e4-5f571e91255a', '72f988bf-86f1-41af-91ab-2d7cd011db47' }
     $api = 'https://graph.microsoft.com/v1.0'
     $principals = @{}
-    Get-GraphItem -Uri "$api/servicePrincipals?`$select=id,appId,displayName,accountEnabled,appOwnerOrganizationId,servicePrincipalType,verifiedPublisher&`$top=999" | ForEach-Object { $principals[$_.id] = $_ }
+    Get-GraphItem -Uri "$api/servicePrincipals?`$select=id,appId,displayName,accountEnabled,appOwnerOrganizationId,servicePrincipalType,verifiedPublisher&`$top=100" | ForEach-Object { $principals[$_.id] = $_ }
 
     # One entry for each application, resource and kind of access.
     $found = @{}
@@ -9842,7 +10160,7 @@ function Get-AppSecretExpiry {
             Get-CredentialRow -Application $application -Collection 'applications' -Type 'Certificate' -Entry $application.keyCredentials
         }
         if ($IncludeSaml) {
-            foreach ($principal in Get-GraphItem -Uri "$api/servicePrincipals?`$select=id,appId,displayName,preferredSingleSignOnMode,keyCredentials&`$top=500") {
+            foreach ($principal in Get-GraphItem -Uri "$api/servicePrincipals?`$select=id,appId,displayName,preferredSingleSignOnMode,keyCredentials&`$top=100") {
                 if ($principal.preferredSingleSignOnMode -ne 'saml') { continue }
                 # Each signing certificate is stored twice, once to sign and once to verify.
                 Get-CredentialRow -Application $principal -Collection 'servicePrincipals' -Type 'SAML' -Entry @($principal.keyCredentials | Where-Object usage -EQ 'Verify')
@@ -9854,9 +10172,9 @@ function Get-AppSecretExpiry {
 function Get-MfaReport {
     <#
     .SYNOPSIS
-        Shows how well each Entra user is protected by multifactor authentication. Needs Entra ID P1 or P2.
+        Shows registered sign-in methods and whether Entra allows the user to use MFA. Needs Entra ID P1 or P2.
     .PARAMETER GapsOnly
-        Only list users who need a better sign-in method.
+        Show users without a usable MFA method, users rated Weak or None, and administrators without a phishing-resistant method.
     .PARAMETER ExcludeGuests
         Leave out guests.
     #>
@@ -9885,13 +10203,13 @@ function Get-MfaReport {
             Rating            = $rating
             WeakAlternative   = $phone.Count -gt 0 -and $rating -in 'Strong', 'PhishingResistant'
             Methods           = $methods
-            DefaultMethod     = $_.defaultMfaMethod
+            DefaultMethod     = $_.userPreferredMethodForSecondaryAuthentication ?? $_.defaultMfaMethod
             IsMfaCapable      = $_.isMfaCapable
             LastUpdated       = $_.lastUpdatedDateTime
         }
     } | Where-Object {
         (-not $ExcludeGuests -or $_.UserType -ne 'guest') -and
-        (-not $GapsOnly -or $_.Rating -in 'None', 'Weak' -or ($_.IsAdmin -and $_.Rating -ne 'PhishingResistant'))
+        (-not $GapsOnly -or $_.IsMfaCapable -ne $true -or $_.Rating -in 'None', 'Weak' -or ($_.IsAdmin -and $_.Rating -ne 'PhishingResistant'))
     } | Sort-Object @{ Expression = 'IsAdmin'; Descending = $true }, { $order.IndexOf($_.Rating) }, UserPrincipalName
 }
 
@@ -9917,6 +10235,10 @@ function Add-UserLicense {
         Sign-in names of the users, such as ann@contoso.com.
     .PARAMETER License
         Name of the license from the license overview, such as SPE_E3.
+    .PARAMETER ExpectedTenantId
+        Tenant ID reviewed in Get-CloudWritePlan.
+    .PARAMETER ExpectedAccount
+        Signed-in user or app:client-id reviewed in Get-CloudWritePlan.
     #>
     [CmdletBinding()]
     param(
@@ -9924,10 +10246,14 @@ function Add-UserLicense {
         [string[]]$User,
 
         [Parameter(Mandatory)]
-        [string]$License
+        [string]$License,
+
+        [string]$ExpectedTenantId,
+
+        [string]$ExpectedAccount
     )
 
-    Set-CloudUserLicense -User $User -License $License
+    Set-CloudUserLicense -User $User -License $License -ExpectedTenantId $ExpectedTenantId -ExpectedAccount $ExpectedAccount
 }
 
 function Remove-UserLicense {
@@ -9938,6 +10264,10 @@ function Remove-UserLicense {
         Sign-in names of the users, such as ann@contoso.com.
     .PARAMETER License
         Name of the license from the license overview, such as SPE_E3.
+    .PARAMETER ExpectedTenantId
+        Tenant ID reviewed in Get-CloudWritePlan.
+    .PARAMETER ExpectedAccount
+        Signed-in user or app:client-id reviewed in Get-CloudWritePlan.
     #>
     [CmdletBinding()]
     param(
@@ -9945,10 +10275,14 @@ function Remove-UserLicense {
         [string[]]$User,
 
         [Parameter(Mandatory)]
-        [string]$License
+        [string]$License,
+
+        [string]$ExpectedTenantId,
+
+        [string]$ExpectedAccount
     )
 
-    Set-CloudUserLicense -User $User -License $License -Remove
+    Set-CloudUserLicense -User $User -License $License -Remove -ExpectedTenantId $ExpectedTenantId -ExpectedAccount $ExpectedAccount
 }
 
 function Rename-CloudUser {
@@ -9959,6 +10293,10 @@ function Rename-CloudUser {
         Current sign-in name.
     .PARAMETER NewName
         New sign-in name, such as ann.lee@contoso.com.
+    .PARAMETER ExpectedTenantId
+        Tenant ID reviewed in Get-CloudWritePlan.
+    .PARAMETER ExpectedAccount
+        Signed-in user or app:client-id reviewed in Get-CloudWritePlan.
     #>
     [CmdletBinding()]
     param(
@@ -9966,10 +10304,14 @@ function Rename-CloudUser {
         [string]$User,
 
         [Parameter(Mandatory)]
-        [mailaddress]$NewName
+        [mailaddress]$NewName,
+
+        [string]$ExpectedTenantId,
+
+        [string]$ExpectedAccount
     )
 
-    Connect-CloudGraph -Scope 'User.ReadWrite.All'
+    Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
     $null = Invoke-MgGraphRequest -Method PATCH -Uri "https://graph.microsoft.com/v1.0/users/$([uri]::EscapeDataString($User))" -Body (@{ userPrincipalName = $NewName.Address } | ConvertTo-Json) -ContentType 'application/json' -ErrorAction Stop
     [pscustomobject]@{ Before = $User; Now = $NewName.Address }
 }
@@ -9980,19 +10322,34 @@ function Import-CloudUserName {
         Changes the sign-in names (UPN) of many Entra users from a CSV file.
     .PARAMETER Path
         CSV file with the columns UserId and NewUserPrincipalName.
+    .PARAMETER ExpectedTenantId
+        Tenant ID reviewed in Get-CloudWritePlan.
+    .PARAMETER ExpectedAccount
+        Signed-in user or app:client-id reviewed in Get-CloudWritePlan.
+    .PARAMETER ExpectedCsvHash
+        Fingerprint of the list reviewed in Get-CloudWritePlan.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Path
+        [string]$Path,
+
+        [string]$ExpectedTenantId,
+
+        [string]$ExpectedAccount,
+
+        [string]$ExpectedCsvHash
     )
 
-    $rows = @(Import-Csv -LiteralPath $Path -ErrorAction Stop)
-    if (-not $rows) { throw 'The file has no rows.' }
-    foreach ($row in $rows) { if (-not $row.UserId -or "$($row.NewUserPrincipalName)" -notmatch '^[^@\s]+@[^@\s]+$') { throw 'Every row needs a UserId and a valid NewUserPrincipalName. Nothing was changed.' } }
-    Connect-CloudGraph -Scope 'User.ReadWrite.All'
-    foreach ($row in $rows) {
-        $result = try { $null = Rename-CloudUser -User $row.UserId -NewName $row.NewUserPrincipalName; 'Changed' } catch { $_.ErrorDetails.Message ?? $_.Exception.Message }
+    Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
+    $csv = Read-CloudRenameFile -Path $Path -ExpectedCsvHash $ExpectedCsvHash
+    foreach ($row in $csv.Rows) {
+        Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
+        $result = try {
+            $null = Rename-CloudUser -User $row.UserId -NewName $row.NewUserPrincipalName -ExpectedTenantId $ExpectedTenantId -ExpectedAccount $ExpectedAccount
+            'Changed'
+        }
+        catch { $_.ErrorDetails.Message ?? $_.Exception.Message }
         [pscustomobject]@{ Before = $row.UserId; New = $row.NewUserPrincipalName; Result = $result }
     }
 }
@@ -10006,6 +10363,11 @@ function Get-DeletedCloudUser {
     param()
 
     Connect-CloudGraph -Scope 'User.Read.All'
+    Get-DeletedCloudUserList
+}
+
+function Get-DeletedCloudUserList {
+    # Read the current session without triggering a new sign-in during a confirmed write.
     Get-GraphItem -Uri 'https://graph.microsoft.com/v1.0/directory/deletedItems/microsoft.graph.user?$select=id,displayName,userPrincipalName,deletedDateTime&$top=100' | ForEach-Object {
         # Entra puts the identifier in front of the name of a deleted user.
         [pscustomobject]@{ Name = $_.displayName; SignInName = $_.userPrincipalName -replace "^$($_.id -replace '-')"; Deleted = $_.deletedDateTime; GoneAfter = ([datetime]$_.deletedDateTime).AddDays(30); Id = $_.id }
@@ -10018,15 +10380,25 @@ function Restore-CloudUser {
         Restores deleted Entra users.
     .PARAMETER Id
         Identifiers from the list of deleted users.
+    .PARAMETER ExpectedTenantId
+        Tenant ID reviewed in Get-CloudWritePlan.
+    .PARAMETER ExpectedAccount
+        Signed-in user or app:client-id reviewed in Get-CloudWritePlan.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [guid[]]$Id
+        [guid[]]$Id,
+
+        [string]$ExpectedTenantId,
+
+        [string]$ExpectedAccount
     )
 
-    Connect-CloudGraph -Scope 'User.DeleteRestore.All'
-    foreach ($item in $Id) {
+    Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
+    $users = @(Resolve-DeletedCloudUser -Id $Id)
+    foreach ($item in $users.Id) {
+        Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
         $user = Invoke-MgGraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/directory/deletedItems/$item/restore" -OutputType PSObject -ErrorAction Stop
         [pscustomobject]@{ Name = $user.displayName; SignInName = $user.userPrincipalName; Id = $item }
     }
@@ -10039,24 +10411,28 @@ function Remove-DeletedCloudUser {
     .PARAMETER Id
         Identifiers from the list of deleted users.
     .PARAMETER All
-        Delete all of them.
+        Review all deleted users. For direct calls, pass All to Get-CloudWritePlan to select the current IDs.
+    .PARAMETER ExpectedTenantId
+        Tenant ID reviewed in Get-CloudWritePlan.
+    .PARAMETER ExpectedAccount
+        Signed-in user or app:client-id reviewed in Get-CloudWritePlan.
     #>
     [CmdletBinding()]
     param(
         [guid[]]$Id,
 
-        [switch]$All
+        [switch]$All,
+
+        [string]$ExpectedTenantId,
+
+        [string]$ExpectedAccount
     )
 
-    if ([bool]$Id -eq [bool]$All) { throw 'Enter either identifiers or choose all.' }
-    Connect-CloudGraph -Scope 'User.DeleteRestore.All', 'User.Read.All'
-    $users = @(Get-DeletedCloudUser)
-    if ($Id) {
-        # Other deleted objects, such as groups, have identifiers too.
-        foreach ($item in $Id) { if ("$item" -notin $users.Id) { throw "$item is not a deleted user. Nothing was deleted." } }
-        $users = @($users | Where-Object { $_.Id -in "$Id".Split(' ') })
-    }
+    if ($All) { throw 'Use Get-CloudWritePlan with All to review the deleted users, then pass the reviewed IDs.' }
+    Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
+    $users = @(Resolve-DeletedCloudUser -Id $Id)
     foreach ($user in $users) {
+        Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
         $result = try { $null = Invoke-MgGraphRequest -Method DELETE -Uri "https://graph.microsoft.com/v1.0/directory/deletedItems/$($user.Id)" -ErrorAction Stop; 'Deleted for good' } catch { $_.ErrorDetails.Message ?? $_.Exception.Message }
         [pscustomobject]@{ Name = $user.Name; SignInName = $user.SignInName; Result = $result }
     }
@@ -10078,6 +10454,10 @@ function Send-CloudMail {
         The text is HTML.
     .PARAMETER AttachmentPath
         Files to attach, up to 3 MB in total.
+    .PARAMETER ExpectedTenantId
+        Tenant ID reviewed in Get-CloudWritePlan.
+    .PARAMETER ExpectedAccount
+        Signed-in user or app:client-id reviewed in Get-CloudWritePlan.
     #>
     [CmdletBinding()]
     param(
@@ -10094,7 +10474,11 @@ function Send-CloudMail {
 
         [switch]$Html,
 
-        [string[]]$AttachmentPath
+        [string[]]$AttachmentPath,
+
+        [string]$ExpectedTenantId,
+
+        [string]$ExpectedAccount
     )
 
     $files = @(foreach ($path in $AttachmentPath) { Get-Item -LiteralPath $path -ErrorAction Stop })
@@ -10104,7 +10488,8 @@ function Send-CloudMail {
         toRecipients = @($To | ForEach-Object { @{ emailAddress = @{ address = $_.Address } } }); ccRecipients = @($Cc | Where-Object { $_ } | ForEach-Object { @{ emailAddress = @{ address = $_.Address } } })
         attachments = @($files | ForEach-Object { @{ '@odata.type' = '#microsoft.graph.fileAttachment'; name = $_.Name; contentBytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) } })
     }
-    Connect-CloudGraph -Scope 'Mail.Send'
+    Assert-CloudWriteContext $ExpectedTenantId $ExpectedAccount
+    if ($ExpectedAccount -like 'app:*') { throw 'Sending from your own mailbox requires a user sign-in.' }
     $null = Invoke-MgGraphRequest -Method POST -Uri 'https://graph.microsoft.com/v1.0/me/sendMail' -Body (@{ message = $message; saveToSentItems = $true } | ConvertTo-Json -Depth 8) -ContentType 'application/json' -ErrorAction Stop
     [pscustomobject]@{ To = "$To"; Subject = $Subject; Attachments = $files.Count; Sent = Get-Date }
 }
@@ -10219,8 +10604,14 @@ function Uninstall-Office {
         [switch]$CloseApps
     )
 
-    $setup = (Get-Item -LiteralPath $SetupPath -ErrorAction Stop).FullName
-    if ((Get-AuthenticodeSignature -LiteralPath $setup).SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw "$setup is not signed by Microsoft." }
+    $installer = Get-Item -LiteralPath $SetupPath -ErrorAction Stop
+    if ($installer -isnot [IO.FileInfo] -or $installer.Extension -ne '.exe') { throw 'Choose setup.exe from the Office Deployment Tool.' }
+    $setup = $installer.FullName
+    $signature = Get-AuthenticodeSignature -LiteralPath $setup -ErrorAction Stop
+    if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate -or
+        $signature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Microsoft Corporation') {
+        throw "$setup needs a valid signature from Microsoft Corporation."
+    }
     $products = @(Get-OfficeInstallation)
     if (-not $products) { return 'No Office products were found.' }
     $removeMsi = if ($products.Msi -contains $true) { '<RemoveMSI />' }
@@ -10261,17 +10652,40 @@ function Remove-OfficeLeftover {
 function Disconnect-CloudService {
     <#
     .SYNOPSIS
-        Signs out of Microsoft Graph, Exchange Online, SharePoint and Azure.
+        Signs out of active Microsoft Graph, Exchange Online and Azure sessions and forgets the toolbox's SharePoint connections.
     #>
     [CmdletBinding()]
     param()
 
-    # A command that is not loaded has no sign-in either.
-    if (Get-Module -Name Microsoft.Graph.Authentication) { if (Get-MgContext) { $null = Disconnect-MgGraph; 'Signed out of Microsoft Graph.' } }
-    if (Get-Module -Name ExchangeOnlineManagement) { if (Get-ConnectionInformation) { Disconnect-ExchangeOnline -Confirm:$false; 'Signed out of Exchange Online.' } }
-    if (Get-Module -Name Az.Accounts) { if (Get-AzContext) { $null = Disconnect-AzAccount; 'Signed out of Azure.' } }
+    # Check each service independently so a failure does not prevent the remaining sign-outs.
+    try {
+        if ((Get-Module -Name Microsoft.Graph.Authentication) -and (Get-MgContext -ErrorAction Stop)) {
+            $null = Disconnect-MgGraph -ErrorAction Stop
+            if (Get-MgContext -ErrorAction Stop) { throw 'A Graph session is still active.' }
+            'Signed out of Microsoft Graph.'
+        }
+    }
+    catch { Write-Error "Microsoft Graph sign-out failed. $($_.Exception.Message)" }
+    try {
+        if ((Get-Module -Name ExchangeOnlineManagement) -and (Get-ConnectionInformation -ErrorAction Stop)) {
+            $null = Disconnect-ExchangeOnline -Confirm:$false -ErrorAction Stop
+            if (Get-ConnectionInformation -ErrorAction Stop | Where-Object State -EQ 'Connected') { throw 'An Exchange Online connection is still active.' }
+            'Signed out of Exchange Online.'
+        }
+    }
+    catch { Write-Error "Exchange Online sign-out failed. $($_.Exception.Message)" }
+    try {
+        if ((Get-Module -Name Az.Accounts) -and (Get-AzContext -ErrorAction Stop)) {
+            $null = Disconnect-AzAccount -ErrorAction Stop
+            if (Get-AzContext -ErrorAction Stop) { throw 'An Azure context is still active.' }
+            'Signed out of Azure.'
+        }
+    }
+    catch { Write-Error "Azure sign-out failed. $($_.Exception.Message)" }
+    # These are private -ReturnConnection objects. Dropping them does not clear browser tokens.
+    $count = $script:ToolboxSharePoint.Count
     $script:ToolboxSharePoint = @{}
-    'All sign-ins are closed.'
+    "Forgot $count SharePoint connections in this toolbox. Browser sign-ins are unchanged."
 }
 
 #endregion
@@ -10600,6 +11014,7 @@ function Remove-DeletedSharePointSite {
 
 # How to get the modules that come with Windows. Other modules come from the PowerShell Gallery.
 $script:ToolboxModuleSource = @{
+    'Microsoft.PowerShell.PSResourceGet' = 'Run Install-Module Microsoft.PowerShell.PSResourceGet -Scope CurrentUser in a session with PowerShellGet.'
     ActiveDirectory = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a domain controller.'
     GroupPolicy     = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a domain controller.'
     DnsServer       = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a DNS server.'
@@ -11079,7 +11494,7 @@ $script:ToolboxCatalog = @(
     }
     @{ Command = 'Remove-ExpiredCertificate'; Title = 'Delete expired certificates'; Category = 'Certificates'; Group = 'Add and remove'
         Platform = 'Windows', 'Linux', 'MacOS'; Risk = 'Disruptive'; Keywords = 'cleanup remove old'
-        Warning = 'List the expired certificates first. Files that were encrypted with a deleted certificate can no longer be opened. Do not use this on the store of trusted root certificates, because old signatures still need them.'
+        Warning = 'Linux links lead to the actual certificate file, even outside the selected folder. Deletion can prevent decryption or verification of old signatures. Review expired certificates first.'
     }
     @{ Command = 'Import-CertificateFile'; Title = 'Import a certificate'; Category = 'Certificates'; Group = 'Add and remove'
         Platform = 'Windows'; Admin = $true; Risk = 'Change'; Keywords = 'pfx cer install trust root'
@@ -11379,7 +11794,7 @@ $script:ToolboxCatalog = @(
         Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Microsoft.Graph.Authentication'; Columns = 'Application', 'Type', 'Status', 'DaysRemaining', 'Expires', 'Owner'; Keywords = 'entra application certificate credential'
     }
     @{ Command = 'Get-MfaReport'; Title = 'Multifactor sign-in of users'; Category = 'Microsoft 365 and Entra'; Group = 'Security reports'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Microsoft.Graph.Authentication'; Columns = 'UserPrincipalName', 'IsAdmin', 'Rating', 'WeakAlternative', 'Methods'; Keywords = 'entra mfa authentication methods passkey'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Microsoft.Graph.Authentication'; Columns = 'UserPrincipalName', 'IsAdmin', 'IsMfaCapable', 'Rating', 'WeakAlternative', 'Methods'; Keywords = 'entra mfa authentication methods passkey'
     }
     @{ Command = 'Get-LicenseReport'; Title = 'License overview'; Category = 'Microsoft 365 and Entra'; Group = 'Users and licenses'
         Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Microsoft.Graph.Authentication'; Keywords = 'sku office 365 seats'
@@ -11437,7 +11852,8 @@ $script:ToolboxCatalog = @(
         Warning = 'This also deletes Office settings and unsaved recovered files of the current user. Restart the computer afterwards.'
     }
     @{ Command = 'Disconnect-CloudService'; Title = 'Sign out'; Category = 'Microsoft 365 and Entra'; Group = 'Account'
-        Platform = 'Windows', 'Linux', 'MacOS'; Keywords = 'logout disconnect account switch'
+        Platform = 'Windows', 'Linux', 'MacOS'; Risk = 'Change'; Keywords = 'logout disconnect account switch'
+        Warning = 'This signs out active Graph, Exchange Online and Azure sessions and forgets SharePoint connections in this toolbox.'
     }
     @{ Command = 'Get-SharePointSite'; Title = 'List sites'; Category = 'SharePoint'; Group = 'Sites'
         Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Columns = 'Type', 'Url', 'Title', 'LockState', 'StorageMB'; Keywords = 'spo onedrive lock state'
@@ -11476,6 +11892,15 @@ $script:ToolboxCatalog = @(
 
 #region 4. Toolbox engine: no prompts or screen output, so another interface can reuse it
 
+function Import-ToolboxDescription {
+    # Extract the help once. Calling GetHelpContent for each tool rescans the whole script.
+    $script:ToolboxDescription = @{}
+    foreach ($entry in $script:ToolboxCatalog) {
+        $definition = (Get-Command $entry.Command -CommandType Function).Definition
+        if ($definition -match '(?s)\.SYNOPSIS\s+(.+?)\s*(?:\r?\n\s*\.[A-Z]+|#>)') { $script:ToolboxDescription[$entry.Command] = $Matches[1] -replace '\s*\r?\n\s*', ' ' }
+    }
+}
+
 function Get-ToolboxTool {
     # Returns the catalog as objects, with the reason a tool cannot run here in Unavailable.
     $platform = if ($IsWindows) { 'Windows' } elseif ($IsLinux) { 'Linux' } else { 'MacOS' }
@@ -11487,7 +11912,7 @@ function Get-ToolboxTool {
         $manifests = foreach ($folder in $moduleFolders) { "$folder/$name/$name.psd1"; "$folder/$name/*/$name.psd1" }
         $hasModule[$name] = Test-Path -Path $manifests -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1
     }
-    if (-not $script:ToolboxDescription) { $script:ToolboxDescription = @{} }
+    if (-not $script:ToolboxDescription) { Import-ToolboxDescription }
     foreach ($entry in $script:ToolboxCatalog) {
         if (-not $script:ToolboxDescription[$entry.Command]) {
             $script:ToolboxDescription[$entry.Command] = (Get-Command $entry.Command -CommandType Function).ScriptBlock.Ast.GetHelpContent().Synopsis.Trim() -replace '\s*\r?\n\s*', ' '
@@ -11540,7 +11965,18 @@ function Get-ToolboxParameter {
     $help = $ast.GetHelpContent().Parameters
     foreach ($parameterAst in $ast.Body.ParamBlock.Parameters) {
         $name = $parameterAst.Name.VariablePath.UserPath
+        if ($name -in 'ExpectedTenantId', 'ExpectedAccount', 'ExpectedCsvHash', 'ExpectedFileHash', 'ConvertToUtf8') { continue }
         $metadata = $function.Parameters[$name]
+        $default = $null
+        $literal = $parameterAst.DefaultValue
+        if ($literal -is [Management.Automation.Language.ArrayExpressionAst]) {
+            # SafeGetValue rejects expressions that would need to execute code.
+            $values = $literal.SafeGetValue()
+            if ($values.Count -and $values[0] -ne '') { $default = $values }
+        }
+        elseif ($literal -is [Management.Automation.Language.ConstantExpressionAst] -and $literal.Value -ne '*') {
+            $default = $literal.Value
+        }
         $type = $metadata.ParameterType
         $choices = @($metadata.Attributes | Where-Object { $_ -is [ValidateSet] }).ValidValues
         [pscustomobject]@{
@@ -11556,8 +11992,10 @@ function Get-ToolboxParameter {
             else { 'Text' }
             Choices     = $choices
             Mandatory   = @($metadata.Attributes | Where-Object { $_ -is [Parameter] -and $_.Mandatory }).Count -gt 0
-            # Only literal defaults are shown. A blank or wildcard default is explained in the description.
-            Default     = if ($parameterAst.DefaultValue -is [Management.Automation.Language.ConstantExpressionAst] -and $parameterAst.DefaultValue.Value -ne '*') { $parameterAst.DefaultValue.Value }
+            Default     = $default
+            RemoteOnly  = $type -eq [pscredential] -and $function.Parameters.ContainsKey('ComputerName') -and
+                ($name -eq 'LocalCredential' -or ($name -eq 'Credential' -and $Command -notin 'Join-ComputerToDomain', 'Join-ComputerToWorkgroup'))
+            ShowDefault = $type.IsArray -or $Command -eq 'Set-DomainPasswordPolicy'
             Validation  = @($metadata.Attributes | Where-Object { $_ -is [Management.Automation.ValidateArgumentsAttribute] })
         }
     }
@@ -11571,7 +12009,7 @@ function ConvertTo-ToolboxValue {
     )
 
     # Paths copied from a file manager often have quotes around them.
-    if ($Parameter.Name -like '*Path') { $Text = $Text.Trim('"', "'") }
+    if ($Parameter.Kind -ne 'List' -and $Parameter.Name -like '*Path') { $Text = $Text.Trim('"', "'") }
     $source = $Text
     if ($Parameter.Kind -eq 'List') {
         $items = if ($Text -match '^@(.+)$') {
@@ -11579,7 +12017,19 @@ function ConvertTo-ToolboxValue {
             if (-not (Test-Path -LiteralPath $listPath -PathType Leaf)) { throw "The list file $listPath was not found." }
             Get-Content -LiteralPath $listPath
         }
-        else { $Text -split ',' }
+        elseif ($Text -match '^(CN|OU|DC)=') { $Text }
+        else {
+            $reader = [Microsoft.VisualBasic.FileIO.TextFieldParser]::new([IO.StringReader]::new($Text))
+            try {
+                $reader.SetDelimiters(',')
+                $reader.HasFieldsEnclosedInQuotes = $true
+                $fields = $reader.ReadFields()
+                if (-not $reader.EndOfData) { throw 'Enter one line or use @file.txt.' }
+                $fields
+            }
+            catch [Microsoft.VisualBasic.FileIO.MalformedLineException] { throw 'Check the double quotes around each list item.' }
+            finally { $reader.Dispose() }
+        }
         $source = @($items | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         if (-not $source) { throw 'The list is empty.' }
     }
@@ -11628,7 +12078,8 @@ function Get-ToolboxCommandText {
     $parts = foreach ($name in $Argument.Keys) {
         $value = $Argument[$name]
         if ($value -is [switch] -or $value -is [bool]) { if ($value) { "-$name" }; continue }
-        $text = if ($value -is [pscredential]) { '(Get-Credential)' }
+        $text = if ($name -eq 'ProductKey') { '(Read-Host -MaskInput)' }
+        elseif ($value -is [pscredential]) { '(Get-Credential)' }
         elseif ($value -is [securestring]) { '(Read-Host -AsSecureString)' }
         else {
             @($value | ForEach-Object {
@@ -11642,6 +12093,28 @@ function Get-ToolboxCommandText {
     (@($Command) + $parts | Where-Object { $_ }) -join ' '
 }
 
+function Get-ToolboxRunPlan {
+    # Use one snapshot for the final command preview, confirmation and execution.
+    [CmdletBinding()]
+    param([string]$Command, [Collections.IDictionary]$Argument)
+
+    if (Test-CloudWriteCommand $Command) { return Get-CloudWritePlan -Command $Command -Argument $Argument }
+    $summary = ''
+    if ($Command -eq 'Edit-TextInFile') {
+        $file = Read-EditableText -Path $Argument.Path -SourceEncoding ($Argument.SourceEncoding ?? 'Auto')
+        $Argument.Path = $file.Path
+        $Argument.ExpectedFileHash = $file.Hash
+        if ($file.Convert) {
+            $Argument.ConvertToUtf8 = $true
+            $summary = $file.Message
+        }
+    }
+    if ($Command -eq 'Set-DomainPasswordPolicy') {
+        $summary = "Complexity enabled: $(-not $Argument.NoComplexity). Reversible password storage enabled: $([bool]$Argument.ReversibleEncryptionEnabled)."
+    }
+    [pscustomobject]@{ Argument = $Argument; Summary = $summary }
+}
+
 function Get-NestedProperty {
     # Returns the names of properties that hold a list of objects, which need a table of their own.
     param([object]$InputObject)
@@ -11652,17 +12125,46 @@ function Get-NestedProperty {
     }
 }
 
+function ConvertTo-ToolboxDisplayRow {
+    # The formatter can silently truncate arrays after the first four values.
+    param([object]$Row, [string[]]$Exclude)
+
+    $fields = [ordered]@{}
+    foreach ($property in $Row.PSObject.Properties) {
+        if ($property.Name -in $Exclude) { continue }
+        $value = $property.Value
+        if ($value -is [array]) { $value = $value -join ', ' }
+        if ($value -is [securestring]) { $value = '[redacted]' }
+        $fields[$property.Name] = $value
+    }
+    [pscustomobject]$fields
+}
+
 function Export-ToolboxResult {
     # Saves results as CSV, JSON or text, depending on the file extension.
     param([object[]]$InputObject, [string]$Path)
 
+    $InputObject = @(foreach ($row in $InputObject) {
+        if ($row.PSObject.Properties['NewPassword'] -and $row.NewPassword -is [securestring]) {
+            $copy = $row.PSObject.Copy()
+            $copy.NewPassword = '[redacted]'
+            $copy
+        }
+        else { $row }
+    })
     $folder = Split-Path $Path
     if ($folder -and -not (Test-Path -LiteralPath $folder)) { throw "The folder $folder does not exist." }
     switch ([IO.Path]::GetExtension($Path)) {
         '.csv' {
             if ($InputObject[0] -is [string]) { throw 'This result is plain text. Save it as .txt.' }
             # A CSV cell holds one value, so nested tables are stored as JSON text.
-            $columns = foreach ($name in $InputObject[0].PSObject.Properties.Name) {
+            $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            $names = foreach ($row in $InputObject) {
+                foreach ($property in $row.PSObject.Properties) {
+                    if ($seen.Add($property.Name)) { $property.Name }
+                }
+            }
+            $columns = foreach ($name in $names) {
                 @{ Name = $name; Expression = { $value = $_.$name; if ($value -is [array]) { ConvertTo-Json $value -Compress -Depth 5 } else { $value } }.GetNewClosure() }
             }
             $InputObject | Select-Object $columns | Export-Csv -LiteralPath $Path -Encoding utf8BOM -ErrorAction Stop
@@ -11673,8 +12175,11 @@ function Export-ToolboxResult {
             else {
                 foreach ($item in $InputObject) {
                     $nested = @(Get-NestedProperty $item)
-                    $item | Select-Object * -ExcludeProperty $nested | Format-List | Out-String -Width 4096
-                    foreach ($name in $nested) { "$name`n" + ($item.$name | Format-Table -AutoSize | Out-String -Width 4096) }
+                    ConvertTo-ToolboxDisplayRow -Row $item -Exclude $nested | Format-List | Out-String -Width 4096
+                    foreach ($name in $nested) {
+                        $name
+                        $item.$name | ForEach-Object { ConvertTo-ToolboxDisplayRow -Row $_ } | Format-Table -AutoSize -Wrap | Out-String -Width 4096
+                    }
                 }
             }
             # PowerShell adds color codes to formatted text, which would show up as noise in a file.
@@ -11717,11 +12222,9 @@ function Read-ToolboxArgument {
     if ($parameters) { Write-Host "Press Enter to keep the value in [brackets]. Type 'cancel' to go back.`n" -ForegroundColor DarkGray }
 
     foreach ($parameter in $parameters) {
-        if ($parameter.Kind -eq 'Credential') {
-            # If a tool has a computer or server input, an account only matters when that is filled in.
-            $targets = @($parameters.Name | Where-Object { $_ -in 'ComputerName', 'Server' })
-            $remote = @($targets | ForEach-Object { $argument[$_] } | Where-Object { -not (Test-LocalComputerName $_) })
-            if ($targets -and -not $remote -and -not $parameter.Mandatory) { continue }
+        if ($parameter.RemoteOnly -and -not $parameter.Mandatory) {
+            $remote = @($argument.ComputerName | Where-Object { -not (Test-LocalComputerName $_) })
+            if (-not $remote) { continue }
         }
 
         Write-Host $parameter.Label -ForegroundColor White -NoNewline
@@ -11736,8 +12239,11 @@ function Read-ToolboxArgument {
 
         $prompt = switch ($parameter.Kind) {
             'Switch' { '  y/n [n]' }
-            'Credential' { if ($parameter.Mandatory) { '  Press Enter to type the account' } else { if ($targets) { '  Use a different account? y/n [n]' } else { '  Enter an account? y/n [n]' } } }
-            'List' { '  Separate several with commas, or type @file.txt to read a list' + $(if ($parameter.Mandatory) { ' (required)' } else { ' [none]' }) }
+            'Credential' { if ($parameter.Mandatory) { '  Press Enter to type the account' } else { '  Enter an account? y/n [n]' } }
+            'List' {
+                $suffix = if ($parameter.Mandatory) { '(required)' } elseif ($parameter.Default) { "[$($parameter.Default -join ', ')]" } else { '[none]' }
+                "  Separate with commas, double-quote items containing commas, or use @file.txt $suffix"
+            }
             default { if ($parameter.Mandatory) { '  Value (required)' } else { '  Value [{0}]' -f ($parameter.Default ?? 'none') } }
         }
 
@@ -11754,7 +12260,10 @@ function Read-ToolboxArgument {
             if ($text -eq 'cancel') { return }
             if ($parameter.Kind -eq 'Credential' -and $parameter.Mandatory) { $text = 'y' }
             if (-not $text) {
-                if (-not $parameter.Mandatory) { break }
+                if (-not $parameter.Mandatory) {
+                    if ($parameter.ShowDefault -and $null -ne $parameter.Default) { $argument[$parameter.Name] = $parameter.Default }
+                    break
+                }
                 Write-Host '  This one is required.' -ForegroundColor Yellow
                 continue
             }
@@ -11789,8 +12298,13 @@ function Show-ToolboxResult {
 
     if ($InputObject[0] -is [string]) { $InputObject | Out-Host; return }
 
+    foreach ($row in $InputObject) {
+        if ($row.NewPassword -is [securestring]) {
+            Write-Host "Generated password for $($row.User): $([Net.NetworkCredential]::new('', $row.NewPassword).Password)" -ForegroundColor Yellow
+        }
+    }
     $nested = @(Get-NestedProperty $InputObject[0])
-    $flat = $InputObject | Select-Object * -ExcludeProperty $nested
+    $flat = foreach ($row in $InputObject) { ConvertTo-ToolboxDisplayRow -Row $row -Exclude $nested }
     if ($InputObject.Count -eq 1 -and @($flat.PSObject.Properties).Count -gt 4) { $flat | Format-List | Out-Host }
     else { $flat | Format-Table -Property ($Columns ? $Columns : '*') -AutoSize -Wrap | Out-Host }
 
@@ -11798,7 +12312,7 @@ function Show-ToolboxResult {
         foreach ($name in $nested) {
             $heading = if ($InputObject.Count -gt 1) { "$name for $($item.Name ?? $item.ComputerName)" } else { $name }
             Write-Host $heading -ForegroundColor Cyan
-            $item.$name | Format-Table -AutoSize -Wrap | Out-Host
+            $item.$name | ForEach-Object { ConvertTo-ToolboxDisplayRow -Row $_ } | Format-Table -AutoSize -Wrap | Out-Host
         }
     }
 }
@@ -11841,6 +12355,16 @@ function Invoke-ToolboxMenuTool {
 
     $argument = Read-ToolboxArgument $Tool
     if ($null -eq $argument) { return }
+    try {
+        $plan = Get-ToolboxRunPlan -Command $Tool.Command -Argument $argument -ErrorAction Stop
+        $argument = $plan.Argument
+        if ($plan.Summary) { Write-Host $plan.Summary -ForegroundColor Yellow }
+    }
+    catch {
+        Write-Host "Unable to prepare the command. $($_.Exception.Message)" -ForegroundColor Red
+        $null = Read-ToolboxLine 'Press Enter to go back'
+        return
+    }
 
     Write-Host "`nCommand: " -ForegroundColor DarkGray -NoNewline
     Write-Host (Get-ToolboxCommandText -Command $Tool.Command -Argument $argument) -ForegroundColor Green
@@ -11852,18 +12376,24 @@ function Invoke-ToolboxMenuTool {
 
     Write-Host 'Running...' -ForegroundColor DarkGray
     $command = $Tool.Command
-    $result = @()
-    $isFinished = $false
+    $rows = [Collections.Generic.List[object]]::new()
+    $failures = [Collections.Generic.List[string]]::new()
     try {
-        $result = @(& $command @argument 2>&1 | ForEach-Object {
-                if ($_ -is [Management.Automation.ErrorRecord]) { Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red }
-                else { $_ }
-            })
-        $isFinished = $true
+        & $command @argument 2>&1 | ForEach-Object {
+            if ($_ -is [Management.Automation.ErrorRecord]) {
+                $failures.Add($_.Exception.Message)
+                Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+            }
+            else { $rows.Add($_) }
+        }
     }
-    catch { Write-Host "Failed: $($_.Exception.Message)" -ForegroundColor Red }
-
-    if ($result) {
+    catch {
+        $failures.Add($_.Exception.Message)
+        Write-Host "Failed: $($_.Exception.Message)" -ForegroundColor Red
+    }
+    $result = $rows.ToArray()
+    if ($failures.Count) { Write-Host "Finished with errors ($($failures.Count)). Any results below may be incomplete." -ForegroundColor Yellow }
+    if ($result.Count) {
         Show-ToolboxResult -InputObject $result -Columns $Tool.Columns
         if ($result[0] -isnot [string]) { Write-Host "Results: $($result.Count)" -ForegroundColor DarkGray }
         if ((Read-ToolboxLine 'Press Enter to go back, or type S to save the result') -eq 's') {
@@ -11872,7 +12402,7 @@ function Invoke-ToolboxMenuTool {
         }
         return
     }
-    if ($isFinished) { Write-Host 'Finished. There is nothing to show.' -ForegroundColor Yellow }
+    if (-not $failures.Count) { Write-Host 'Finished. There is nothing to show.' -ForegroundColor Yellow }
     $null = Read-ToolboxLine 'Press Enter to go back'
 }
 

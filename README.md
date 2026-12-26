@@ -2,7 +2,7 @@
 
 A command line and graphical system administration tool for Windows, Windows Server, and M365.
 
-The toolbox offers 243 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. You pick a tool, it asks for each input, shows you the exact PowerShell command, and warns you before it changes anything.
+The toolbox offers 243 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
 There are two ways to use it, with the same tools in both:
 
@@ -13,7 +13,7 @@ There are two ways to use it, with the same tools in both:
 
 ## Requirements
 
-- **PowerShell 7.0 or later.** Windows PowerShell 5.1 cannot run either file. The SharePoint tools need PowerShell 7.4 or later.
+- **PowerShell 7.4 or later.** Windows PowerShell 5.1 cannot run either file.
 - **For the app:** Windows, and PowerShell started without `-MTA`. With PowerShell 7.5 or later the app has the Windows 11 look. Older versions show the classic look.
 - **For some tools:** an administrator session, or an extra module. See [Permissions](#permissions) and [Modules](#modules).
 
@@ -33,7 +33,7 @@ cd PowerShell-Toolbox
 ```
 
 1. Type the number of a category, then the number of a tool. You can also type a word, such as `dns` or `reboot`, to search all tools.
-2. Answer the questions. Press Enter to keep the value in brackets, or type `cancel` to go back. Where a list is accepted, separate values with commas or type `@file.txt` to read them from a file.
+2. Answer the questions. Press Enter to keep the value in brackets, or type `cancel` to go back. Where a list is accepted, separate values with commas or type `@file.txt` to read one item per line. Double-quote items that contain commas, for example `"a,b.txt", "c,d.txt"`. A single AD distinguished name starting with `CN=`, `OU=` or `DC=` can also be entered as-is.
 3. Check the command, confirm if asked, and read the result. Type `S` to save it as CSV, JSON or text.
 
 In the main menu, `Q` quits. In a list of tools, `B` goes back and `Q` quits.
@@ -61,7 +61,7 @@ Get-Help Find-NetworkHost -Full
 ```
 
 > [!WARNING]
-> The confirmations below belong to the menu and the app. A function that you call directly runs at once, without a warning or a question, and the tools do not support `-WhatIf`.
+> Direct calls execute immediately. The menu and app supply the risk confirmations. Text encoding conversion needs explicit approval, and Microsoft Graph changes require a verified account and tenant. See [Operating details](#operating-details).
 
 ## Before a tool changes something
 
@@ -69,13 +69,43 @@ Every tool has one of three risk levels:
 
 | Level | Tools | In the terminal menu | In the app |
 | --- | --- | --- | --- |
-| Read | 111 | Runs straight away. | Runs straight away. |
-| Change | 86 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
+| Read | 110 | Runs straight away. | Runs straight away. |
+| Change | 87 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
 | Disruptive | 46 | Marked `!`. Shows a warning and asks you to type `RUN` in capitals. | Marked "disruptive". **Go ahead** only works after you type `RUN` in capitals. |
 
 Disruptive tools can delete data, lock people out or cut a connection. Read the warning first, because many of these changes cannot be undone.
 
-A few Read tools do more than show information: some save a report or a backup to a file, and "Sign out" ends your cloud sign-ins. The command that the toolbox shows leaves out passwords and the Google API key, but it does include a Windows product key if you enter one.
+Read tools may save reports or backups. The optional Microsoft Update registration also runs without a prompt and persists after the scan. The command preview substitutes prompts for passwords, API keys and Windows product keys.
+
+## Operating details
+
+- **Defaults.** The terminal shows the selections that Enter accepts. The app preselects them. Clearing a list that has defaults requires a new selection. Review the final command after loading a list from a file.
+- **Domain password policy.** `Set-DomainPasswordPolicy` applies a complete preset. It requires complexity and at least 12 characters, remembers nine passwords, and sets minimum and maximum ages of one and 180 days. Five failed attempts within 20 minutes lock the account for 30 minutes. Reversible password storage is disabled unless you explicitly select `-ReversibleEncryptionEnabled`. Generated reset passwords appear in the interactive result and are redacted from toolbox exports.
+- **Text files.** `Edit-TextInFile` makes a byte-for-byte backup next to the file. UTF-8 keeps its existing BOM convention. Other encodings require approval to save the edited file as UTF-8. An unmarked file is tried as UTF-8 first, then Windows-1252 is proposed. If that assumption is wrong, cancel and use `-SourceEncoding` with the correct encoding. For unattended conversions pass `-ConvertToUtf8`. Invalid marked text is rejected.
+- **Linux certificates.** Removing an expired certificate follows file symlinks to the actual certificate, including targets outside the selected folder. The link can remain dangling. Files containing multiple certificates or additional data such as a private key are kept.
+- **Windows Update.** `Get-AvailableUpdate -IncludeMicrosoftProduct` registers Microsoft Update without asking for confirmation. A normal scan omits this step.
+- **Partial failures.** Results from successful computers remain available after an error. Stopping a tool or receiving an error does not roll back earlier changes. Inspect the error messages and per-item results before retrying.
+
+### Microsoft Graph changes
+
+The menu and app show the signed-in account, tenant and targets before a Graph change. A bulk deletion is limited to the reviewed IDs. Changed rename files and changed sign-ins require a fresh review.
+
+For direct calls, inspect the plan before passing its arguments to the named command.
+
+```powershell
+$plan = Get-CloudWritePlan -Command Rename-CloudUser -Argument @{
+    User = 'old@example.org'
+    NewName = 'new@example.org'
+}
+$plan.Summary
+```
+
+After checking the account, tenant and targets, use the reviewed arguments to apply the change.
+
+```powershell
+$parameters = $plan.Argument
+Rename-CloudUser @parameters
+```
 
 ## Platforms
 
@@ -85,11 +115,11 @@ A few Read tools do more than show information: some save a report or a backup t
 | Linux | 71 |
 | macOS | 70 |
 
-Tools that cannot run in your session stay in the list in gray, with the reason, such as "needs Windows" or "needs an administrator". Some Windows tools also need a particular edition, a server role or a domain.
+These counts describe the platforms listed in the catalog. See the [historical test results](docs/status.json) for the scope of previous checks. Tools that cannot run in your session stay in the list in gray, with the reason, such as "needs Windows" or "needs an administrator". Some Windows tools also need a particular edition, a server role or a domain.
 
 ## Tool categories
 
-The last column counts the tools that also work on Linux. macOS has the same ones, except "MAC addresses" in Networking.
+The last column counts the tools also listed for Linux. macOS has the same ones, except "MAC addresses" in Networking.
 
 | Category | Tools | Examples | Linux |
 | --- | --- | --- | --- |
@@ -135,7 +165,7 @@ Most tools need no extra module. These do:
 | `PnP.PowerShell` | All SharePoint tools | "Install a PowerShell module" |
 | `SqlServer` | Listing databases and backups | "Install a PowerShell module" |
 | `Az.Dns` | Azure DNS tool | "Install a PowerShell module" |
-| `Microsoft.PowerShell.PSResourceGet` | Listing and installing modules | See [Not confirmed](#not-confirmed) |
+| `Microsoft.PowerShell.PSResourceGet` | Listing and installing modules | Run `Install-Module Microsoft.PowerShell.PSResourceGet -Scope CurrentUser` from a session with PowerShellGet |
 
 The names in quotes are tools in the toolbox, so you can search for them there. "Install a PowerShell module" uses the PowerShell Gallery. "Install or update PowerShell" needs WinGet.
 
@@ -158,27 +188,36 @@ The names in quotes are tools in the toolbox, so you can search for them there. 
 | Give users a license, Take a license from users | `User.ReadWrite.All`, `Organization.Read.All` |
 | Change a sign-in name, Change sign-in names from a file | `User.ReadWrite.All` |
 | List deleted users | `User.Read.All` |
-| Restore a deleted user | `User.DeleteRestore.All` |
+| Restore a deleted user | `User.DeleteRestore.All`, `User.Read.All` |
 | Delete users for good | `User.DeleteRestore.All`, `User.Read.All` |
 | Send an email | `Mail.Send` |
 
 Use "Sign out" to end the Microsoft Graph, Exchange Online and Azure sign-ins.
 
-## Not confirmed
+## Compatibility limits
 
 The scripts do not settle these points, so check them before you rely on them:
 
 - **Windows versions.** The scripts do not list the versions of Windows and Windows Server that they support.
 - **Linux distributions and macOS versions.** None are listed. Some tools call programs that not every system has. For example, setting a static IP address on Linux uses NetworkManager (`nmcli`) and `hostnamectl`.
 - **Directory and cloud roles.** Apart from the groups and permissions above, the scripts do not say which Active Directory, Entra, Exchange, SharePoint, Azure or SQL Server role each tool needs.
-- **`Microsoft.PowerShell.PSResourceGet`.** Four tools need this module, but the scripts do not say how to get it if your PowerShell does not include it.
 
 ## Add a tool
 
 1. Write a function in part 2 of `AdminToolbox.ps1`, with `.SYNOPSIS` and `.PARAMETER` help. The help text becomes the description and the questions.
 2. Add one entry to the catalog in part 3, with its category, platform, risk and warning.
+3. Run `./docs/Update-Catalog.ps1 -WorkingTree` to refresh the website catalog and README counts. Commit these files with the script. When publishing from a clean checkout, omit `-WorkingTree` to pin source links to the last script commit.
 
-The tool then appears in both the terminal menu and the app.
+## Validation
+
+Use PowerShell 7.4 or later with Pester 5.7.1. Run these checks from the repository root.
+
+```powershell
+./docs/Update-Catalog.ps1 -Check
+Invoke-Pester -Path ./tests
+```
+
+The tests use disposable files and stand-ins for remote services. Linux certificate checks and Windows WPF and replication checks run on their respective platforms. The GitHub Actions workflow runs on Windows, Linux and macOS. Historical VM results are separate from these regression checks.
 
 ## License
 

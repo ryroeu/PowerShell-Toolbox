@@ -1,5 +1,5 @@
 {
-  "about": "Test results from December 24 and 25, 2026, on Windows 11 and Debian virtual machines, with a few tools also run on macOS. \"Working\" means that the tool ran on a real system. \"Simulated only\" means that it worked against a stand-in for the real server or cloud service. No tool is known to be failing.",
+  "about": "Historical results for the earlier toolbox (cfc505a), recorded on December 24 and 25, 2026, on Windows 11 and Debian virtual machines, with a few tools also run on macOS. \"Working\" means that the tool ran on a real system. \"Simulated only\" means that it worked against a stand-in for the real server or cloud service. These results predate the current changes. The regression tests use isolated fixtures and do not certify every live operation.",
   "functions": {
     "Get-MacAddress": {
       "status": "working",

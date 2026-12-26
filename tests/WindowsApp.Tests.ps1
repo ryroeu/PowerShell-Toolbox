@@ -1,0 +1,134 @@
+Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
+    BeforeAll {
+        $root = Split-Path -Parent $PSScriptRoot
+        $source = Get-Content -LiteralPath (Join-Path $root 'AdminToolboxApp.ps1') -Raw
+        $pathExpression = 'Join-Path $PSScriptRoot ''AdminToolbox.ps1'''
+        $showDialog = '$null = $Window.ShowDialog()'
+        if (-not $source.Contains($pathExpression) -or -not $source.Contains($showDialog)) {
+            throw 'The app startup changed. Update the smoke test before loading the window.'
+        }
+
+        # Exercise the real XAML, controls and event handlers in the app's own scope. Never
+        # display a modal window or dispatch a command, even if a confirmation regresses.
+        $probe = {
+            $script:DispatchCount = 0
+            function Start-AppTool { $script:DispatchCount++ }
+            function Get-SmokeInput {
+                param([string]$Name)
+                $entry = $script:Inputs | Where-Object { $_.Parameter.Name -eq $Name }
+                if (-not $entry) { throw "Missing $Name input on $($script:Tool.Command)." }
+                $entry
+            }
+            function Invoke-SmokeClick {
+                param($Button)
+                $Button.RaiseEvent([System.Windows.RoutedEventArgs]::new([System.Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+            }
+
+            $observations = [ordered]@{}
+            $null = $script:Loading.Shell.EndInvoke($script:Loading.Handle)
+            $script:Loading.Shell.Dispose()
+            $script:Loading = $null
+            $worker = [powershell]::Create()
+            try {
+                $worker.Runspace = $script:Runspace
+                $observations.WorkerPath = $worker.AddScript('(Get-Location).Path').Invoke()[0]
+            }
+            finally { $worker.Dispose() }
+
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Update-DirectorySchema')
+            $choices = (Get-SmokeInput Stage).Control.Children
+            $observations.Stages = ($choices | Where-Object IsChecked).Content -join ','
+            $observations.StagePreview = $ui.CommandText.Text
+
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Clear-ComputerCache')
+            $items = Get-SmokeInput Item
+            $observations.Items = ($items.Control.Children | Where-Object IsChecked).Content -join ','
+            foreach ($box in $items.Control.Children) { $box.IsChecked = $false }
+            Invoke-SmokeClick $ui.RunButton
+            $observations.EmptyError = $items.ErrorText.Text
+            $observations.EmptyBlocked = $null -eq $script:PendingArgument -and $ui.ConfirmPanel.Visibility -eq 'Collapsed'
+
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Join-ComputerToDomain')
+            $observations.DomainCredential = [string](Get-SmokeInput CurrentDomainCredential).Panel.Visibility
+            $observations.LocalCredential = [string](Get-SmokeInput LocalCredential).Panel.Visibility
+            (Get-SmokeInput ComputerName).Control.Text = 'remote.invalid'
+            $observations.RemoteCredential = [string](Get-SmokeInput LocalCredential).Panel.Visibility
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Join-ComputerToWorkgroup')
+            $observations.WorkgroupCredential = [string](Get-SmokeInput Credential).Panel.Visibility
+
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Restart-RemoteComputer')
+            'first.invalid' | Set-Content -LiteralPath 'targets.txt'
+            (Get-SmokeInput ComputerName).Control.Text = '@targets.txt'
+            $observations.Before = $ui.CommandText.Text
+            'second.invalid' | Set-Content -LiteralPath 'targets.txt'
+            Invoke-SmokeClick $ui.RunButton
+            $observations.After = $ui.CommandText.Text
+            $observations.AwaitingRun = $ui.ConfirmPanel.Visibility -eq 'Visible' -and -not $ui.ConfirmButton.IsEnabled -and -not $ui.Form.IsEnabled
+            'third.invalid' | Set-Content -LiteralPath 'targets.txt'
+            $ui.ConfirmWord.Text = 'RUN'
+            $observations.ConfirmEnabled = $ui.ConfirmButton.IsEnabled
+            $observations.Pending = $script:PendingArgument.ComputerName -join ','
+            Invoke-SmokeClick $ui.CancelButton
+            $observations.Cancelled = $null -eq $script:PendingArgument -and $ui.Form.IsEnabled
+            $observations.Dispatched = $script:DispatchCount
+            $Window.Close()
+            [pscustomobject]$observations
+        }
+
+        $source = $source.Replace($pathExpression, '$SmokeToolboxPath').Replace($showDialog, $probe.ToString())
+        $testLocation = (Get-Item -LiteralPath $TestDrive).FullName
+        $sta = [runspacefactory]::CreateRunspace()
+        $shell = [powershell]::Create()
+        try {
+            $sta.ApartmentState = 'STA'
+            $sta.ThreadOptions = 'ReuseThread'
+            $sta.Open()
+            $sta.SessionStateProxy.SetVariable('SmokeToolboxPath', (Join-Path $root 'AdminToolbox.ps1'))
+            $shell.Runspace = $sta
+            $null = $shell.AddCommand('Set-Location').AddParameter('LiteralPath', $testLocation).AddParameter('ErrorAction', 'Stop').AddStatement()
+            $result = $shell.AddScript($source).Invoke()
+            if ($shell.HadErrors) { throw ($shell.Streams.Error -join [Environment]::NewLine) }
+            $observed = $result[-1]
+        }
+        finally {
+            $shell.Dispose()
+            $sta.Dispose()
+        }
+    }
+
+    It 'starts the worker in the same directory as the form' {
+        $observed.WorkerPath | Should -Be $testLocation
+    }
+
+    It 'preselects the effective list defaults and includes them in the command' {
+        $observed.Stages | Should -Be 'Forest,Domain'
+        $observed.StagePreview | Should -Match "-Stage 'Forest', 'Domain'"
+        $observed.Items | Should -Be 'WindowsTemp'
+    }
+
+    It 'rejects clearing every selection when omission would reactivate a default' {
+        $observed.EmptyError | Should -Match 'Choose at least one item'
+        $observed.EmptyBlocked | Should -BeTrue
+    }
+
+    It 'leaves domain credentials available locally and shows transport credentials only for remote targets' {
+        $observed.DomainCredential | Should -Be 'Visible'
+        $observed.WorkgroupCredential | Should -Be 'Visible'
+        $observed.LocalCredential | Should -Be 'Collapsed'
+        $observed.RemoteCredential | Should -Be 'Visible'
+    }
+
+    It 'refreshes changed file targets on Run and freezes the exact confirmed list' {
+        $observed.Before | Should -Match 'first\.invalid'
+        $observed.After | Should -Not -Match 'first\.invalid'
+        $observed.After | Should -Match 'second\.invalid'
+        $observed.Pending | Should -Be 'second.invalid'
+    }
+
+    It 'waits for confirmation and never dispatches when cancelled, even after typing RUN' {
+        $observed.AwaitingRun | Should -BeTrue
+        $observed.ConfirmEnabled | Should -BeTrue
+        $observed.Cancelled | Should -BeTrue
+        $observed.Dispatched | Should -Be 0
+    }
+}

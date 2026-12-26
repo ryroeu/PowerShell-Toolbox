@@ -5,8 +5,8 @@
     Offers every tool in AdminToolbox.ps1, which must be in the same folder. The app reads that file's tool catalog,
     so a tool that is added there appears here without a change to this file.
 
-    Tools run in the background, so the window stays responsive and a tool can be stopped. The app shows the exact
-    command before it runs, and asks before it runs anything that changes the computer.
+    Tools run in the background, so the window stays responsive and a tool can be stopped. The app shows the command
+    preview and asks before it runs tools marked Change or Disruptive.
 
     The window follows the light or dark mode of Windows. PowerShell 7.4 and older show the classic Windows look.
 
@@ -19,7 +19,7 @@
     ./AdminToolboxApp.ps1
 #>
 
-#Requires -Version 7.0
+#Requires -Version 7.4
 
 [CmdletBinding()]
 param()
@@ -145,7 +145,9 @@ $xaml = @'
             <Border x:Name="ConfirmPanel" Visibility="Collapsed" CornerRadius="6" Padding="14,12" Margin="0,10,0,0"
                     BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
               <StackPanel>
-                <TextBlock x:Name="ConfirmText" TextWrapping="Wrap"/>
+                <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                  <TextBlock x:Name="ConfirmText" TextWrapping="Wrap"/>
+                </ScrollViewer>
                 <StackPanel x:Name="ConfirmWordPanel" Orientation="Horizontal" Margin="0,10,0,0">
                   <TextBlock Text="Type RUN to go ahead:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                   <TextBox x:Name="ConfirmWord" Width="100" AutomationProperties.Name="Type RUN to go ahead"/>
@@ -267,16 +269,6 @@ function Update-AppToolList {
     $script:ui.FooterText.Text = "$found$ready of $($script:Tools.Count) tools work in this session.  $([Environment]::MachineName), $role"
 }
 
-function Import-AppDescription {
-    # Reads the synopsis of every tool in one go. The toolbox asks PowerShell for the help of each tool instead,
-    # which scans the whole file every time and would keep the window from opening for many seconds.
-    $script:ToolboxDescription = @{}
-    foreach ($entry in $script:ToolboxCatalog) {
-        $definition = (Get-Command $entry.Command -CommandType Function).Definition
-        if ($definition -match '(?s)\.SYNOPSIS\s+(.+?)\s*(?:\r?\n\s*\.[A-Z]+|#>)') { $script:ToolboxDescription[$entry.Command] = $Matches[1] -replace '\s*\r?\n\s*', ' ' }
-    }
-}
-
 function Import-AppTool {
     # Reads the catalog. Runs again after a tool changes something, because that can make other tools available.
     $script:Tools = @(Get-ToolboxTool | Select-Object *, @{ Name = 'State'; Expression = { if ($_.Unavailable) { 'Unavailable' } else { 'Ready' } } }, @{ Name = 'FullGroup'; Expression = { "$($_.Category) > $($_.Group)" } })
@@ -337,13 +329,14 @@ function New-AppInput {
             if ($Parameter.Kind -eq 'List' -and $Parameter.Choices) {
                 $entry.Control = [Windows.Controls.WrapPanel]@{ Tag = $entry }
                 foreach ($choice in $Parameter.Choices) {
-                    $box = [Windows.Controls.CheckBox]@{ Content = $choice; Margin = '0,0,16,0'; Tag = $entry }
+                    $box = [Windows.Controls.CheckBox]@{ Content = $choice; IsChecked = $choice -in $Parameter.Default; Margin = '0,0,16,0'; Tag = $entry }
                     $box.Add_Click($refresh)
                     $null = $entry.Control.Children.Add($box)
                 }
             }
             else {
-                $text = if ($null -ne $Parameter.Default) { [Convert]::ToString($Parameter.Default, [cultureinfo]::InvariantCulture) }
+                $text = if ($Parameter.Kind -eq 'List') { $Parameter.Default -join ', ' }
+                elseif ($null -ne $Parameter.Default) { [Convert]::ToString($Parameter.Default, [cultureinfo]::InvariantCulture) }
                 $entry.Control = [Windows.Controls.TextBox]@{ Text = $text; Tag = $entry }
                 $entry.Control.Add_TextChanged($refresh)
             }
@@ -374,7 +367,10 @@ function New-AppInput {
                 $dialog.Multiselect = $isList
                 if (-not $dialog.ShowDialog($script:Window)) { return }
                 $chosen = if ($dialog -is [Microsoft.Win32.OpenFileDialog]) { $dialog.FileNames } else { $dialog.FolderNames }
-                $this.Tag.Entry.Control.Text = $chosen -join ', '
+                $this.Tag.Entry.Control.Text = if ($isList) {
+                    @($chosen | ForEach-Object { '"' + $_.Replace('"', '""') + '"' }) -join ', '
+                }
+                else { @($chosen)[0] }
             })
         $null = $row.Children.Add($browse)
         $null = $row.Children.Add($entry.Control)
@@ -386,7 +382,7 @@ function New-AppInput {
     }
 
     $hint = $Parameter.Description
-    if ($Parameter.Kind -eq 'List' -and -not $Parameter.Choices) { $hint += ' Separate several with commas, or type @file.txt to read a list.' }
+    if ($Parameter.Kind -eq 'List' -and -not $Parameter.Choices) { $hint += ' Separate with commas, double-quote items containing commas, or use @file.txt.' }
     if ($IsWindows -and $Parameter.Name -in 'InterfaceAlias', 'InterfaceName') { $hint += " Adapters here: $((Get-NetAdapter -ErrorAction SilentlyContinue).Name -join ', ')." }
     $null = $entry.Panel.Children.Add((New-AppText $hint.Trim() -Size 12 -Margin '0,4,0,0' -Opacity 0.75))
     $entry.ErrorText = New-AppText -Size 12 -Margin '0,4,0,0' -BrushKey 'SystemFillColorCriticalBrush'
@@ -396,7 +392,7 @@ function New-AppInput {
 }
 
 function Get-AppInputValue {
-    # Returns the value of one input, or nothing if it is blank or still the default. Throws a readable error.
+    # Keep explicit list and policy defaults in the command preview.
     param([Parameter(Mandatory)][object]$Entry)
 
     $parameter = $Entry.Parameter
@@ -418,13 +414,17 @@ function Get-AppInputValue {
     }
 
     $text = if ($parameter.Kind -eq 'Choice') { "$($Entry.Control.SelectedItem)" }
-    elseif ($Entry.Control -is [Windows.Controls.WrapPanel]) { @($Entry.Control.Children | Where-Object IsChecked).Content -join ',' }
+    elseif ($parameter.Kind -eq 'List' -and $parameter.Choices) { @($Entry.Control.Children | Where-Object IsChecked).Content -join ',' }
     else { $Entry.Control.Text.Trim() }
     if (-not $text) {
         if ($parameter.Mandatory) { throw 'This one is required.' }
+        if ($parameter.ShowDefault -and $null -ne $parameter.Default) {
+            if ($parameter.Kind -eq 'List') { throw 'Choose at least one item. Clearing all items cannot disable the default.' }
+            throw "Enter a value or restore the default of $($parameter.Default)."
+        }
         return
     }
-    if (-not $parameter.Mandatory -and $null -ne $parameter.Default -and $text -eq [Convert]::ToString($parameter.Default, [cultureinfo]::InvariantCulture)) { return }
+    if (-not $parameter.ShowDefault -and -not $parameter.Mandatory -and $null -ne $parameter.Default -and $text -ceq [Convert]::ToString($parameter.Default, [cultureinfo]::InvariantCulture)) { return }
     ConvertTo-ToolboxValue -Parameter $parameter -Text $text
 }
 
@@ -456,11 +456,11 @@ function Read-AppForm {
 }
 
 function Update-AppForm {
-    # Hides the account while the tool only works on this computer, and shows the command for the current values.
-    $targets = @($script:Inputs | Where-Object { $_.Parameter.Name -in 'ComputerName', 'Server' })
+    # Only remoting credentials depend on ComputerName. Directory credentials also apply locally.
+    $targets = @($script:Inputs | Where-Object { $_.Parameter.Name -eq 'ComputerName' })
     if ($targets) {
         $isRemote = @($targets | ForEach-Object { $_.Control.Text -split ',' } | Where-Object { -not (Test-LocalComputerName $_.Trim()) }).Count -gt 0
-        foreach ($entry in $script:Inputs | Where-Object { $_.Parameter.Kind -eq 'Credential' -and -not $_.Parameter.Mandatory }) { Set-AppVisible $entry.Panel $isRemote }
+        foreach ($entry in $script:Inputs | Where-Object { $_.Parameter.RemoteOnly -and -not $_.Parameter.Mandatory }) { Set-AppVisible $entry.Panel $isRemote }
     }
     $script:ui.CommandText.Text = Get-ToolboxCommandText -Command $script:Tool.Command -Argument (Read-AppForm)
 }
@@ -507,11 +507,14 @@ function Set-AppBusy {
 }
 
 function Show-AppConfirmation {
-    param([Parameter(Mandatory)][Collections.IDictionary]$Argument)
+    param([Parameter(Mandatory)][Collections.IDictionary]$Argument, [string]$Summary)
 
+    $script:ui.CommandText.Text = Get-ToolboxCommandText -Command $script:Tool.Command -Argument $Argument
     $isDisruptive = $script:Tool.Risk -eq 'Disruptive'
     $script:PendingArgument = $Argument
-    $script:ui.ConfirmText.Text = $script:Tool.Warning
+    $script:ui.ConfirmText.Text = (@($script:Tool.Warning, $Summary) | Where-Object { $_ }) -join [Environment]::NewLine
+    $script:ui.ConfirmButton.Content = if ($Argument.ConvertToUtf8) { 'Yes, convert and edit' } else { 'Go ahead' }
+    $script:ui.CancelButton.Content = if ($Argument.ConvertToUtf8) { 'No, cancel' } else { 'Cancel' }
     $script:ui.ConfirmPanel.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, $(if ($isDisruptive) { 'SystemFillColorCriticalBackgroundBrush' } else { 'SystemFillColorCautionBackgroundBrush' }))
     $script:ui.ConfirmWord.Text = ''
     $script:ui.ConfirmButton.IsEnabled = -not $isDisruptive
@@ -559,7 +562,7 @@ function Clear-AppResult {
 
 function Start-AppTool {
     # Runs a tool in the background session. The timer collects what it returns.
-    param([Parameter(Mandatory)][Collections.IDictionary]$Argument)
+    param([Parameter(Mandatory)][Collections.IDictionary]$Argument, [switch]$Prepare)
 
     Clear-AppResult
     if ($script:Loading) {
@@ -570,17 +573,24 @@ function Start-AppTool {
     }
     $shell = [powershell]::Create()
     $shell.Runspace = $script:Runspace
-    $null = $shell.AddCommand($script:Tool.Command)
-    foreach ($name in $Argument.Keys) { $null = $shell.AddParameter($name, $Argument[$name]) }
+    if ($Prepare) {
+        # Resolve Graph identities and read file metadata in the same worker that will perform the change.
+        $null = $shell.AddCommand('Get-ToolboxRunPlan').AddParameter('Command', $script:Tool.Command).AddParameter('Argument', $Argument).AddParameter('ErrorAction', 'Stop')
+    }
+    else {
+        $null = $shell.AddCommand($script:Tool.Command)
+        foreach ($name in $Argument.Keys) { $null = $shell.AddParameter($name, $Argument[$name]) }
+    }
     $output = [Management.Automation.PSDataCollection[psobject]]::new()
     $source = [Management.Automation.PSDataCollection[psobject]]::new()
     $source.Complete()
     $script:Run = @{
+        Preparing = [bool]$Prepare
         Shell = $shell; Output = $output; Started = [datetime]::UtcNow; Seen = @{ Error = 0; Warning = 0; Information = 0 }; IsStopping = $false
         Handle = $shell.BeginInvoke($source, $output)
     }
     Set-AppBusy $true
-    $script:ui.StatusText.Text = 'Running...'
+    $script:ui.StatusText.Text = if ($Prepare) { 'Checking targets...' } else { 'Running...' }
     $script:Timer.Start()
 }
 
@@ -613,12 +623,27 @@ function Update-AppRun {
 
     $script:Timer.Stop()
     $state = $script:Run.Shell.InvocationStateInfo
-    $script:Result = @($script:Run.Output)
+    $preparing = $script:Run.Preparing
+    $hadErrors = $script:Run.Shell.HadErrors -or $script:Run.Shell.Streams.Error.Count
+    $output = @($script:Run.Output)
+    if (-not $preparing) { $script:Result = $output }
     $script:Run.Shell.Dispose()
     $script:Run = $null
     Set-AppBusy $false
     if ($state.State -eq 'Failed') { Add-AppMessage $state.Reason.Message -Kind Error }
-    $outcome = switch ("$($state.State)") { 'Failed' { 'Failed' } 'Stopped' { 'Stopped' } default { 'Finished' } }
+    if ($preparing) {
+        if ($state.State -eq 'Completed' -and -not $hadErrors -and $output.Count -eq 1 -and $null -ne $output[0].Argument) {
+            $script:ui.StatusText.Text = ''
+            Show-AppConfirmation -Argument $output[0].Argument -Summary $output[0].Summary
+        }
+        else { $script:ui.StatusText.Text = 'Preparation stopped or failed. The command was not run.' }
+        return
+    }
+    $outcome = switch ("$($state.State)") {
+        'Failed' { 'Failed' }
+        'Stopped' { 'Stopped' }
+        default { if ($hadErrors) { 'Finished with errors' } else { 'Finished' } }
+    }
     $script:ui.StatusText.Text = "$outcome after $time. " + $(if (-not $script:Result) { 'There is nothing to show.' }
         elseif ($script:Result[0] -isnot [string]) { "Results: $($script:Result.Count)" + $(if ($script:Result.Count -gt $script:MaximumRow) { ", showing the first $($script:MaximumRow). A saved file has them all." }) })
     if ($script:Result) { Show-AppResult }
@@ -689,7 +714,11 @@ function Show-AppDetail {
     foreach ($property in $InputObject.PSObject.Properties | Where-Object Name -NotIn $nested) {
         $sheet.RowDefinitions.Add([Windows.Controls.RowDefinition]@{ Height = 'Auto' })
         $name = New-AppText $property.Name -Opacity 0.75 -Margin '0,3,20,3'
-        $value = [Windows.Controls.TextBox]@{ Text = (ConvertTo-AppText $property.Value); IsReadOnly = $true; TextWrapping = 'Wrap'; BorderThickness = 0; Background = 'Transparent'; Padding = 0; MinHeight = 0; VerticalAlignment = 'Center' }
+        $display = if ($property.Name -eq 'NewPassword' -and $property.Value -is [securestring]) {
+            [Net.NetworkCredential]::new('', $property.Value).Password
+        }
+        else { ConvertTo-AppText $property.Value }
+        $value = [Windows.Controls.TextBox]@{ Text = $display; IsReadOnly = $true; TextWrapping = 'Wrap'; BorderThickness = 0; Background = 'Transparent'; Padding = 0; MinHeight = 0; VerticalAlignment = 'Center' }
         [Windows.Automation.AutomationProperties]::SetName($value, $property.Name)
         [Windows.Controls.Grid]::SetColumn($value, 1)
         foreach ($element in $name, $value) {
@@ -757,7 +786,7 @@ function Save-AppResult {
 function Restart-AppAsAdministrator {
     $argumentList = '-NoProfile', '-ExecutionPolicy', (Get-ExecutionPolicy), '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`""
     try {
-        Start-Process -FilePath 'pwsh.exe' -Verb RunAs -ArgumentList $argumentList -ErrorAction Stop
+        Start-Process -FilePath 'pwsh.exe' -WorkingDirectory $script:WorkingDirectory -Verb RunAs -ArgumentList $argumentList -ErrorAction Stop
         $script:Window.Close()
     }
     catch { $script:ui.FooterText.Text = "Not restarted: $($_.Exception.GetBaseException().Message)" }
@@ -785,7 +814,15 @@ $ui.ToolList.Add_SelectionChanged({
 $ui.RunButton.Add_Click({
         $argument = Read-AppForm -ShowError
         if ($null -eq $argument) { return }
-        if ($script:Tool.Risk -eq 'Read') { Start-AppTool $argument } else { Show-AppConfirmation $argument }
+        $script:ui.CommandText.Text = Get-ToolboxCommandText -Command $script:Tool.Command -Argument $argument
+        if ($script:Tool.Risk -eq 'Read') { Start-AppTool $argument }
+        elseif ($script:Tool.Command -eq 'Edit-TextInFile' -or (Test-CloudWriteCommand $script:Tool.Command)) {
+            Start-AppTool -Argument $argument -Prepare
+        }
+        else {
+            $plan = Get-ToolboxRunPlan -Command $script:Tool.Command -Argument $argument
+            Show-AppConfirmation -Argument $plan.Argument -Summary $plan.Summary
+        }
     })
 $ui.ConfirmWord.Add_TextChanged({ $script:ui.ConfirmButton.IsEnabled = $script:ui.ConfirmWord.Text -ceq 'RUN' })
 $ui.ConfirmButton.Add_Click({
@@ -848,12 +885,16 @@ $script:Runspace.ThreadOptions = 'ReuseThread'
 $script:Runspace.Open()
 $loader = [powershell]::Create()
 $loader.Runspace = $script:Runspace
-$null = $loader.AddScript('param($Path) . $Path').AddArgument($script:ToolboxPath)
+$script:WorkingDirectory = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.Path
+$null = $loader.AddScript({
+    param($Path, $Location)
+    Set-Location -LiteralPath $Location -ErrorAction Stop
+    . $Path
+}).AddArgument($script:ToolboxPath).AddArgument($script:WorkingDirectory)
 $script:Loading = @{ Shell = $loader; Handle = $loader.BeginInvoke() }
 
 try {
     Set-AppVisible $ui.AdminButton (-not (Test-ToolboxAdministrator))
-    Import-AppDescription
     Import-AppTool
     $Window.Width = [math]::Min($Window.Width, [Windows.SystemParameters]::WorkArea.Width)
     $Window.Height = [math]::Min($Window.Height, [Windows.SystemParameters]::WorkArea.Height)

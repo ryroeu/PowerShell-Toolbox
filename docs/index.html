@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="243 system administration tools for Windows, Windows Server and Microsoft 365, in a terminal menu and a Windows app.">
+  <meta name="description" content="System administration tools for Windows, Windows Server and Microsoft 365, in a terminal menu and a Windows app.">
   <title>PowerShell Toolbox</title>
   <style>
 :root {
@@ -140,14 +140,14 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px
   <div class="intro">
     <div class="contain intro-inner">
       <h1>PowerShell Toolbox</h1>
-      <p class="description">243 system administration tools for Windows, Windows Server and Microsoft 365, in one terminal menu and one Windows app. Pick a tool, answer its questions, check the exact command, and run it.</p>
+      <p class="description"><span id="tool-total">243</span> system administration tools for Windows, Windows Server and Microsoft 365, in one terminal menu and one Windows app. Pick a tool, answer its questions, check the exact command, and run it.</p>
     </div>
   </div>
   <div class="tabs">
     <div class="contain tablist" role="tablist" aria-label="Page sections">
       <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
       <button class="tab" role="tab" id="tab-functions" aria-controls="panel-functions" aria-selected="false" tabindex="-1">All functions</button>
-      <button class="tab" role="tab" id="tab-status" aria-controls="panel-status" aria-selected="false" tabindex="-1">Current status</button>
+      <button class="tab" role="tab" id="tab-status" aria-controls="panel-status" aria-selected="false" tabindex="-1">Test history</button>
     </div>
   </div>
   <main class="contain" id="main" tabindex="-1">
@@ -162,7 +162,7 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px
         </ul>
 
         <h2>Get started</h2>
-        <p>You need PowerShell 7.0 or later. Windows PowerShell 5.1 cannot run either file, and the SharePoint tools need PowerShell 7.4 or later.</p>
+        <p>You need PowerShell 7.4 or later. Windows PowerShell 5.1 cannot run either file.</p>
 <pre><code>git clone https://github.com/ryroeu/PowerShell-Toolbox.git
 cd PowerShell-Toolbox
 
@@ -184,17 +184,17 @@ cd PowerShell-Toolbox
 <pre><code>. ./AdminToolbox.ps1
 Get-MacAddress -PhysicalOnly
 Get-Help Find-NetworkHost -Full</code></pre>
-        <p class="note">A function that you call directly runs at once. The warnings and questions below belong to the menu and the app, and the tools do not support <code>-WhatIf</code>.</p>
+        <p class="note">Direct calls execute immediately. Review the <a href="https://github.com/ryroeu/PowerShell-Toolbox#operating-details">operating details</a> for Graph account checks, domain policy defaults, certificate removal and UTF-8 conversion.</p>
 
         <h2>Before a tool changes something</h2>
-        <p>Every tool has a risk level, and the menu and the app ask before they run anything that makes a change.</p>
+        <p>The menu and app ask before running tools marked Change or Disruptive. The preview hides passwords and product keys.</p>
       </div>
       <div class="table-wrap"><table>
         <thead><tr><th scope="col">Risk</th><th scope="col" class="num">Tools</th><th scope="col">What happens</th></tr></thead>
         <tbody>
-          <tr><td>Read</td><td class="num">111</td><td>Runs straight away. A few save a report or backup to a file, and "Sign out" ends your cloud sign-ins.</td></tr>
-          <tr><td class="Change">Change</td><td class="num">86</td><td>Shows a warning and asks you to confirm.</td></tr>
-          <tr><td class="Disruptive">Disruptive</td><td class="num">46</td><td>Shows a warning and asks you to type <code>RUN</code>. These can delete data, lock people out or cut a connection, and many cannot be undone.</td></tr>
+          <tr><td>Read</td><td class="num" data-risk="Read">110</td><td>Runs straight away. Some tools save a report or backup. Opting in to Microsoft Update registers it without a prompt.</td></tr>
+          <tr><td class="Change">Change</td><td class="num" data-risk="Change">87</td><td>Shows a warning and asks you to confirm.</td></tr>
+          <tr><td class="Disruptive">Disruptive</td><td class="num" data-risk="Disruptive">46</td><td>Shows a warning and asks you to type <code>RUN</code>. These can delete data, lock people out or cut a connection, and many cannot be undone.</td></tr>
         </tbody>
       </table></div>
 
@@ -206,7 +206,7 @@ Get-Help Find-NetworkHost -Full</code></pre>
 
       <div class="prose">
         <h2>Platforms</h2>
-        <p>All 243 tools work on Windows, 71 also on Linux and 70 also on macOS. Tools that cannot run in your session stay in the list in gray, with the reason. Some Windows tools also need a particular edition, a server role or a domain.</p>
+        <p>The catalog lists <span id="platform-counts">243 tools for Windows, 71 for Linux and 70 for macOS</span>. Platform eligibility does not guarantee a successful live test. Tools that cannot run in your session stay in the list in gray, with the reason. Some Windows tools also need a particular edition, a server role or a domain.</p>
 
         <h2>Permissions</h2>
         <ul>
@@ -237,7 +237,7 @@ Get-Help Find-NetworkHost -Full</code></pre>
           <tr><td><code>PnP.PowerShell</code></td><td>All SharePoint tools</td><td>PowerShell Gallery</td></tr>
           <tr><td><code>SqlServer</code></td><td>Listing databases and backups</td><td>PowerShell Gallery</td></tr>
           <tr><td><code>Az.Dns</code></td><td>Azure DNS tool</td><td>PowerShell Gallery</td></tr>
-          <tr><td><code>Microsoft.PowerShell.PSResourceGet</code></td><td>Listing and installing modules</td><td>Not confirmed</td></tr>
+          <tr><td><code>Microsoft.PowerShell.PSResourceGet</code></td><td>Listing and installing modules</td><td><code>Install-Module Microsoft.PowerShell.PSResourceGet -Scope CurrentUser</code> with PowerShellGet</td></tr>
         </tbody>
       </table></div>
     </section>
@@ -255,7 +255,7 @@ Get-Help Find-NetworkHost -Full</code></pre>
     </section>
 
     <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
-      <h2>Current status</h2>
+      <h2>Test history</h2>
       <p class="prose" id="status-about"></p>
       <ul class="totals" id="totals"></ul>
       <div class="filters" id="status-filters">
@@ -354,6 +354,14 @@ Get-Help Find-NetworkHost -Full</code></pre>
       return response.json();
     }));
     const tools = catalog.tools.map((tool) => ({ ...tool, status: "untested", note: "", ...results.functions[tool.command] }));
+
+    $("tool-total").textContent = tools.length;
+    for (const cell of document.querySelectorAll("[data-risk]")) {
+      cell.textContent = tools.filter((tool) => tool.risk === cell.dataset.risk).length;
+    }
+    const countFor = (platform) => tools.filter((tool) => tool.platform.includes(platform)).length;
+    $("platform-counts").textContent = countFor("Windows") + " tools for Windows, " +
+      countFor("Linux") + " for Linux and " + countFor("MacOS") + " for macOS";
 
     const filterFunctions = list("function", tools, (own) => make("ul", "", ...own.map((tool) => {
       const needs = [tool.admin && "administrator", ...tool.module].filter(Boolean);
