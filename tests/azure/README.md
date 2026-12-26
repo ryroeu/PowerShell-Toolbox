@@ -34,6 +34,14 @@ The 14 remaining gaps cover lockout and credential scenarios, leaving or repairi
 
 A pass applies only to the exercised path. For example, the unlock check uses an already unlocked disabled user. The feature checks repeat an existing installation. DHCP checks use an isolated documentation range and a synthetic database lease. The suite sends no DHCP broadcasts. If lease seeding is unavailable, the lease report check records a skip.
 
+## Next lab session
+
+**Before provisioning**, inventory all Windows Server snippets in the sibling `../powershell` repository, including those without a Toolbox equivalent. Prepare their test cases offline. The current [runner](Runner.ps1) starts cleanup when the Toolbox suites finish, so add and validate the snippet phase before launching the shared lab.
+
+1. Finish all Toolbox testing first, including any reruns, and save the Toolbox report.
+2. Reuse the same three VMs for the Windows Server snippets. Reset test data as needed and record each snippet's result separately, including the reason for any skip.
+3. Save both sets of results, then tear down the lab and verify cleanup. Keep automatic cleanup on failure.
+
 ## Live run
 
 **This creates billable resources and changes a disposable domain.** Only use a trusted checkout. The guest runs the local copy of [AdminToolbox.ps1](../../AdminToolbox.ps1) and the explicitly selected guest scripts with administrative privileges. There is no interactive confirmation after activation.
