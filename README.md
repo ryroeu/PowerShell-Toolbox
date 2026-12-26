@@ -1,6 +1,6 @@
 # PowerShell-Toolbox
 
-A command line and graphical system administration tool for Windows, Windows Server, and M365.
+[Get started](https://ryroeu.github.io/PowerShell-Toolbox/) · [Browse the tools](https://ryroeu.github.io/PowerShell-Toolbox/#functions) · [Test history](https://ryroeu.github.io/PowerShell-Toolbox/#status)
 
 The toolbox offers 243 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
@@ -56,8 +56,8 @@ Dot-source the file to load the tools into your session without opening the menu
 
 ```powershell
 . ./AdminToolbox.ps1
-Get-MacAddress -PhysicalOnly
-Get-Help Find-NetworkHost -Full
+Get-UptimeReport
+Get-Help Get-UptimeReport -Full
 ```
 
 > [!WARNING]

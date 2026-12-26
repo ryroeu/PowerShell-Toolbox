@@ -1,975 +1,1219 @@
 {
-  "about": "Historical results for the earlier toolbox (cfc505a), recorded on December 24 and 25, 2026, on Windows 11 and Debian virtual machines, with a few tools also run on macOS. \"Working\" means that the tool ran on a real system. \"Simulated only\" means that it worked against a stand-in for the real server or cloud service. These results predate the current changes. The regression tests use isolated fixtures and do not certify every live operation.",
+  "commit": "cfc505a01b1d1488363dd8a07a18df5adbc5c628",
+  "about": "These records cover the December 24–25, 2026 checks on Windows 11 and Debian virtual machines, with some additional checks on macOS. Each function links to the source from that version. A system run may cover just one platform or one set of options.",
   "functions": {
     "Get-MacAddress": {
+      "line": 198,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Get-IPConfiguration": {
+      "line": 683,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-NetworkDevice": {
+      "line": 1385,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-NetBandwidth": {
+      "line": 243,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-ComputerNetworkIdentity": {
+      "line": 503,
       "status": "working",
       "note": "Passed on Windows 11 and Debian, also when changing an existing static address. If a change fails on a PC that uses DHCP, the address comes back, or the tool says that none was received. Both cases passed on Windows 11."
     },
     "Get-NetworkSummary": {
+      "line": 876,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Get-IPAddressList": {
+      "line": 837,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Clear-DhcpLease": {
+      "line": 445,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Update-DhcpLease": {
+      "line": 465,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Clear-ArpCache": {
+      "line": 330,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-ArpRetryCount": {
+      "line": 401,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Start-TcpListener": {
+      "line": 694,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Send-TcpMessage": {
+      "line": 770,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Get-GeoLocation": {
+      "line": 808,
       "status": "untested",
       "note": "Needs a Google API key."
     },
     "Test-NetworkPort": {
+      "line": 986,
       "status": "working",
       "note": "Ran on Debian. No Windows run is recorded."
     },
     "Test-WebService": {
+      "line": 1022,
       "status": "working",
       "note": "Ran on Debian. No Windows run is recorded."
     },
     "Find-NetworkHost": {
+      "line": 924,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Connect-VpnProfile": {
+      "line": 1179,
       "status": "partial",
       "note": "Connected on Debian. On Windows 11 there was no VPN server, so only the failure message was seen."
     },
     "Get-DnsServerSetting": {
+      "line": 1061,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Set-DnsServerSetting": {
+      "line": 1101,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Clear-DnsCache": {
+      "line": 1148,
       "status": "working",
       "note": "Ran on Windows 11. Debian had no DNS cache to clear, and the tool said so."
     },
     "Get-WiFiEvent": {
+      "line": 1226,
       "status": "working",
       "note": "Ran on Windows 11. The computer had no Wi-Fi, so only network events were seen."
     },
     "Get-WiFiProfile": {
+      "line": 1310,
       "status": "untested",
       "note": "Needs Wi-Fi, which the test computer did not have."
     },
     "Get-WiFiDetail": {
+      "line": 1299,
       "status": "partial",
       "note": "Ran on Windows 11 without Wi-Fi hardware, so real Wi-Fi data was not seen."
     },
     "New-WiFiReport": {
+      "line": 1321,
       "status": "partial",
       "note": "Ran on Windows 11 without Wi-Fi hardware, so real Wi-Fi data was not seen."
     },
     "Get-NetworkCertificate": {
+      "line": 1349,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-CurrentUserInfo": {
+      "line": 1370,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-ComputerInventory": {
+      "line": 1416,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-HardwareSummary": {
+      "line": 1604,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Get-UptimeReport": {
+      "line": 1733,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Get-BiosInfo": {
+      "line": 1471,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-MotherboardInfo": {
+      "line": 1505,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-DiskLayout": {
+      "line": 1669,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Get-DriverInventory": {
+      "line": 1559,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-InstalledProgram": {
+      "line": 1575,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-ServiceStatus": {
+      "line": 1768,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Start-ServiceAndWait": {
+      "line": 1820,
       "status": "working",
       "note": "Ran on Windows 11. Protected and dependent services were refused, as intended."
     },
     "Stop-ServiceAndWait": {
+      "line": 1860,
       "status": "working",
       "note": "Ran on Windows 11. Protected and dependent services were refused, as intended."
     },
     "Get-ServiceAccountUsage": {
+      "line": 1919,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-ProcessUsage": {
+      "line": 1991,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Stop-RunningProcess": {
+      "line": 2039,
       "status": "working",
       "note": "Ran on Windows 11 and Debian. A missing program name on Debian was fixed."
     },
     "Get-PendingReboot": {
+      "line": 2081,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-DiskSpaceReport": {
+      "line": 2345,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-StabilityScore": {
+      "line": 2147,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-DiskCheckResult": {
+      "line": 2168,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-EventLogSummary": {
+      "line": 2194,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Export-EventLogFile": {
+      "line": 2243,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Clear-EventLogArchive": {
+      "line": 2272,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Send-DiskSpaceAlert": {
+      "line": 2378,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Send-SmtpMessage": {
+      "line": 2430,
       "status": "working",
       "note": "Sent mail to a test server from Windows 11 and Debian."
     },
     "Get-FileInventory": {
+      "line": 2516,
       "status": "working",
       "note": "Ran on Windows 11, Debian and macOS."
     },
     "Find-DuplicateFile": {
+      "line": 2549,
       "status": "working",
       "note": "Ran on Windows 11, Debian and macOS."
     },
     "Compare-CsvFile": {
+      "line": 2588,
       "status": "working",
       "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Edit-TextInFile": {
+      "line": 2627,
       "status": "working",
       "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Rename-FileText": {
+      "line": 2670,
       "status": "working",
       "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Rename-FileSequence": {
+      "line": 2730,
       "status": "working",
       "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Rename-FileExtension": {
+      "line": 2700,
       "status": "working",
       "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Set-AdministratorOwnership": {
+      "line": 2794,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Remove-TemporaryFile": {
+      "line": 2832,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-SignedInUser": {
+      "line": 2879,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-LocalAccount": {
+      "line": 2914,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Enable-LocalAccount": {
+      "line": 2946,
       "status": "working",
       "note": "Ran on Windows 11 with a test account. Turning off your own account is refused."
     },
     "Disable-LocalAccount": {
+      "line": 2970,
       "status": "working",
       "note": "Ran on Windows 11 with a test account. Turning off your own account is refused."
     },
     "Get-UserProfileList": {
+      "line": 2989,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Remove-UserProfile": {
+      "line": 3020,
       "status": "working",
       "note": "Deleted a test profile on Windows 11. A profile in use is refused."
     },
     "Repair-ShellFolder": {
+      "line": 3053,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-RegistryValue": {
+      "line": 3094,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-ComputerDescription": {
+      "line": 3142,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-HibernationState": {
+      "line": 3249,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Expand-DiskPartition": {
+      "line": 3267,
       "status": "working",
       "note": "Enlarged a test virtual disk on Windows 11."
     },
     "Get-TimeSource": {
+      "line": 3201,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-TimeSource": {
+      "line": 3221,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-ComputerTimeZone": {
+      "line": 3169,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-WindowsComponent": {
+      "line": 3354,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Add-WindowsComponent": {
+      "line": 3381,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Remove-WindowsComponent": {
+      "line": 3410,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Add-ServerManagementTool": {
+      "line": 3439,
       "status": "working",
       "note": "Ran on Windows 11. A failure on Windows on ARM was fixed."
     },
     "Get-StoreApp": {
+      "line": 3291,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Remove-StoreApp": {
+      "line": 3305,
       "status": "partial",
       "note": "Only \"not found\" and \"nothing to remove\" were seen on Windows 11. No app was removed."
     },
     "Test-WmiRepository": {
+      "line": 3493,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Repair-WmiRepository": {
+      "line": 3506,
       "status": "partial",
       "note": "The default repair worked on Windows 11. The full reset was not run."
     },
     "Restart-RemoteComputer": {
+      "line": 3573,
       "status": "partial",
       "note": "Restarted a Windows 11 computer over SSH. PowerShell remoting was not tried."
     },
     "Restart-LongRunningComputer": {
+      "line": 3542,
       "status": "working",
       "note": "Restarted Debian. On Windows 11, the restart was scheduled and then canceled."
     },
     "Restart-ToStartupOption": {
+      "line": 3523,
       "status": "partial",
       "note": "Windows 11 accepted the restart, which was then canceled."
     },
     "Get-InstalledUpdate": {
+      "line": 3644,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-AvailableUpdate": {
+      "line": 3696,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Install-AvailableUpdate": {
+      "line": 3719,
       "status": "working",
       "note": "Installed a real update on Windows 11. Windows does not allow this over SSH, and the tool says so."
     },
     "Set-AutomaticUpdate": {
+      "line": 3777,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Reset-WindowsUpdateCache": {
+      "line": 3808,
       "status": "partial",
       "note": "Ran on Windows 11. Clearing the download queue was not run."
     },
     "Add-UpdateToImage": {
+      "line": 3865,
       "status": "partial",
       "note": "Tested only with a bad update, which left the image unchanged. No successful update was tried."
     },
     "Get-PowerShellInfo": {
+      "line": 3933,
       "status": "working",
       "note": "Ran on Windows 11, Debian and macOS."
     },
     "Install-LatestPowerShell": {
+      "line": 3952,
       "status": "partial",
       "note": "The newest PowerShell was already on Windows 11, so nothing was installed."
     },
     "Set-ScriptExecutionPolicy": {
+      "line": 4104,
       "status": "working",
       "note": "Ran on Windows 11 for the current user. The Store version of PowerShell cannot set it for the whole computer."
     },
     "Add-PowerShellContextMenu": {
+      "line": 4127,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-InstalledModuleList": {
+      "line": 3972,
       "status": "working",
       "note": "Ran on Windows 11, Debian and macOS."
     },
     "Install-GalleryModule": {
+      "line": 3993,
       "status": "working",
       "note": "Installed a module on Debian. On Windows 11 it was already installed."
     },
     "Remove-OldModuleVersion": {
+      "line": 4025,
       "status": "working",
       "note": "Removed an old version on Debian. Windows 11 had none to remove."
     },
     "Add-ModuleFolder": {
+      "line": 4056,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Set-RepositoryTrust": {
+      "line": 4084,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Get-WinRmListener": {
+      "line": 4150,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Enable-RemoteManagement": {
+      "line": 4184,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-TrustedHostList": {
+      "line": 4197,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-CredentialDelegation": {
+      "line": 4221,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Enable-RemoteDesktop": {
+      "line": 4277,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Disable-RemoteDesktop": {
+      "line": 4296,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Install-OpenSsh": {
+      "line": 4315,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Copy-FileToComputer": {
+      "line": 4343,
       "status": "working",
       "note": "Copied files on Windows 11 over a remote connection to the same computer. A second computer was not tried."
     },
     "Clear-ComputerCache": {
+      "line": 4390,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-ExploitedVulnerability": {
+      "line": 4563,
       "status": "working",
       "note": "Ran on Windows 11, Debian and macOS. A stray error message was fixed."
     },
     "Get-BitLockerReport": {
+      "line": 4440,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-SecureBootCertificateStatus": {
+      "line": 4510,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-SecurityLoggingStatus": {
+      "line": 4711,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-ListeningPort": {
+      "line": 4817,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-ShareRisk": {
+      "line": 4938,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-ServicePermissionRisk": {
+      "line": 5002,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-NtlmUsage": {
+      "line": 5139,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-PrivilegedAccountRisk": {
+      "line": 5210,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Get-KerberosRc4Risk": {
+      "line": 5293,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Get-LapsCoverage": {
+      "line": 5400,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Get-CertificateTemplateRisk": {
+      "line": 5460,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Find-ExposedSecret": {
+      "line": 5838,
       "status": "working",
       "note": "Ran on Windows 11, Debian and macOS."
     },
     "Find-RiskyPowerShellCode": {
+      "line": 5570,
       "status": "working",
       "note": "Ran on Windows 11, Debian and macOS."
     },
     "Find-WorkflowRisk": {
+      "line": 5697,
       "status": "working",
       "note": "Ran on macOS and found every planted problem in a sample workflow. No Windows run is recorded."
     },
     "Get-SecurityBaseline": {
+      "line": 6023,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Enable-FirewallProfile": {
+      "line": 6051,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Disable-FirewallProfile": {
+      "line": 6068,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Disable-DriveEncryption": {
+      "line": 6134,
       "status": "untested",
       "note": "The test drive was not encrypted, so there was nothing to turn off."
     },
     "Set-UacPrompt": {
+      "line": 6086,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Disable-Uac": {
+      "line": 6122,
       "status": "working",
       "note": "Changed the setting on Windows 11 and put it back. Windows was not restarted with it off."
     },
     "Set-CredSspProtection": {
+      "line": 6154,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-RemoteDesktopIdleLimit": {
+      "line": 6175,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Add-PermissionAudit": {
+      "line": 6194,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Get-CertificateReport": {
+      "line": 8749,
       "status": "working",
       "note": "Ran on Windows 11 and Debian."
     },
     "Test-EndpointCertificate": {
+      "line": 8776,
       "status": "working",
       "note": "Checked valid and expired certificates on Debian. On Windows 11, only a server that could not be reached was tried."
     },
     "Remove-ExpiredCertificate": {
+      "line": 8861,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Import-CertificateFile": {
+      "line": 8888,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Export-CertificateFile": {
+      "line": 8920,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "New-TestCertificate": {
+      "line": 8957,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Request-DomainCertificate": {
+      "line": 8988,
       "status": "untested",
       "note": "Needs a certificate server. Without one, only the expected error was seen."
     },
     "Set-RemoteDesktopCertificate": {
+      "line": 9026,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Find-DirectoryUser": {
+      "line": 6230,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-DirectoryUserReport": {
+      "line": 6259,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Unlock-DirectoryUser": {
+      "line": 6310,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-LockoutSource": {
+      "line": 6340,
       "status": "untested",
       "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Reset-DirectoryPassword": {
+      "line": 6456,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Reset-PasswordExpiry": {
+      "line": 6502,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-HomeFolder": {
+      "line": 6695,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Find-DuplicateAddress": {
+      "line": 6735,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Test-DirectoryCredential": {
+      "line": 6778,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Move-StaleDirectoryUser": {
+      "line": 6551,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Remove-StaleDirectoryUser": {
+      "line": 6596,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Remove-DepartedUser": {
+      "line": 6635,
       "status": "simulated",
       "note": "Turning off and deleting the account worked against a simulated domain. Deleting the user's folders was not tested."
     },
     "Get-GroupMemberReport": {
+      "line": 6813,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Copy-GroupMembership": {
+      "line": 6845,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-GroupObjectPermission": {
+      "line": 6883,
       "status": "untested",
       "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Get-FolderAccessMember": {
+      "line": 6918,
       "status": "untested",
       "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Join-ComputerToDomain": {
+      "line": 7462,
       "status": "untested",
       "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Join-ComputerToWorkgroup": {
+      "line": 7519,
       "status": "untested",
       "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Test-DomainTrust": {
+      "line": 7560,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Repair-DomainTrust": {
+      "line": 7579,
       "status": "untested",
       "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Test-RemoteSignIn": {
+      "line": 7602,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Get-DeletedObject": {
+      "line": 6965,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Restore-DeletedObject": {
+      "line": 6997,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "New-OrganizationalUnit": {
+      "line": 7027,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Remove-OrganizationalUnit": {
+      "line": 7067,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Move-DirectoryObject": {
+      "line": 7111,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-DirectorySite": {
+      "line": 7146,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "New-DirectorySite": {
+      "line": 7173,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-DirectorySite": {
+      "line": 7211,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-SiteLink": {
+      "line": 7256,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-SiteLink": {
+      "line": 7277,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "New-DirectorySubnet": {
+      "line": 7337,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-DirectorySubnet": {
+      "line": 7379,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Remove-DirectorySubnet": {
+      "line": 7422,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-DomainControllerList": {
+      "line": 7640,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-FsmoRole": {
+      "line": 7660,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Test-DomainControllerPort": {
+      "line": 7829,
       "status": "working",
       "note": "Ran on Windows 11, but not against a real domain controller."
     },
     "Move-FsmoRole": {
+      "line": 7682,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Invoke-FsmoSeizure": {
+      "line": 7715,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Get-ReplicationStatus": {
+      "line": 7748,
       "status": "simulated",
       "note": "Works against a simulated domain after a fix. Never run on a real one."
     },
     "Get-ReplicationDetail": {
+      "line": 7779,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Start-Replication": {
+      "line": 7807,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Get-DomainPasswordPolicy": {
+      "line": 7848,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Set-DomainPasswordPolicy": {
+      "line": 7875,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Reset-KerberosKey": {
+      "line": 7942,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Enable-DirectoryRecycleBin": {
+      "line": 7970,
       "status": "simulated",
       "note": "Worked against a simulated domain. Never run on a real one."
     },
     "Install-DomainController": {
+      "line": 7994,
       "status": "untested",
       "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Update-DirectorySchema": {
+      "line": 8050,
       "status": "untested",
       "note": "Needs Windows Server setup files. Only the error for the missing adprep program was seen."
     },
     "Test-DirectoryDatabase": {
+      "line": 8078,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Export-GroupPolicyReport": {
+      "line": 8114,
       "status": "untested",
       "note": "Needs a domain. Without one, only the expected error was seen."
     },
     "Reset-GroupPolicyCache": {
+      "line": 8148,
       "status": "untested",
       "note": "Not run. Its commands were only checked against Microsoft's modules."
     },
     "Get-DnsZoneRecord": {
+      "line": 8233,
       "status": "simulated",
       "note": "Worked against a simulated DNS server. Never run on a real one."
     },
     "Set-DnsRoundRobin": {
+      "line": 8264,
       "status": "simulated",
       "note": "Works against a simulated DNS server after a fix. Never run on a real one."
     },
     "Import-DnsRoundRobin": {
+      "line": 8317,
       "status": "simulated",
       "note": "Works against a simulated DNS server after a fix. Never run on a real one."
     },
     "Remove-StaleDnsRecord": {
+      "line": 8353,
       "status": "simulated",
       "note": "Worked against a simulated DNS server. Never run on a real one."
     },
     "Remove-DomainControllerDnsRecord": {
+      "line": 8393,
       "status": "simulated",
       "note": "Worked against a simulated DNS server. Never run on a real one."
     },
     "Register-DnsName": {
+      "line": 8434,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Set-AzureCaaRecord": {
+      "line": 8447,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Get-DhcpScopeReport": {
+      "line": 8490,
       "status": "simulated",
       "note": "Worked against a simulated DHCP server. Never run on a real one."
     },
     "Get-DhcpLeaseReport": {
+      "line": 8510,
       "status": "simulated",
       "note": "Worked against a simulated DHCP server. Never run on a real one."
     },
     "Export-DhcpConfiguration": {
+      "line": 8533,
       "status": "simulated",
       "note": "Worked against a simulated DHCP server. Never run on a real one."
     },
     "New-DhcpScope": {
+      "line": 8563,
       "status": "simulated",
       "note": "Worked against a simulated DHCP server. Never run on a real one."
     },
     "Install-DhcpRole": {
+      "line": 8662,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Get-VirtualMachineReport": {
+      "line": 9069,
       "status": "untested",
       "note": "Needs Hyper-V. Only checked against Microsoft's documentation."
     },
     "New-VirtualMachine": {
+      "line": 9090,
       "status": "untested",
       "note": "Needs Hyper-V. Only checked against Microsoft's documentation."
     },
     "Add-VirtualNetworkAdapter": {
+      "line": 9164,
       "status": "untested",
       "note": "Needs Hyper-V. Only checked against Microsoft's documentation."
     },
     "New-VirtualCheckpoint": {
+      "line": 9195,
       "status": "untested",
       "note": "Needs Hyper-V. Only checked against Microsoft's documentation."
     },
     "Get-SqlDatabaseReport": {
+      "line": 9240,
       "status": "simulated",
       "note": "Worked against a simulated SQL Server. Never run on a real one."
     },
     "Get-SqlBackupReport": {
+      "line": 9271,
       "status": "simulated",
       "note": "Worked against a simulated SQL Server. Never run on a real one."
     },
     "Get-SqlInstance": {
+      "line": 9313,
       "status": "partial",
       "note": "Ran on Windows 11, which had no SQL Server to find."
     },
     "Get-WindowsActivation": {
+      "line": 9344,
       "status": "working",
       "note": "Ran on Windows 11."
     },
     "Install-ProductKey": {
+      "line": 9369,
       "status": "partial",
       "note": "Tested only with an invalid key, which Windows 11 rejected."
     },
     "Install-KmsClientKey": {
+      "line": 9410,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Set-ImageProductKey": {
+      "line": 9446,
       "status": "partial",
       "note": "Only the error for a missing folder was seen."
     },
     "New-UnattendedSetup": {
+      "line": 9470,
       "status": "partial",
       "note": "Built the answer file on Windows 11. Building an ISO was not run."
     },
     "Get-AppPermissionRisk": {
+      "line": 9694,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-AppSecretExpiry": {
+      "line": 9787,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-MfaReport": {
+      "line": 9854,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-LicenseReport": {
+      "line": 9898,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Add-UserLicense": {
+      "line": 9912,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Remove-UserLicense": {
+      "line": 9933,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Rename-CloudUser": {
+      "line": 9954,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Import-CloudUserName": {
+      "line": 9977,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-DeletedCloudUser": {
+      "line": 10000,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Restore-CloudUser": {
+      "line": 10015,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Remove-DeletedCloudUser": {
+      "line": 10035,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Send-CloudMail": {
+      "line": 10065,
       "status": "simulated",
       "note": "Works against a simulated Microsoft 365 after a fix. Never run on a real tenant."
     },
     "Get-MailboxAuditStatus": {
+      "line": 10112,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Enable-MailboxAudit": {
+      "line": 10124,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-InboxRuleEvent": {
+      "line": 10137,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-Microsoft365Endpoint": {
+      "line": 10170,
       "status": "working",
       "note": "Ran on Debian and macOS. No Windows run is recorded."
     },
     "Uninstall-Office": {
+      "line": 10205,
       "status": "untested",
       "note": "The test computer had no Office to uninstall."
     },
     "Remove-OfficeLeftover": {
+      "line": 10235,
       "status": "untested",
       "note": "No run is recorded."
     },
     "Disconnect-CloudService": {
+      "line": 10261,
       "status": "simulated",
       "note": "Worked against a simulated Microsoft 365. Never run on a real tenant."
     },
     "Get-SharePointSite": {
+      "line": 10294,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Set-SharePointSiteLock": {
+      "line": 10337,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Get-SharePointUser": {
+      "line": 10371,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Get-SharePointGroupMember": {
+      "line": 10398,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Get-SharePointDeletedItem": {
+      "line": 10427,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Restore-SharePointItem": {
+      "line": 10450,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Clear-SharePointRecycleBin": {
+      "line": 10489,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Get-DeletedSharePointSite": {
+      "line": 10528,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     },
     "Remove-DeletedSharePointSite": {
+      "line": 10550,
       "status": "simulated",
       "note": "Worked against a simulated SharePoint. Never run on a real tenant."
     }

@@ -1,10 +1,11 @@
 {
-  "commit": "main",
+  "commit": "ab45bdcb99da909d88b2251731b747a92098ace9",
   "tools": [
     {
       "command": "Get-MacAddress",
       "title": "MAC addresses",
       "about": "Lists the MAC addresses of network adapters on Windows or Linux.",
+      "keywords": "ethernet physical hardware nic",
       "category": "Networking",
       "group": "Adapters and addresses",
       "platform": [
@@ -12,6 +13,7 @@
         "Linux"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 201
@@ -20,12 +22,14 @@
       "command": "Get-IPConfiguration",
       "title": "IP configuration",
       "about": "Shows the full ipconfig report for every adapter.",
+      "keywords": "ipconfig dns gateway dhcp",
       "category": "Networking",
       "group": "Adapters and addresses",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 688
@@ -34,12 +38,14 @@
       "command": "Get-NetworkDevice",
       "title": "Network devices and drivers",
       "about": "Lists network hardware with its status, MAC address and driver version.",
+      "keywords": "nic adapter hardware",
       "category": "Networking",
       "group": "Adapters and addresses",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1390
@@ -48,12 +54,14 @@
       "command": "Get-NetBandwidth",
       "title": "Measure bandwidth",
       "about": "Measures how much traffic each network adapter is sending and receiving, in Mbps.",
+      "keywords": "speed throughput traffic mbps",
       "category": "Networking",
       "group": "Adapters and addresses",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 246
@@ -62,6 +70,7 @@
       "command": "Set-ComputerNetworkIdentity",
       "title": "Set static IP, DNS and computer name",
       "about": "Gives this computer a static IPv4 address, DNS servers and a new name. Replaces the adapter's current IPv4 addresses and gateway.",
+      "keywords": "rename hostname gateway",
       "category": "Networking",
       "group": "Adapters and addresses",
       "platform": [
@@ -70,6 +79,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "This replaces all IPv4 addresses of the adapter, including extra ones, and changes the DNS servers and name of this computer. A wrong value can cut it off the network, including any remote session you are using.",
       "admin": true,
       "module": [],
       "line": 506
@@ -78,6 +88,7 @@
       "command": "Get-NetworkSummary",
       "title": "Network summary",
       "about": "Shows this computer's IP address, network, router, DNS servers and, if you want, its public IP address.",
+      "keywords": "ip public gateway router subnet cidr",
       "category": "Networking",
       "group": "Adapters and addresses",
       "platform": [
@@ -86,6 +97,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 881
@@ -94,6 +106,7 @@
       "command": "Get-IPAddressList",
       "title": "IP addresses",
       "about": "Lists the IP addresses of this computer.",
+      "keywords": "ipv4 ipv6 interface",
       "category": "Networking",
       "group": "Adapters and addresses",
       "platform": [
@@ -102,6 +115,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 842
@@ -110,12 +124,14 @@
       "command": "Clear-DhcpLease",
       "title": "Release DHCP address",
       "about": "Releases the IP address this computer got from DHCP.",
+      "keywords": "ipconfig ipv4 ipv6 lease",
       "category": "Networking",
       "group": "DHCP and ARP",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "This computer loses its network connection until you renew the address. A remote session will drop.",
       "admin": true,
       "module": [],
       "line": 448
@@ -124,12 +140,14 @@
       "command": "Update-DhcpLease",
       "title": "Renew DHCP address",
       "about": "Renews the IP address this computer gets from DHCP.",
+      "keywords": "ipconfig ipv4 ipv6 lease",
       "category": "Networking",
       "group": "DHCP and ARP",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "The network connection can drop briefly, and the address can change.",
       "admin": true,
       "module": [],
       "line": 468
@@ -138,12 +156,14 @@
       "command": "Clear-ArpCache",
       "title": "Clear ARP cache",
       "about": "Clears remembered neighbor addresses: ARP for IPv4, neighbor discovery for IPv6.",
+      "keywords": "neighbor neighbour",
       "category": "Networking",
       "group": "DHCP and ARP",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Windows learns the entries again by itself. Permanent entries are not relearned if you choose to include them.",
       "admin": true,
       "module": [],
       "line": 333
@@ -152,12 +172,14 @@
       "command": "Set-ArpRetryCount",
       "title": "Set ARP retry count",
       "about": "Sets how many times Windows repeats an ARP request at startup to check for a duplicate IP address.",
+      "keywords": "duplicate gratuitous registry",
       "category": "Networking",
       "group": "DHCP and ARP",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This changes the registry and takes effect after a restart. 0 turns off the duplicate address check.",
       "admin": true,
       "module": [],
       "line": 404
@@ -166,6 +188,7 @@
       "command": "Start-TcpListener",
       "title": "Listen on a TCP port",
       "about": "Listens on a TCP port and shows the text it receives, to test that a connection gets through.",
+      "keywords": "server socket firewall",
       "category": "Networking",
       "group": "Connection tests",
       "platform": [
@@ -174,6 +197,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "This opens a port until you stop it. On 0.0.0.0, any computer that can reach this one can send text to it.",
       "admin": false,
       "module": [],
       "line": 699
@@ -182,6 +206,7 @@
       "command": "Send-TcpMessage",
       "title": "Send text to a TCP port",
       "about": "Sends a line of text to a TCP port, for example to the TCP listener on another computer.",
+      "keywords": "client socket firewall connect",
       "category": "Networking",
       "group": "Connection tests",
       "platform": [
@@ -190,6 +215,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "This sends your text, unencrypted, to the server and port above.",
       "admin": false,
       "module": [],
       "line": 775
@@ -198,6 +224,7 @@
       "command": "Get-GeoLocation",
       "title": "Find this computer's location",
       "about": "Estimates this computer's location with the Google Geolocation API.",
+      "keywords": "google gps coordinates geolocate",
       "category": "Networking",
       "group": "Connection tests",
       "platform": [
@@ -206,6 +233,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 813
@@ -214,6 +242,7 @@
       "command": "Test-NetworkPort",
       "title": "Test TCP ports",
       "about": "Checks whether TCP ports on a computer can be reached.",
+      "keywords": "telnet firewall open reachable",
       "category": "Networking",
       "group": "Connection tests",
       "platform": [
@@ -222,6 +251,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 991
@@ -230,6 +260,7 @@
       "command": "Test-WebService",
       "title": "Test websites",
       "about": "Checks whether websites or web services answer, and how fast.",
+      "keywords": "http https url uptime status",
       "category": "Networking",
       "group": "Connection tests",
       "platform": [
@@ -238,6 +269,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1027
@@ -246,6 +278,7 @@
       "command": "Find-NetworkHost",
       "title": "Scan a network for devices",
       "about": "Scans a network for computers and devices that answer a ping.",
+      "keywords": "ping sweep ip scanner discover subnet",
       "category": "Networking",
       "group": "Connection tests",
       "platform": [
@@ -254,6 +287,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 929
@@ -262,6 +296,7 @@
       "command": "Connect-VpnProfile",
       "title": "Connect a VPN",
       "about": "Connects a VPN that is already set up on this computer.",
+      "keywords": "rasdial tunnel",
       "category": "Networking",
       "group": "Connection tests",
       "platform": [
@@ -270,6 +305,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "Your network route can change, which can drop a remote session.",
       "admin": false,
       "module": [],
       "line": 1184
@@ -278,6 +314,7 @@
       "command": "Get-DnsServerSetting",
       "title": "DNS servers in use",
       "about": "Shows which DNS servers this computer uses.",
+      "keywords": "resolver nameserver",
       "category": "Networking",
       "group": "DNS client",
       "platform": [
@@ -286,6 +323,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1066
@@ -294,6 +332,7 @@
       "command": "Set-DnsServerSetting",
       "title": "Change DNS servers",
       "about": "Changes the DNS servers this computer uses.",
+      "keywords": "resolver nameserver",
       "category": "Networking",
       "group": "DNS client",
       "platform": [
@@ -302,6 +341,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "With a wrong address, this computer can no longer find other computers or websites by name.",
       "admin": true,
       "module": [],
       "line": 1106
@@ -310,6 +350,7 @@
       "command": "Clear-DnsCache",
       "title": "Clear the DNS cache",
       "about": "Clears the remembered DNS answers on this computer.",
+      "keywords": "flush resolver",
       "category": "Networking",
       "group": "DNS client",
       "platform": [
@@ -318,6 +359,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "Names are looked up again the next time they are needed.",
       "admin": true,
       "module": [],
       "line": 1153
@@ -326,12 +368,14 @@
       "command": "Get-WiFiEvent",
       "title": "Wi-Fi and network events",
       "about": "Shows recent Windows events about Wi-Fi, sign-in to networks, sleep and errors.",
+      "keywords": "wlan wireless log ncsi ndis eap wcm kernel",
       "category": "Networking",
       "group": "Wi-Fi",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 1231
@@ -340,12 +384,14 @@
       "command": "Get-WiFiProfile",
       "title": "Saved Wi-Fi networks",
       "about": "Lists the Wi-Fi networks saved on this computer.",
+      "keywords": "wlan wireless ssid netsh",
       "category": "Networking",
       "group": "Wi-Fi",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1315
@@ -354,12 +400,14 @@
       "command": "Get-WiFiDetail",
       "title": "All Wi-Fi details",
       "about": "Shows everything netsh knows about Wi-Fi: adapters, drivers, settings and nearby networks.",
+      "keywords": "wlan wireless signal netsh",
       "category": "Networking",
       "group": "Wi-Fi",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1304
@@ -368,12 +416,14 @@
       "command": "New-WiFiReport",
       "title": "Create the Windows Wi-Fi report",
       "about": "Creates the full Windows Wi-Fi report as a web page.",
+      "keywords": "wlan wireless html",
       "category": "Networking",
       "group": "Wi-Fi",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 1326
@@ -382,12 +432,14 @@
       "command": "Get-NetworkCertificate",
       "title": "Sign-in certificates",
       "about": "Lists the personal certificates that this computer and user can sign in to networks with.",
+      "keywords": "wlan 802.1x eap expiry",
       "category": "Networking",
       "group": "Wi-Fi",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1354
@@ -396,12 +448,14 @@
       "command": "Get-CurrentUserInfo",
       "title": "Current user and domain",
       "about": "Shows the user name and domain this session runs as.",
+      "keywords": "whoami account",
       "category": "Networking",
       "group": "Wi-Fi",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1375
@@ -410,12 +464,14 @@
       "command": "Get-ComputerInventory",
       "title": "Full computer inventory",
       "about": "Collects a full inventory of this computer: model, Windows, processor, disks, network and busiest processes.",
+      "keywords": "computer info cpu memory disk volume process license",
       "category": "System inventory",
       "group": "Overview",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1421
@@ -424,6 +480,7 @@
       "command": "Get-HardwareSummary",
       "title": "Hardware summary",
       "about": "Shows the processor, memory, disk space and operating system of this computer.",
+      "keywords": "cpu ram memory disk processor audit",
       "category": "System inventory",
       "group": "Overview",
       "platform": [
@@ -432,6 +489,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1609
@@ -440,6 +498,7 @@
       "command": "Get-UptimeReport",
       "title": "Uptime",
       "about": "Shows how long computers have been running since the last restart.",
+      "keywords": "reboot restart boot",
       "category": "System inventory",
       "group": "Overview",
       "platform": [
@@ -448,6 +507,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1738
@@ -456,12 +516,14 @@
       "command": "Get-BiosInfo",
       "title": "BIOS information",
       "about": "Shows the BIOS maker, version, release date and serial number.",
+      "keywords": "firmware serial",
       "category": "System inventory",
       "group": "Hardware",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1476
@@ -470,12 +532,14 @@
       "command": "Get-MotherboardInfo",
       "title": "Motherboard and chassis",
       "about": "Shows the motherboard, chassis type, asset tag and BIOS version.",
+      "keywords": "mobo baseboard serial asset uuid laptop desktop",
       "category": "System inventory",
       "group": "Hardware",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1510
@@ -484,6 +548,7 @@
       "command": "Get-DiskLayout",
       "title": "Disks",
       "about": "Lists the disks in this computer with their type, size and drive letters or mount points.",
+      "keywords": "drive partition ssd hdd nvme health smart mount",
       "category": "System inventory",
       "group": "Hardware",
       "platform": [
@@ -492,6 +557,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1674
@@ -500,12 +566,14 @@
       "command": "Get-DriverInventory",
       "title": "Installed drivers",
       "about": "Lists installed device drivers with their version, date and signature.",
+      "keywords": "unsigned signature pnp",
       "category": "System inventory",
       "group": "Software",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1564
@@ -514,12 +582,14 @@
       "command": "Get-InstalledProgram",
       "title": "Installed programs",
       "about": "Lists installed programs with their version, publisher and uninstall command.",
+      "keywords": "software application uninstall",
       "category": "System inventory",
       "group": "Software",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1580
@@ -528,6 +598,7 @@
       "command": "Get-ServiceStatus",
       "title": "Services",
       "about": "Lists services and whether they are running.",
+      "keywords": "running stopped daemon systemctl launchctl",
       "category": "Services and processes",
       "group": "Services",
       "platform": [
@@ -536,6 +607,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1773
@@ -544,12 +616,14 @@
       "command": "Start-ServiceAndWait",
       "title": "Start services",
       "about": "Starts Windows services and waits until they are running.",
+      "keywords": "run",
       "category": "Services and processes",
       "group": "Services",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This starts the services above.",
       "admin": true,
       "module": [],
       "line": 1825
@@ -558,12 +632,14 @@
       "command": "Stop-ServiceAndWait",
       "title": "Stop services",
       "about": "Stops Windows services and waits until they have stopped. Services that Windows cannot do without are refused.",
+      "keywords": "end halt",
       "category": "Services and processes",
       "group": "Services",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Whatever uses these services stops working. Stopping a network or remote access service can cut you off.",
       "admin": true,
       "module": [],
       "line": 1865
@@ -572,12 +648,14 @@
       "command": "Get-ServiceAccountUsage",
       "title": "Where service accounts are used",
       "about": "Finds the services, scheduled tasks and IIS application pools that run under a user or service account.",
+      "keywords": "scheduled task iis password logon gmsa",
       "category": "Services and processes",
       "group": "Services",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 1924
@@ -586,6 +664,7 @@
       "command": "Get-ProcessUsage",
       "title": "Running programs",
       "about": "Lists running programs with the processor and memory they use.",
+      "keywords": "process cpu memory ram task manager",
       "category": "Services and processes",
       "group": "Processes",
       "platform": [
@@ -594,6 +673,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 1996
@@ -602,6 +682,7 @@
       "command": "Stop-RunningProcess",
       "title": "Close programs",
       "about": "Closes running programs by name or number, on this computer or others.",
+      "keywords": "kill end process task",
       "category": "Services and processes",
       "group": "Processes",
       "platform": [
@@ -610,6 +691,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "The programs close at once, and anything not saved in them is lost.",
       "admin": false,
       "module": [],
       "line": 2044
@@ -618,12 +700,14 @@
       "command": "Get-PendingReboot",
       "title": "Pending restarts",
       "about": "Shows whether Windows computers are waiting for a restart, and why.",
+      "keywords": "reboot required",
       "category": "Monitoring and event logs",
       "group": "Health",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2086
@@ -632,12 +716,14 @@
       "command": "Get-DiskSpaceReport",
       "title": "Free disk space",
       "about": "Shows the free space on every fixed drive and marks the ones that are nearly full.",
+      "keywords": "drive volume full storage",
       "category": "Monitoring and event logs",
       "group": "Health",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2350
@@ -646,12 +732,14 @@
       "command": "Get-StabilityScore",
       "title": "Stability score",
       "about": "Shows the Windows stability score, from 1 (unstable) to 10 (stable).",
+      "keywords": "reliability monitor crash",
       "category": "Monitoring and event logs",
       "group": "Health",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2152
@@ -660,12 +748,14 @@
       "command": "Get-DiskCheckResult",
       "title": "Disk check results",
       "about": "Shows the results of earlier disk checks (CHKDSK) from the event log.",
+      "keywords": "chkdsk file system errors",
       "category": "Monitoring and event logs",
       "group": "Health",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2173
@@ -674,12 +764,14 @@
       "command": "Get-EventLogSummary",
       "title": "Recent errors and warnings",
       "about": "Lists the newest errors and warnings in the event logs, with the most frequent first.",
+      "keywords": "event viewer troubleshoot",
       "category": "Monitoring and event logs",
       "group": "Event logs",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2199
@@ -688,12 +780,14 @@
       "command": "Export-EventLogFile",
       "title": "Save event logs to files",
       "about": "Saves Windows event logs as .evtx files, from this computer or others.",
+      "keywords": "export evtx archive backup",
       "category": "Monitoring and event logs",
       "group": "Event logs",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 2248
@@ -702,12 +796,14 @@
       "command": "Clear-EventLogArchive",
       "title": "Save and empty event logs",
       "about": "Saves Windows event logs as .evtx files, checks the files, and then empties the logs.",
+      "keywords": "clear evtx archive delete",
       "category": "Monitoring and event logs",
       "group": "Event logs",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The logs are emptied after they are saved. Monitoring tools that read them can no longer see the older events.",
       "admin": true,
       "module": [],
       "line": 2277
@@ -716,12 +812,14 @@
       "command": "Send-DiskSpaceAlert",
       "title": "Email a low disk space warning",
       "about": "Emails a warning if a drive is nearly full. Nothing is sent when every drive has enough space.",
+      "keywords": "smtp alarm notify",
       "category": "Monitoring and event logs",
       "group": "Email",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This sends an email if a drive is nearly full. Without encryption, the mail server password is readable on the network.",
       "admin": false,
       "module": [],
       "line": 2386
@@ -730,6 +828,7 @@
       "command": "Send-SmtpMessage",
       "title": "Send an email",
       "about": "Sends an email through a mail server (SMTP). For Microsoft 365, use the Microsoft 365 tool instead.",
+      "keywords": "smtp mail test relay",
       "category": "Monitoring and event logs",
       "group": "Email",
       "platform": [
@@ -738,6 +837,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "This sends the message to every address above. Without encryption, the mail server password is readable on the network.",
       "admin": false,
       "module": [],
       "line": 2443
@@ -746,6 +846,7 @@
       "command": "Get-FileInventory",
       "title": "List files",
       "about": "Lists the files in a folder with their size and dates.",
+      "keywords": "folder directory modified changed since export",
       "category": "Files and folders",
       "group": "Find",
       "platform": [
@@ -754,6 +855,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2529
@@ -762,6 +864,7 @@
       "command": "Find-DuplicateFile",
       "title": "Find duplicate files",
       "about": "Finds files with the same content, whatever their names are.",
+      "keywords": "hash copy same",
       "category": "Files and folders",
       "group": "Find",
       "platform": [
@@ -770,6 +873,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2562
@@ -778,6 +882,7 @@
       "command": "Compare-CsvFile",
       "title": "Compare two CSV files",
       "about": "Compares two CSV files by one column, for example to find computers that are missing from a list.",
+      "keywords": "difference missing match lookup",
       "category": "Files and folders",
       "group": "Find",
       "platform": [
@@ -786,6 +891,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2601
@@ -794,6 +900,7 @@
       "command": "Edit-TextInFile",
       "title": "Find and replace in a file",
       "about": "Replaces text in a file and keeps a copy of the original next to it.",
+      "keywords": "edit text regex",
       "category": "Files and folders",
       "group": "Change",
       "platform": [
@@ -802,6 +909,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "This changes the file. A copy of the original is saved next to it.",
       "admin": false,
       "module": [],
       "line": 2686
@@ -810,6 +918,7 @@
       "command": "Rename-FileText",
       "title": "Replace text in file names",
       "about": "Replaces part of the name of every file in a folder, such as spaces with underscores.",
+      "keywords": "rename spaces underscore batch",
       "category": "Files and folders",
       "group": "Change",
       "platform": [
@@ -818,6 +927,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "Programs and shortcuts that use the old names will not find the files.",
       "admin": false,
       "module": [],
       "line": 2745
@@ -826,6 +936,7 @@
       "command": "Rename-FileSequence",
       "title": "Rename files to a numbered series",
       "about": "Renames the files in a folder to a name with a number, such as photo_0001.jpg, in order of their current names.",
+      "keywords": "batch sequence number",
       "category": "Files and folders",
       "group": "Change",
       "platform": [
@@ -834,6 +945,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "Programs and shortcuts that use the old names will not find the files. Save the result to keep a list of the old names.",
       "admin": false,
       "module": [],
       "line": 2805
@@ -842,6 +954,7 @@
       "command": "Rename-FileExtension",
       "title": "Change file extensions",
       "about": "Changes the extension of every matching file in a folder. The content is not converted.",
+      "keywords": "rename batch",
       "category": "Files and folders",
       "group": "Change",
       "platform": [
@@ -850,6 +963,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "The files open with a different program afterwards.",
       "admin": false,
       "module": [],
       "line": 2775
@@ -858,12 +972,14 @@
       "command": "Set-AdministratorOwnership",
       "title": "Take ownership of a file or folder",
       "about": "Makes the Administrators group the owner of a file or folder and gives it full control.",
+      "keywords": "takeown icacls permissions acl access denied",
       "category": "Files and folders",
       "group": "Change",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The previous owner is not saved. On system or profile folders, this can stop Windows or a program from working.",
       "admin": true,
       "module": [],
       "line": 2869
@@ -872,6 +988,7 @@
       "command": "Remove-TemporaryFile",
       "title": "Delete temporary files",
       "about": "Deletes old files from the temporary folders of this computer. Files in use are skipped.",
+      "keywords": "temp cleanup free space cache",
       "category": "Files and folders",
       "group": "Clean up",
       "platform": [
@@ -880,6 +997,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "The files are deleted for good, not moved to the recycle bin.",
       "admin": true,
       "module": [],
       "line": 2907
@@ -888,12 +1006,14 @@
       "command": "Get-SignedInUser",
       "title": "Who is signed in",
       "about": "Shows who is signed in to Windows computers, at the screen or through Remote Desktop.",
+      "keywords": "logged on session quser rdp",
       "category": "Users and profiles",
       "group": "Accounts",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2954
@@ -902,12 +1022,14 @@
       "command": "Get-LocalAccount",
       "title": "Local accounts",
       "about": "Lists the local accounts of Windows computers and shows which ones are administrators.",
+      "keywords": "user administrator password",
       "category": "Users and profiles",
       "group": "Accounts",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 2989
@@ -916,12 +1038,14 @@
       "command": "Enable-LocalAccount",
       "title": "Turn on a local account",
       "about": "Turns on a local Windows account and can give it a new password.",
+      "keywords": "enable administrator password reset",
       "category": "Users and profiles",
       "group": "Accounts",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "The account can sign in afterwards. The built-in Administrator account is a common target for attacks, so give it a strong password.",
       "admin": true,
       "module": [],
       "line": 3021
@@ -930,12 +1054,14 @@
       "command": "Disable-LocalAccount",
       "title": "Turn off a local account",
       "about": "Turns off a local Windows account. Its files are kept.",
+      "keywords": "disable block",
       "category": "Users and profiles",
       "group": "Accounts",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The account can no longer sign in. Make sure another administrator account works.",
       "admin": true,
       "module": [],
       "line": 3045
@@ -944,12 +1070,14 @@
       "command": "Get-UserProfileList",
       "title": "User profiles",
       "about": "Lists the user profiles on Windows computers with their owner and last use.",
+      "keywords": "folder sid last used",
       "category": "Users and profiles",
       "group": "Profiles",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 3064
@@ -958,12 +1086,14 @@
       "command": "Remove-UserProfile",
       "title": "Delete a user profile",
       "about": "Deletes a user's profile from a Windows computer: the folder with all files in it, and its registry entry. The account itself stays.",
+      "keywords": "remove folder sid",
       "category": "Users and profiles",
       "group": "Profiles",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "This deletes the user's desktop, documents, settings and all other files in the profile. It cannot be undone.",
       "admin": true,
       "module": [],
       "line": 3095
@@ -972,12 +1102,14 @@
       "command": "Repair-ShellFolder",
       "title": "Repair Desktop and Documents locations",
       "about": "Points the current user's Desktop, Documents and other personal folders back to one location, and saves the old values first.",
+      "keywords": "folder redirection shell registry",
       "category": "Users and profiles",
       "group": "Profiles",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Files are not moved. The change takes effect after you sign out and in again. If Group Policy redirects the folders, it sets them back.",
       "admin": false,
       "module": [],
       "line": 3128
@@ -986,12 +1118,14 @@
       "command": "Get-RegistryValue",
       "title": "Registry values",
       "about": "Shows the values of a Windows registry key, and can check one of them against an expected value.",
+      "keywords": "regedit key hklm hkcu compare check",
       "category": "System settings",
       "group": "General",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 3169
@@ -1000,12 +1134,14 @@
       "command": "Set-ComputerDescription",
       "title": "Set the computer description",
       "about": "Sets the description that Windows computers show on the network.",
+      "keywords": "comment name",
       "category": "System settings",
       "group": "General",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This replaces the current description.",
       "admin": true,
       "module": [],
       "line": 3217
@@ -1014,12 +1150,14 @@
       "command": "Set-HibernationState",
       "title": "Turn hibernation on or off",
       "about": "Turns hibernation on or off. Turning it off also deletes the large file hiberfil.sys.",
+      "keywords": "hiberfil sleep power",
       "category": "System settings",
       "group": "General",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Without hibernation, a laptop with an empty battery loses unsaved work, and fast startup is off.",
       "admin": true,
       "module": [],
       "line": 3324
@@ -1028,12 +1166,14 @@
       "command": "Expand-DiskPartition",
       "title": "Enlarge a drive",
       "about": "Makes a Windows drive use the free space directly after it, for example after a virtual disk was enlarged.",
+      "keywords": "partition resize extend volume disk",
       "category": "System settings",
       "group": "General",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This changes the partition table. Make sure there is a backup.",
       "admin": true,
       "module": [],
       "line": 3342
@@ -1042,12 +1182,14 @@
       "command": "Get-TimeSource",
       "title": "Time source",
       "about": "Shows where this Windows computer gets its time from and when it last did.",
+      "keywords": "ntp w32time clock sync",
       "category": "System settings",
       "group": "Date and time",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 3276
@@ -1056,12 +1198,14 @@
       "command": "Set-TimeSource",
       "title": "Set time servers",
       "about": "Makes this Windows computer get its time from the servers you choose.",
+      "keywords": "ntp w32time clock sync",
       "category": "System settings",
       "group": "Date and time",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Computers in a domain normally get their time from the domain. Only change this on the domain controller that leads the time, or on a computer outside a domain.",
       "admin": true,
       "module": [],
       "line": 3296
@@ -1070,12 +1214,14 @@
       "command": "Set-ComputerTimeZone",
       "title": "Set the time zone",
       "about": "Sets the time zone of Windows computers.",
+      "keywords": "clock remote",
       "category": "System settings",
       "group": "Date and time",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Scheduled tasks and logs follow the new time zone at once.",
       "admin": true,
       "module": [],
       "line": 3244
@@ -1084,12 +1230,14 @@
       "command": "Get-WindowsComponent",
       "title": "Windows features",
       "about": "Lists the optional features of Windows, or the roles and features of Windows Server, and whether they are on.",
+      "keywords": "role optional server installed",
       "category": "System settings",
       "group": "Features and apps",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 3429
@@ -1098,12 +1246,14 @@
       "command": "Add-WindowsComponent",
       "title": "Turn on a Windows feature",
       "about": "Turns on Windows features, or installs roles and features on Windows Server. Windows is not restarted.",
+      "keywords": "role install server optional file services hyper-v",
       "category": "System settings",
       "group": "Features and apps",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Some features only work after a restart.",
       "admin": true,
       "module": [],
       "line": 3456
@@ -1112,12 +1262,14 @@
       "command": "Remove-WindowsComponent",
       "title": "Turn off a Windows feature",
       "about": "Turns off Windows features, or removes roles and features from Windows Server. Windows is not restarted.",
+      "keywords": "role uninstall server optional",
       "category": "System settings",
       "group": "Features and apps",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Whatever uses the feature stops working. Some features only disappear after a restart.",
       "admin": true,
       "module": [],
       "line": 3485
@@ -1126,12 +1278,14 @@
       "command": "Add-ServerManagementTool",
       "title": "Add a Windows management tool (RSAT)",
       "about": "Installs Microsoft's remote server administration tools (RSAT), which the Active Directory, DNS and DHCP tools need.",
+      "keywords": "active directory group policy dns dhcp module install",
       "category": "System settings",
       "group": "Features and apps",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Windows downloads the tools from Microsoft, which can take several minutes.",
       "admin": true,
       "module": [],
       "line": 3514
@@ -1140,12 +1294,14 @@
       "command": "Get-StoreApp",
       "title": "Microsoft Store apps",
       "about": "Lists the Microsoft Store apps installed for any user of this computer.",
+      "keywords": "appx msix package",
       "category": "System settings",
       "group": "Features and apps",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 3366
@@ -1154,12 +1310,14 @@
       "command": "Remove-StoreApp",
       "title": "Remove a Microsoft Store app",
       "about": "Removes a Microsoft Store app for everyone, or only for users who are not administrators.",
+      "keywords": "appx uninstall bloatware",
       "category": "System settings",
       "group": "Features and apps",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The data that users saved in the app is deleted.",
       "admin": true,
       "module": [],
       "line": 3380
@@ -1168,12 +1326,14 @@
       "command": "Test-WmiRepository",
       "title": "Check WMI",
       "about": "Checks the Windows Management Instrumentation (WMI) database, which many management tools depend on.",
+      "keywords": "repository cim winmgmt verify",
       "category": "System settings",
       "group": "Repair",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 3568
@@ -1182,12 +1342,14 @@
       "command": "Repair-WmiRepository",
       "title": "Repair WMI",
       "about": "Repairs a damaged Windows Management Instrumentation (WMI) database.",
+      "keywords": "repository cim winmgmt salvage reset",
       "category": "System settings",
       "group": "Repair",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Only do this if the check found damage. After a reset, programs that added their own data to WMI must be repaired or reinstalled.",
       "admin": true,
       "module": [],
       "line": 3581
@@ -1196,12 +1358,14 @@
       "command": "Restart-RemoteComputer",
       "title": "Restart remote computers",
       "about": "Restarts Windows computers over the network and can wait until they are back.",
+      "keywords": "reboot list bulk shutdown",
       "category": "System settings",
       "group": "Restart",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Programs are closed and unsaved work is lost.",
       "admin": false,
       "module": [],
       "line": 3648
@@ -1210,6 +1374,7 @@
       "command": "Restart-LongRunningComputer",
       "title": "Restart if running too long",
       "about": "Restarts this computer, but only if it has been running for longer than you allow.",
+      "keywords": "reboot uptime month",
       "category": "System settings",
       "group": "Restart",
       "platform": [
@@ -1218,6 +1383,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "This computer restarts, and unsaved work is lost.",
       "admin": true,
       "module": [],
       "line": 3617
@@ -1226,12 +1392,14 @@
       "command": "Restart-ToStartupOption",
       "title": "Restart to the startup options",
       "about": "Restarts this computer into the Windows startup options, for safe mode, recovery or the firmware settings.",
+      "keywords": "reboot safe mode recovery bios uefi advanced",
       "category": "System settings",
       "group": "Restart",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "This computer restarts and then waits for someone at the screen. Do not use it on a computer you can only reach over the network.",
       "admin": true,
       "module": [],
       "line": 3598
@@ -1240,12 +1408,14 @@
       "command": "Get-InstalledUpdate",
       "title": "Installed updates",
       "about": "Lists the Windows updates installed on computers, or checks for specific ones.",
+      "keywords": "hotfix kb patch history",
       "category": "Windows Update",
       "group": "Updates",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 3719
@@ -1254,12 +1424,14 @@
       "command": "Get-AvailableUpdate",
       "title": "Available updates",
       "about": "Scans Windows Update. Including other Microsoft products registers Microsoft Update permanently without prompting.",
+      "keywords": "missing patch scan search",
       "category": "Windows Update",
       "group": "Updates",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 3771
@@ -1268,12 +1440,14 @@
       "command": "Install-AvailableUpdate",
       "title": "Install updates",
       "about": "Downloads and installs the updates that Windows Update offers. Windows is not restarted.",
+      "keywords": "patch download kb",
       "category": "Windows Update",
       "group": "Updates",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This accepts the license terms of the updates. It can take long, and some updates only finish after a restart.",
       "admin": true,
       "module": [],
       "line": 3794
@@ -1282,12 +1456,14 @@
       "command": "Set-AutomaticUpdate",
       "title": "Turn automatic updates on or off",
       "about": "Turns automatic Windows updates on or off with the local policy.",
+      "keywords": "disable enable policy",
       "category": "Windows Update",
       "group": "Settings and repair",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "With automatic updates off, this computer gets no security fixes until someone installs them.",
       "admin": true,
       "module": [],
       "line": 3852
@@ -1296,12 +1472,14 @@
       "command": "Reset-WindowsUpdateCache",
       "title": "Repair Windows Update",
       "about": "Fixes stuck Windows updates by starting with new update folders. The old folders are kept as a backup.",
+      "keywords": "reset softwaredistribution catroot2 stuck",
       "category": "Windows Update",
       "group": "Settings and repair",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Windows downloads pending updates again, and the update history in Settings starts empty.",
       "admin": true,
       "module": [],
       "line": 3883
@@ -1310,12 +1488,14 @@
       "command": "Add-UpdateToImage",
       "title": "Add updates to an offline image",
       "about": "Adds update files (.msu or .cab) to a Windows image or virtual disk that is not running.",
+      "keywords": "wim vhd dism patch slipstream",
       "category": "Windows Update",
       "group": "Settings and repair",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This changes the image file. Keep a copy of the original. A virtual machine that uses the disk must be off.",
       "admin": true,
       "module": [],
       "line": 3940
@@ -1324,6 +1504,7 @@
       "command": "Get-PowerShellInfo",
       "title": "PowerShell version",
       "about": "Shows the version of PowerShell, where it is installed and how it is set up.",
+      "keywords": "psversiontable execution policy module path",
       "category": "PowerShell modules",
       "group": "PowerShell",
       "platform": [
@@ -1332,6 +1513,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 4008
@@ -1340,12 +1522,14 @@
       "command": "Install-LatestPowerShell",
       "title": "Install or update PowerShell",
       "about": "Installs the newest PowerShell on this Windows computer, or updates it, with WinGet.",
+      "keywords": "winget upgrade pwsh",
       "category": "PowerShell modules",
       "group": "PowerShell",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This accepts the license terms of PowerShell and WinGet. The installer can close other PowerShell windows.",
       "admin": true,
       "module": [],
       "line": 4027
@@ -1354,12 +1538,14 @@
       "command": "Set-ScriptExecutionPolicy",
       "title": "Set the script execution policy",
       "about": "Chooses which scripts PowerShell may run on this Windows computer.",
+      "keywords": "remotesigned bypass allow scripts",
       "category": "PowerShell modules",
       "group": "PowerShell",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Bypass lets any script run without a warning.",
       "admin": false,
       "module": [],
       "line": 4180
@@ -1368,12 +1554,14 @@
       "command": "Add-PowerShellContextMenu",
       "title": "Add PowerShell 7 to the right-click menu",
       "about": "Adds \"Run with PowerShell 7 (Administrator)\" to the right-click menu of .ps1 files.",
+      "keywords": "explorer context run administrator",
       "category": "PowerShell modules",
       "group": "PowerShell",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This adds a menu item for every user of this computer.",
       "admin": true,
       "module": [],
       "line": 4203
@@ -1382,6 +1570,7 @@
       "command": "Get-InstalledModuleList",
       "title": "Installed modules",
       "about": "Lists the PowerShell modules that were installed from a gallery, with every installed version.",
+      "keywords": "gallery version",
       "category": "PowerShell modules",
       "group": "Modules",
       "platform": [
@@ -1390,6 +1579,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
@@ -1400,6 +1590,7 @@
       "command": "Install-GalleryModule",
       "title": "Install a PowerShell module",
       "about": "Installs PowerShell modules from the PowerShell Gallery, or updates them.",
+      "keywords": "gallery update graph exchange pnp sql az",
       "category": "PowerShell modules",
       "group": "Modules",
       "platform": [
@@ -1408,6 +1599,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "Modules run with your permissions, so only install the ones you trust.",
       "admin": false,
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
@@ -1418,6 +1610,7 @@
       "command": "Remove-OldModuleVersion",
       "title": "Remove old module versions",
       "about": "Removes old versions of PowerShell modules and keeps the newest one.",
+      "keywords": "cleanup uninstall",
       "category": "PowerShell modules",
       "group": "Modules",
       "platform": [
@@ -1426,6 +1619,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "Scripts that ask for an old version stop working.",
       "admin": false,
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
@@ -1436,12 +1630,14 @@
       "command": "Add-ModuleFolder",
       "title": "Add a module folder",
       "about": "Adds a folder to the places where PowerShell on Windows looks for modules.",
+      "keywords": "psmodulepath path environment",
       "category": "PowerShell modules",
       "group": "Modules",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "PowerShell loads modules from this folder automatically, so only administrators should be able to write to it.",
       "admin": false,
       "module": [],
       "line": 4132
@@ -1450,6 +1646,7 @@
       "command": "Set-RepositoryTrust",
       "title": "Trust a module repository",
       "about": "Chooses whether PowerShell asks before it installs modules from a repository.",
+      "keywords": "psgallery",
       "category": "PowerShell modules",
       "group": "Modules",
       "platform": [
@@ -1458,6 +1655,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "A trusted repository installs modules without asking.",
       "admin": false,
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
@@ -1468,12 +1666,14 @@
       "command": "Get-WinRmListener",
       "title": "PowerShell remoting listeners",
       "about": "Shows where Windows computers accept PowerShell remoting: protocol, port and addresses.",
+      "keywords": "winrm wsman port 5985 5986",
       "category": "Remote management",
       "group": "PowerShell remoting",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 4226
@@ -1482,12 +1682,14 @@
       "command": "Enable-RemoteManagement",
       "title": "Turn on PowerShell remoting",
       "about": "Turns on PowerShell remoting on this computer, also for connections to PowerShell 7.",
+      "keywords": "winrm enable-psremoting endpoint powershell 7",
       "category": "Remote management",
       "group": "PowerShell remoting",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Administrators can then control this computer over the network.",
       "admin": true,
       "module": [],
       "line": 4260
@@ -1496,12 +1698,14 @@
       "command": "Set-TrustedHostList",
       "title": "Set trusted hosts",
       "about": "Sets the computers outside your domain that this computer may connect to with PowerShell remoting.",
+      "keywords": "winrm trustedhosts workgroup",
       "category": "Remote management",
       "group": "PowerShell remoting",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "PowerShell cannot check the identity of trusted hosts, so do not use * outside a test network.",
       "admin": true,
       "module": [],
       "line": 4273
@@ -1510,12 +1714,14 @@
       "command": "Set-CredentialDelegation",
       "title": "Turn CredSSP on or off",
       "about": "Turns CredSSP on or off, which lets a remote computer use your sign-in to reach a further computer.",
+      "keywords": "second hop delegate credentials",
       "category": "Remote management",
       "group": "PowerShell remoting",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "With CredSSP, your password is sent to the remote computer. If that computer is attacked, so is your account.",
       "admin": true,
       "module": [],
       "line": 4297
@@ -1524,12 +1730,14 @@
       "command": "Enable-RemoteDesktop",
       "title": "Turn on Remote Desktop",
       "about": "Turns on Remote Desktop on Windows computers and opens the firewall for it.",
+      "keywords": "rdp 3389 enable",
       "category": "Remote management",
       "group": "Remote Desktop and SSH",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Remote Desktop is a common target for attacks. Do not make it reachable from the internet.",
       "admin": true,
       "module": [],
       "line": 4353
@@ -1538,12 +1746,14 @@
       "command": "Disable-RemoteDesktop",
       "title": "Turn off Remote Desktop",
       "about": "Turns off Remote Desktop on Windows computers and closes the firewall for it.",
+      "keywords": "rdp 3389 disable",
       "category": "Remote management",
       "group": "Remote Desktop and SSH",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "If you use Remote Desktop to work on the computer, you lose access.",
       "admin": true,
       "module": [],
       "line": 4372
@@ -1552,12 +1762,14 @@
       "command": "Install-OpenSsh",
       "title": "Install the SSH client or server",
       "about": "Installs the SSH client or server that comes with Windows. The server is also started.",
+      "keywords": "openssh sshd",
       "category": "Remote management",
       "group": "Remote Desktop and SSH",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "The server lets every user of this computer sign in over the network with their password.",
       "admin": true,
       "module": [],
       "line": 4391
@@ -1566,12 +1778,14 @@
       "command": "Copy-FileToComputer",
       "title": "Copy files to computers",
       "about": "Copies a file or folder to Windows computers over the network.",
+      "keywords": "deploy distribute share",
       "category": "Remote management",
       "group": "Files",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Files with the same name on the other computers are replaced.",
       "admin": false,
       "module": [],
       "line": 4419
@@ -1580,12 +1794,14 @@
       "command": "Clear-ComputerCache",
       "title": "Free disk space on computers",
       "about": "Frees disk space on Windows computers by deleting temporary files, downloaded updates or the recycle bin.",
+      "keywords": "cleanup temp recycle bin update cache",
       "category": "Remote management",
       "group": "Files",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The files are deleted for good. The recycle bin option empties the bins of all users.",
       "admin": true,
       "module": [],
       "line": 4469
@@ -1594,6 +1810,7 @@
       "command": "Get-ExploitedVulnerability",
       "title": "Missing fixes for attacked vulnerabilities",
       "about": "Finds Windows computers that miss a fix for a vulnerability that attackers are known to use.",
+      "keywords": "kev cisa cve patch",
       "category": "Security audits",
       "group": "Computers",
       "platform": [
@@ -1602,6 +1819,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 4642
@@ -1610,12 +1828,14 @@
       "command": "Get-BitLockerReport",
       "title": "BitLocker encryption",
       "about": "Shows whether the drives of Windows computers are encrypted with BitLocker and how they are unlocked.",
+      "keywords": "drive encryption recovery key",
       "category": "Security audits",
       "group": "Computers",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 4519
@@ -1624,12 +1844,14 @@
       "command": "Get-SecureBootCertificateStatus",
       "title": "Secure Boot certificates",
       "about": "Shows whether Windows computers have the new Secure Boot certificates that replace the ones from 2011.",
+      "keywords": "uefi 2023 ca expiry 2026",
       "category": "Security audits",
       "group": "Computers",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 4589
@@ -1638,12 +1860,14 @@
       "command": "Get-SecurityLoggingStatus",
       "title": "Security logging",
       "about": "Checks whether Windows computers record the events that are needed to investigate an attack.",
+      "keywords": "audit policy event log script block",
       "category": "Security audits",
       "group": "Computers",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 4790
@@ -1652,12 +1876,14 @@
       "command": "Get-ListeningPort",
       "title": "Open ports",
       "about": "Lists the network ports that programs have open on Windows computers, and who can reach them.",
+      "keywords": "listening netstat firewall tcp udp",
       "category": "Security audits",
       "group": "Computers",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 4896
@@ -1666,12 +1892,14 @@
       "command": "Get-ShareRisk",
       "title": "Shared folders",
       "about": "Finds shared folders and file sharing settings that give too many people access.",
+      "keywords": "smb share permissions everyone",
       "category": "Security audits",
       "group": "Computers",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 5017
@@ -1680,12 +1908,14 @@
       "command": "Get-ServicePermissionRisk",
       "title": "Weak service and task permissions",
       "about": "Finds services and scheduled tasks whose files or settings ordinary users could change to gain control.",
+      "keywords": "privilege escalation unquoted path",
       "category": "Security audits",
       "group": "Computers",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 5081
@@ -1694,12 +1924,14 @@
       "command": "Get-NtlmUsage",
       "title": "Use of NTLM",
       "about": "Shows which accounts still sign in with the old NTLM protocol, and from where.",
+      "keywords": "authentication ntlmv1 sign-in",
       "category": "Security audits",
       "group": "Computers",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 5218
@@ -1708,12 +1940,14 @@
       "command": "Get-PrivilegedAccountRisk",
       "title": "High-rights accounts",
       "about": "Lists the accounts with high rights in Active Directory and accounts with settings that attackers use.",
+      "keywords": "domain admins kerberoast delegation admincount",
       "category": "Security audits",
       "group": "Active Directory",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -1724,12 +1958,14 @@
       "command": "Get-KerberosRc4Risk",
       "title": "Old Kerberos encryption",
       "about": "Finds Active Directory accounts that still depend on the old RC4 or DES encryption.",
+      "keywords": "rc4 des aes krbtgt",
       "category": "Security audits",
       "group": "Active Directory",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -1740,12 +1976,14 @@
       "command": "Get-LapsCoverage",
       "title": "Computers without LAPS",
       "about": "Shows which Windows computers have a local administrator password managed by LAPS.",
+      "keywords": "local administrator password",
       "category": "Security audits",
       "group": "Active Directory",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -1756,12 +1994,14 @@
       "command": "Get-CertificateTemplateRisk",
       "title": "Certificate templates",
       "about": "Finds certificate templates that would let ordinary users sign in as someone else.",
+      "keywords": "adcs esc1 pki enrollment",
       "category": "Security audits",
       "group": "Active Directory",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -1772,6 +2012,7 @@
       "command": "Find-ExposedSecret",
       "title": "Passwords and keys in files",
       "about": "Finds passwords, keys and tokens in files. The results show only the first characters.",
+      "keywords": "secret token scan git credential",
       "category": "Security audits",
       "group": "Files and code",
       "platform": [
@@ -1780,6 +2021,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 5917
@@ -1788,6 +2030,7 @@
       "command": "Find-RiskyPowerShellCode",
       "title": "Risky PowerShell code",
       "about": "Finds PowerShell code that could run injected commands or weakens security. The scripts are not run.",
+      "keywords": "injection scan script invoke-expression",
       "category": "Security audits",
       "group": "Files and code",
       "platform": [
@@ -1796,6 +2039,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 5649
@@ -1804,6 +2048,7 @@
       "command": "Find-WorkflowRisk",
       "title": "Risky GitHub workflows",
       "about": "Finds risky settings in the GitHub Actions workflows of a repository on this computer.",
+      "keywords": "actions ci pipeline yaml",
       "category": "Security audits",
       "group": "Files and code",
       "platform": [
@@ -1812,6 +2057,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 5776
@@ -1820,12 +2066,14 @@
       "command": "Get-SecurityBaseline",
       "title": "Protection overview",
       "about": "Shows the main protections of this Windows computer: firewall, antivirus, User Account Control and more.",
+      "keywords": "firewall defender antivirus uac status",
       "category": "Security settings",
       "group": "Overview",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 6102
@@ -1834,12 +2082,14 @@
       "command": "Enable-FirewallProfile",
       "title": "Turn on the firewall",
       "about": "Turns on the Windows firewall.",
+      "keywords": "enable defender",
       "category": "Security settings",
       "group": "Firewall and encryption",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Connections without a firewall rule are blocked. Make sure there is a rule for the way you reach this computer.",
       "admin": true,
       "module": [],
       "line": 6130
@@ -1848,12 +2098,14 @@
       "command": "Disable-FirewallProfile",
       "title": "Turn off the firewall",
       "about": "Turns off the Windows firewall, for example for a short test.",
+      "keywords": "disable defender",
       "category": "Security settings",
       "group": "Firewall and encryption",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Every open port of this computer can be reached from the network. Turn the firewall on again after your test.",
       "admin": true,
       "module": [],
       "line": 6147
@@ -1862,12 +2114,14 @@
       "command": "Disable-DriveEncryption",
       "title": "Turn off BitLocker",
       "about": "Turns off BitLocker for a drive and starts to decrypt it. Windows continues in the background.",
+      "keywords": "decrypt drive disable",
       "category": "Security settings",
       "group": "Firewall and encryption",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The drive is decrypted, and its recovery key stops working. Anyone who gets the drive can then read it.",
       "admin": true,
       "module": [
         "BitLocker"
@@ -1878,12 +2132,14 @@
       "command": "Set-UacPrompt",
       "title": "Set User Account Control prompts",
       "about": "Turns on User Account Control and sets when it asks for permission.",
+      "keywords": "uac elevation consent",
       "category": "Security settings",
       "group": "Sign-in and permissions",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "With NeverAsk, programs get administrator rights without a question.",
       "admin": true,
       "module": [],
       "line": 6165
@@ -1892,12 +2148,14 @@
       "command": "Disable-Uac",
       "title": "Turn off User Account Control",
       "about": "Turns off User Account Control completely after the next restart.",
+      "keywords": "uac disable enablelua",
       "category": "Security settings",
       "group": "Sign-in and permissions",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Every program that an administrator starts gets full rights, and Microsoft Store apps can stop working.",
       "admin": true,
       "module": [],
       "line": 6201
@@ -1906,12 +2164,14 @@
       "command": "Set-CredSspProtection",
       "title": "Set CredSSP protection",
       "about": "Sets how Remote Desktop and PowerShell treat computers that miss the CredSSP security fix from 2018.",
+      "keywords": "encryption oracle remediation remote desktop error",
       "category": "Security settings",
       "group": "Sign-in and permissions",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Vulnerable lets an attacker on the network take over Remote Desktop sign-ins. Use it only for as long as you need to update the other computer.",
       "admin": true,
       "module": [],
       "line": 6240
@@ -1920,12 +2180,14 @@
       "command": "Set-RemoteDesktopIdleLimit",
       "title": "Disconnect idle Remote Desktop sessions",
       "about": "Disconnects Remote Desktop sessions that nobody uses for a while.",
+      "keywords": "rdp timeout hardening",
       "category": "Security settings",
       "group": "Sign-in and permissions",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Programs in a disconnected session keep running. A setting from Group Policy replaces this one.",
       "admin": true,
       "module": [],
       "line": 6261
@@ -1934,12 +2196,14 @@
       "command": "Add-PermissionAudit",
       "title": "Watch permission changes",
       "about": "Records in the Security log when someone changes the permissions or the owner of important files or folders.",
+      "keywords": "audit acl sacl hardening file folder",
       "category": "Security settings",
       "group": "Sign-in and permissions",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This also turns on file system auditing for the whole computer, which can add many events to the Security log.",
       "admin": true,
       "module": [],
       "line": 6280
@@ -1948,6 +2212,7 @@
       "command": "Get-CertificateReport",
       "title": "List certificates",
       "about": "Lists the certificates on this computer, or only those that have expired or expire soon.",
+      "keywords": "expired expiring store keychain ssl export csv",
       "category": "Certificates",
       "group": "Find and check",
       "platform": [
@@ -1956,6 +2221,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 8925
@@ -1964,6 +2230,7 @@
       "command": "Test-EndpointCertificate",
       "title": "Check the certificate of a server",
       "about": "Checks the certificates that servers show to clients, such as those of web sites, and warns before they expire.",
+      "keywords": "tls ssl https website expiry remote",
       "category": "Certificates",
       "group": "Find and check",
       "platform": [
@@ -1972,6 +2239,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 8952
@@ -1980,6 +2248,7 @@
       "command": "Remove-ExpiredCertificate",
       "title": "Delete expired certificates",
       "about": "Deletes certificates that have expired from this computer.",
+      "keywords": "cleanup remove old",
       "category": "Certificates",
       "group": "Add and remove",
       "platform": [
@@ -1988,6 +2257,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "Linux links lead to the actual certificate file, even outside the selected folder. Deletion can prevent decryption or verification of old signatures. Review expired certificates first.",
       "admin": false,
       "module": [],
       "line": 9037
@@ -1996,12 +2266,14 @@
       "command": "Import-CertificateFile",
       "title": "Import a certificate",
       "about": "Adds a certificate from a file to a Windows certificate store.",
+      "keywords": "pfx cer install trust root",
       "category": "Certificates",
       "group": "Add and remove",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Only add certificates that you trust. A wrong certificate in the Root store lets others imitate any web site.",
       "admin": true,
       "module": [],
       "line": 9064
@@ -2010,12 +2282,14 @@
       "command": "Export-CertificateFile",
       "title": "Export a certificate",
       "about": "Saves a certificate with its private key to a password-protected .pfx file.",
+      "keywords": "pfx backup private key",
       "category": "Certificates",
       "group": "Add and remove",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Anyone with this file and its password can use the certificate.",
       "admin": true,
       "module": [],
       "line": 9096
@@ -2024,12 +2298,14 @@
       "command": "New-TestCertificate",
       "title": "Create a self-signed certificate",
       "about": "Creates a certificate for tests that is not issued by an authority.",
+      "keywords": "selfsigned development",
       "category": "Certificates",
       "group": "Add and remove",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Other computers do not trust this certificate and show a warning.",
       "admin": true,
       "module": [],
       "line": 9133
@@ -2038,12 +2314,14 @@
       "command": "Request-DomainCertificate",
       "title": "Request a certificate",
       "about": "Requests a certificate from the certificate authority of your domain.",
+      "keywords": "adcs enroll ca web server",
       "category": "Certificates",
       "group": "Add and remove",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "With the status Pending, an administrator of the authority must approve the request first.",
       "admin": true,
       "module": [],
       "line": 9164
@@ -2052,12 +2330,14 @@
       "command": "Set-RemoteDesktopCertificate",
       "title": "New certificate for Remote Desktop",
       "about": "Creates a self-signed certificate on Windows computers and uses it for Remote Desktop.",
+      "keywords": "rdp tls self-signed",
       "category": "Certificates",
       "group": "Add and remove",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Clients show a certificate warning at the next connection, because the certificate is new.",
       "admin": true,
       "module": [],
       "line": 9202
@@ -2066,12 +2346,14 @@
       "command": "Find-DirectoryUser",
       "title": "Look up a user",
       "about": "Shows the main details of Active Directory users, found by part of a name, sign-in name or email address.",
+      "keywords": "find search account details",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2082,12 +2364,14 @@
       "command": "Get-DirectoryUserReport",
       "title": "User report",
       "about": "Lists Active Directory users, or only those with a certain state such as locked or expired.",
+      "keywords": "disabled locked expired inactive stale export list",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2098,12 +2382,14 @@
       "command": "Unlock-DirectoryUser",
       "title": "Unlock users",
       "about": "Unlocks Active Directory users who entered a wrong password too often.",
+      "keywords": "lockout account",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "An attack that is still going on locks the accounts again. Use \"Find the source of a lockout\" to see where wrong passwords come from.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2114,12 +2400,14 @@
       "command": "Get-LockoutSource",
       "title": "Find the source of a lockout",
       "about": "Shows which computer caused an Active Directory account to be locked out.",
+      "keywords": "locked 4740 bad password caller computer",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2130,12 +2418,14 @@
       "command": "Reset-DirectoryPassword",
       "title": "Reset a password",
       "about": "Sets a new password for an Active Directory user.",
+      "keywords": "set change forgot",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "The old password stops working at once. A generated password is shown on the screen.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2146,12 +2436,14 @@
       "command": "Reset-PasswordExpiry",
       "title": "Turn off \"Password never expires\"",
       "about": "Makes the passwords of Active Directory users expire again.",
+      "keywords": "never expire policy",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "If the password is older than the policy allows, it expires at once. Do not use this for service accounts without a plan.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2162,12 +2454,14 @@
       "command": "Set-HomeFolder",
       "title": "Set home folders",
       "about": "Sets the home folder of Active Directory users to a subfolder with their sign-in name.",
+      "keywords": "homedirectory h drive",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Only the setting changes. The folders are not created, and existing files are not moved.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2178,12 +2472,14 @@
       "command": "Find-DuplicateAddress",
       "title": "Find who uses an address",
       "about": "Finds every account, group and contact in the forest that uses an email address or sign-in name.",
+      "keywords": "duplicate email proxyaddresses upn sip mail",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2194,12 +2490,14 @@
       "command": "Test-DirectoryCredential",
       "title": "Check a password",
       "about": "Checks whether a user name and password are correct, by signing in to a domain controller.",
+      "keywords": "credentials test ldap bind login",
       "category": "AD users and groups",
       "group": "Users",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2210,12 +2508,14 @@
       "command": "Move-StaleDirectoryUser",
       "title": "Move unused accounts",
       "about": "Moves disabled, expired or inactive users to another organizational unit.",
+      "keywords": "stale inactive disabled ou",
       "category": "AD users and groups",
       "group": "Clean up",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Group Policy and rights of the new unit apply to the moved users. Run the user report first to see who is affected.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2226,12 +2526,14 @@
       "command": "Remove-StaleDirectoryUser",
       "title": "Delete unused accounts",
       "about": "Deletes disabled, expired or inactive users from Active Directory.",
+      "keywords": "stale inactive cleanup remove",
       "category": "AD users and groups",
       "group": "Clean up",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The users are deleted without another question for each one. Run the user report first. Without the AD Recycle Bin they cannot be fully restored.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2242,12 +2544,14 @@
       "command": "Remove-DepartedUser",
       "title": "Remove a user who left",
       "about": "Removes the home folders, Exchange Server mailbox and account of a user who left.",
+      "keywords": "offboarding leaver deprovision mailbox home",
       "category": "AD users and groups",
       "group": "Clean up",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The user's folders are deleted for good, and the account is disabled or deleted. Make a backup first if someone may need the files.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2258,12 +2562,14 @@
       "command": "Get-GroupMemberReport",
       "title": "Group members",
       "about": "Lists the members of Active Directory groups, including members of groups inside them.",
+      "keywords": "membership export recursive",
       "category": "AD users and groups",
       "group": "Groups",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2274,12 +2580,14 @@
       "command": "Copy-GroupMembership",
       "title": "Copy group membership",
       "about": "Adds users to every group that another user is a member of.",
+      "keywords": "clone same groups as",
       "category": "AD users and groups",
       "group": "Groups",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This copies every right that the groups give, including administrator groups. Existing memberships stay.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2290,12 +2598,14 @@
       "command": "Get-GroupObjectPermission",
       "title": "Who can change a group",
       "about": "Shows who has rights on Active Directory groups, such as changing their members.",
+      "keywords": "acl delegation rights security",
       "category": "AD users and groups",
       "group": "Groups",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2306,12 +2616,14 @@
       "command": "Get-FolderAccessMember",
       "title": "Who can open a folder",
       "about": "Lists the people who have access to a folder, including the members of its Active Directory groups.",
+      "keywords": "acl ntfs permissions effective share",
       "category": "AD users and groups",
       "group": "Groups",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2322,12 +2634,14 @@
       "command": "Join-ComputerToDomain",
       "title": "Join a domain",
       "about": "Joins a Windows computer to an Active Directory domain, or moves it from one domain to another.",
+      "keywords": "add domain join migrate",
       "category": "AD computers",
       "group": "Joining and leaving",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Make sure you know the password of a local administrator, in case the join fails halfway. The change takes effect after a restart.",
       "admin": true,
       "module": [],
       "line": 7554
@@ -2336,12 +2650,14 @@
       "command": "Join-ComputerToWorkgroup",
       "title": "Leave the domain",
       "about": "Removes a Windows computer from its domain and puts it in a workgroup.",
+      "keywords": "unjoin workgroup remove domain",
       "category": "AD computers",
       "group": "Joining and leaving",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Domain users can no longer sign in to this computer. Make sure you know the password of a local administrator.",
       "admin": true,
       "module": [],
       "line": 7611
@@ -2350,12 +2666,14 @@
       "command": "Test-DomainTrust",
       "title": "Check the trust with the domain",
       "about": "Checks whether this computer can still prove its identity to its domain.",
+      "keywords": "secure channel trust relationship failed",
       "category": "AD computers",
       "group": "Trust and sign-in",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [],
       "line": 7652
@@ -2364,12 +2682,14 @@
       "command": "Repair-DomainTrust",
       "title": "Repair the trust with the domain",
       "about": "Repairs the error \"The trust relationship between this workstation and the primary domain failed\".",
+      "keywords": "secure channel trust relationship failed fix",
       "category": "AD computers",
       "group": "Trust and sign-in",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This resets the password of the computer account in the domain.",
       "admin": true,
       "module": [],
       "line": 7671
@@ -2378,12 +2698,14 @@
       "command": "Test-RemoteSignIn",
       "title": "Check an account on computers",
       "about": "Checks whether an account can sign in to computers over PowerShell remoting.",
+      "keywords": "credential winrm test access",
       "category": "AD computers",
       "group": "Trust and sign-in",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 7694
@@ -2392,12 +2714,14 @@
       "command": "Get-DeletedObject",
       "title": "List deleted objects",
       "about": "Lists deleted Active Directory objects that can still be restored.",
+      "keywords": "recycle bin tombstone restore undelete",
       "category": "AD structure",
       "group": "Deleted objects",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2408,12 +2732,14 @@
       "command": "Restore-DeletedObject",
       "title": "Restore a deleted object",
       "about": "Restores deleted Active Directory objects to the place where they were.",
+      "keywords": "undelete recycle bin",
       "category": "AD structure",
       "group": "Deleted objects",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Without the AD Recycle Bin, group memberships and most details do not come back.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2424,12 +2750,14 @@
       "command": "New-OrganizationalUnit",
       "title": "Create an organizational unit",
       "about": "Creates an organizational unit in Active Directory.",
+      "keywords": "ou add new",
       "category": "AD structure",
       "group": "Organizational units",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This changes Active Directory for the whole domain.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2440,12 +2768,14 @@
       "command": "Remove-OrganizationalUnit",
       "title": "Delete an organizational unit",
       "about": "Deletes an organizational unit, even if it is protected against accidental deletion.",
+      "keywords": "ou remove protected",
       "category": "AD structure",
       "group": "Organizational units",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "With the content included, every user, computer and group inside is deleted too.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2456,12 +2786,14 @@
       "command": "Move-DirectoryObject",
       "title": "Move to another organizational unit",
       "about": "Moves users, computers or groups to another organizational unit.",
+      "keywords": "ou move computer user",
       "category": "AD structure",
       "group": "Organizational units",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Group Policy and rights of the new unit apply to the moved objects.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2472,12 +2804,14 @@
       "command": "Get-DirectorySite",
       "title": "List sites and subnets",
       "about": "Lists the Active Directory sites with their subnets and domain controllers.",
+      "keywords": "replication topology location",
       "category": "AD structure",
       "group": "Sites and subnets",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2488,12 +2822,14 @@
       "command": "New-DirectorySite",
       "title": "Create a site",
       "about": "Creates an Active Directory site.",
+      "keywords": "replication add",
       "category": "AD structure",
       "group": "Sites and subnets",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This changes the whole forest. Add subnets to the site next, or no computer uses it.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2504,12 +2840,14 @@
       "command": "Set-DirectorySite",
       "title": "Change a site",
       "about": "Renames an Active Directory site or changes its description or location.",
+      "keywords": "rename description location",
       "category": "AD structure",
       "group": "Sites and subnets",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This changes the whole forest. Scripts and Group Policy links that use the old name may need an update.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2520,12 +2858,14 @@
       "command": "Get-SiteLink",
       "title": "List site links",
       "about": "Lists the links between Active Directory sites with their cost and replication interval.",
+      "keywords": "replication cost interval",
       "category": "AD structure",
       "group": "Sites and subnets",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2536,12 +2876,14 @@
       "command": "Set-SiteLink",
       "title": "Change a site link",
       "about": "Sets the cost, interval or hours of replication between Active Directory sites.",
+      "keywords": "replication cost interval schedule",
       "category": "AD structure",
       "group": "Sites and subnets",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "A long interval or few hours delay password changes and other updates between sites.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2552,12 +2894,14 @@
       "command": "New-DirectorySubnet",
       "title": "Create a subnet",
       "about": "Adds a network to an Active Directory site.",
+      "keywords": "network add",
       "category": "AD structure",
       "group": "Sites and subnets",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Computers in this network start to use the domain controllers of the site.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2568,12 +2912,14 @@
       "command": "Set-DirectorySubnet",
       "title": "Change a subnet",
       "about": "Moves an Active Directory subnet to another site or changes its description or location.",
+      "keywords": "network site location",
       "category": "AD structure",
       "group": "Sites and subnets",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "After a change of site, computers in this network use other domain controllers.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2584,12 +2930,14 @@
       "command": "Remove-DirectorySubnet",
       "title": "Delete a subnet",
       "about": "Deletes a subnet from Active Directory.",
+      "keywords": "network remove",
       "category": "AD structure",
       "group": "Sites and subnets",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Computers in this network may sign in through a domain controller that is far away.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2600,12 +2948,14 @@
       "command": "Get-DomainControllerList",
       "title": "List domain controllers",
       "about": "Lists the domain controllers of a domain.",
+      "keywords": "dc pdc global catalog",
       "category": "AD domain controllers",
       "group": "Overview",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2616,12 +2966,14 @@
       "command": "Get-FsmoRole",
       "title": "Show the FSMO roles",
       "about": "Shows which domain controllers hold the five special roles of the forest and the domain.",
+      "keywords": "operations master pdc rid schema",
       "category": "AD domain controllers",
       "group": "Overview",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2632,12 +2984,14 @@
       "command": "Test-DomainControllerPort",
       "title": "Check domain controller ports",
       "about": "Checks whether the network ports of Active Directory can be reached.",
+      "keywords": "firewall ldap kerberos connection",
       "category": "AD domain controllers",
       "group": "Overview",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 7921
@@ -2646,12 +3000,14 @@
       "command": "Move-FsmoRole",
       "title": "Move FSMO roles",
       "about": "Moves special roles to another domain controller. Both domain controllers must be running.",
+      "keywords": "transfer operations master",
       "category": "AD domain controllers",
       "group": "Roles",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Moving the schema role needs a member of Schema Admins, and the naming role a member of Enterprise Admins.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2662,12 +3018,14 @@
       "command": "Invoke-FsmoSeizure",
       "title": "Take over FSMO roles",
       "about": "Takes special roles from a domain controller that is lost for good.",
+      "keywords": "seize operations master failed dc",
       "category": "AD domain controllers",
       "group": "Roles",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Only do this when the old domain controller will never run again. If it comes back, it can damage the domain.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2678,12 +3036,14 @@
       "command": "Get-ReplicationStatus",
       "title": "Replication status",
       "about": "Shows when each domain controller last received changes from its partners.",
+      "keywords": "repadmin sync partner failure",
       "category": "AD domain controllers",
       "group": "Replication",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2694,12 +3054,14 @@
       "command": "Get-ReplicationDetail",
       "title": "Repadmin reports",
       "about": "Runs one of the reports of repadmin, the replication tool of Windows Server.",
+      "keywords": "replsummary showrepl queue backup",
       "category": "AD domain controllers",
       "group": "Replication",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 7871
@@ -2708,12 +3070,14 @@
       "command": "Start-Replication",
       "title": "Replicate now",
       "about": "Makes domain controllers exchange their changes now instead of at the next planned time.",
+      "keywords": "syncall repadmin kcc force",
       "category": "AD domain controllers",
       "group": "Replication",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This includes other sites, so it can fill slow links for a while. Mistakes such as deleted objects spread faster too.",
       "admin": false,
       "module": [],
       "line": 7899
@@ -2722,12 +3086,14 @@
       "command": "Get-DomainPasswordPolicy",
       "title": "Show the password policy",
       "about": "Shows the password and lockout rules of the domain, including special rules for some groups.",
+      "keywords": "complexity length lockout fine-grained",
       "category": "AD domain controllers",
       "group": "Policy and accounts",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2738,12 +3104,14 @@
       "command": "Set-DomainPasswordPolicy",
       "title": "Set the password policy",
       "about": "Sets the password and lockout rules of the domain.",
+      "keywords": "complexity length lockout",
       "category": "AD domain controllers",
       "group": "Policy and accounts",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "This applies to every user of the domain. A shorter maximum age can make many passwords expire at once. The Default Domain Policy in Group Policy can change the values back.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2754,12 +3122,14 @@
       "command": "Reset-KerberosKey",
       "title": "Reset the KRBTGT password",
       "about": "Resets the password that protects all Kerberos tickets of the domain, for example after an attack.",
+      "keywords": "golden ticket kerberos rotate",
       "category": "AD domain controllers",
       "group": "Policy and accounts",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Check the replication status first. If a domain controller does not receive the new password, sign-ins through it fail.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2770,12 +3140,14 @@
       "command": "Enable-DirectoryRecycleBin",
       "title": "Turn on the AD Recycle Bin",
       "about": "Turns on the Active Directory Recycle Bin, so that deleted objects can be fully restored.",
+      "keywords": "restore deleted feature",
       "category": "AD domain controllers",
       "group": "Policy and accounts",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "This cannot be turned off again. Objects that were deleted before can no longer be restored.",
       "admin": false,
       "module": [
         "ActiveDirectory"
@@ -2786,12 +3158,14 @@
       "command": "Install-DomainController",
       "title": "Make this server a domain controller",
       "about": "Installs Active Directory on this server and adds it to an existing domain as a domain controller.",
+      "keywords": "promote dcpromo ifm adds",
       "category": "AD domain controllers",
       "group": "Install and repair",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "The server restarts at the end, and its local accounts are replaced by those of the domain.",
       "admin": true,
       "module": [
         "ServerManager"
@@ -2802,12 +3176,14 @@
       "command": "Update-DirectorySchema",
       "title": "Prepare the forest for a newer Windows Server",
       "about": "Updates the schema of Active Directory with adprep, before the first domain controller with a newer Windows Server.",
+      "keywords": "adprep forestprep domainprep schema",
       "category": "AD domain controllers",
       "group": "Install and repair",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Schema changes cannot be undone. Make sure replication works, and back up a domain controller first. Needs a member of Schema Admins and Enterprise Admins.",
       "admin": true,
       "module": [],
       "line": 8154
@@ -2816,12 +3192,14 @@
       "command": "Test-DirectoryDatabase",
       "title": "Check the Active Directory database",
       "about": "Checks the database of this domain controller for errors, and can repair them.",
+      "keywords": "ntdsutil integrity semantic fixup",
       "category": "AD domain controllers",
       "group": "Install and repair",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Active Directory stops on this server during the check. Make sure another domain controller is running.",
       "admin": true,
       "module": [],
       "line": 8182
@@ -2830,12 +3208,14 @@
       "command": "Export-GroupPolicyReport",
       "title": "Group Policy report",
       "about": "Saves the settings of one or all Group Policy Objects as a web page.",
+      "keywords": "gpo html export settings",
       "category": "AD domain controllers",
       "group": "Group Policy",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "GroupPolicy"
@@ -2846,12 +3226,14 @@
       "command": "Reset-GroupPolicyCache",
       "title": "Rebuild Group Policy settings",
       "about": "Deletes the Group Policy settings stored on this computer and downloads them again. This can fix folder redirection.",
+      "keywords": "gpo folder redirection gpupdate registry",
       "category": "AD domain controllers",
       "group": "Group Policy",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Settings in these keys that did not come from Group Policy are not downloaded again. You can bring them back by opening the .reg files in the backup folder.",
       "admin": true,
       "module": [],
       "line": 8252
@@ -2860,12 +3242,14 @@
       "command": "Get-DnsZoneRecord",
       "title": "List DNS records",
       "about": "Lists the records of the zones on a DNS server.",
+      "keywords": "export zone a cname mx csv",
       "category": "DNS and DHCP servers",
       "group": "DNS",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "DnsServer"
@@ -2876,12 +3260,14 @@
       "command": "Set-DnsRoundRobin",
       "title": "Spread a name over several servers",
       "about": "Gives one DNS name several addresses, so that clients are spread over the servers.",
+      "keywords": "round robin load balance a aaaa",
       "category": "DNS and DHCP servers",
       "group": "DNS",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "DNS does not notice when a server stops later. The check only runs once, before the address is added.",
       "admin": false,
       "module": [
         "DnsServer"
@@ -2892,12 +3278,14 @@
       "command": "Import-DnsRoundRobin",
       "title": "Set many names from a file",
       "about": "Sets the addresses of many DNS names from a CSV or JSON file.",
+      "keywords": "bulk csv json round robin",
       "category": "DNS and DHCP servers",
       "group": "DNS",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Names with ReplaceExisting set to true lose all addresses that are not in the file.",
       "admin": false,
       "module": [
         "DnsServer"
@@ -2908,12 +3296,14 @@
       "command": "Remove-StaleDnsRecord",
       "title": "Delete old DNS records",
       "about": "Deletes records that computers registered themselves and have not renewed for a while.",
+      "keywords": "scavenging aging cleanup",
       "category": "DNS and DHCP servers",
       "group": "DNS",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Computers that were off for a long time cannot be found by name until they register again. Choose \"list only\" first.",
       "admin": false,
       "module": [
         "DnsServer"
@@ -2924,12 +3314,14 @@
       "command": "Remove-DomainControllerDnsRecord",
       "title": "Delete records of an old domain controller",
       "about": "Deletes the DNS records that point to a domain controller that no longer exists.",
+      "keywords": "demote cleanup srv ns metadata",
       "category": "DNS and DHCP servers",
       "group": "DNS",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "Make sure the server is gone for good. If you enter an address that is in use again, the records of the new server are deleted too. Run this for the _msdcs zone as well.",
       "admin": false,
       "module": [
         "DnsServer"
@@ -2940,12 +3332,14 @@
       "command": "Register-DnsName",
       "title": "Register this computer in DNS",
       "about": "Clears the DNS cache of this computer and registers its name and addresses at its DNS server again.",
+      "keywords": "ipconfig registerdns flushdns",
       "category": "DNS and DHCP servers",
       "group": "DNS",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "The DNS server replaces the old addresses of this computer.",
       "admin": true,
       "module": [],
       "line": 8595
@@ -2954,6 +3348,7 @@
       "command": "Set-AzureCaaRecord",
       "title": "Limit who can issue certificates (Azure DNS)",
       "about": "Sets which certificate authorities may issue certificates for a name in Azure DNS (CAA record).",
+      "keywords": "caa certificate authority cloud",
       "category": "DNS and DHCP servers",
       "group": "DNS",
       "platform": [
@@ -2962,6 +3357,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "This replaces the existing CAA records of the name. Authorities that are not listed can no longer renew certificates for it.",
       "admin": false,
       "module": [
         "Az.Dns"
@@ -2972,12 +3368,14 @@
       "command": "Get-DhcpScopeReport",
       "title": "DHCP scopes",
       "about": "Lists the address ranges of a DHCP server and how full they are.",
+      "keywords": "range free addresses usage",
       "category": "DNS and DHCP servers",
       "group": "DHCP",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "DhcpServer"
@@ -2988,12 +3386,14 @@
       "command": "Get-DhcpLeaseReport",
       "title": "DHCP leases",
       "about": "Lists the computers that got an address from a DHCP server.",
+      "keywords": "clients addresses mac",
       "category": "DNS and DHCP servers",
       "group": "DHCP",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "DhcpServer"
@@ -3004,12 +3404,14 @@
       "command": "Export-DhcpConfiguration",
       "title": "Back up a DHCP server",
       "about": "Saves the settings and leases of a DHCP server to an XML file.",
+      "keywords": "export xml migrate",
       "category": "DNS and DHCP servers",
       "group": "DHCP",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "DhcpServer"
@@ -3020,12 +3422,14 @@
       "command": "New-DhcpScope",
       "title": "Create a DHCP scope",
       "about": "Creates a range of addresses on a DHCP server, with the router and DNS servers for the clients.",
+      "keywords": "range add subnet",
       "category": "DNS and DHCP servers",
       "group": "DHCP",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "The server starts to give out addresses at once. Two DHCP servers with the same addresses in one network cause conflicts.",
       "admin": false,
       "module": [
         "DhcpServer"
@@ -3036,12 +3440,14 @@
       "command": "Install-DhcpRole",
       "title": "Set up a DHCP server",
       "about": "Installs the DHCP role on this server and authorizes it in Active Directory.",
+      "keywords": "install role authorize",
       "category": "DNS and DHCP servers",
       "group": "DHCP",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "Authorizing needs a member of Enterprise Admins.",
       "admin": true,
       "module": [
         "ServerManager"
@@ -3052,12 +3458,14 @@
       "command": "Get-VirtualMachineReport",
       "title": "List virtual machines",
       "about": "Lists the virtual machines of a Hyper-V server.",
+      "keywords": "vm state memory snapshot",
       "category": "Hyper-V",
       "group": "Virtual machines",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": true,
       "module": [
         "Hyper-V"
@@ -3068,12 +3476,14 @@
       "command": "New-VirtualMachine",
       "title": "Create a virtual machine",
       "about": "Creates a virtual machine for Windows with a new virtual disk, on this Hyper-V server.",
+      "keywords": "vm new vhdx server 2025 windows 11",
       "category": "Hyper-V",
       "group": "Virtual machines",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "The virtual machine is created but not started.",
       "admin": true,
       "module": [
         "Hyper-V"
@@ -3084,12 +3494,14 @@
       "command": "Add-VirtualNetworkAdapter",
       "title": "Add a network adapter",
       "about": "Adds a network adapter to a virtual machine.",
+      "keywords": "nic switch vm",
       "category": "Hyper-V",
       "group": "Virtual machines",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "A generation 1 virtual machine must be off.",
       "admin": true,
       "module": [
         "Hyper-V"
@@ -3100,12 +3512,14 @@
       "command": "New-VirtualCheckpoint",
       "title": "Create a checkpoint",
       "about": "Saves the current state of a virtual machine, so that you can go back to it.",
+      "keywords": "snapshot vm",
       "category": "Hyper-V",
       "group": "Virtual machines",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "A checkpoint is not a backup. Its files grow until you delete it.",
       "admin": true,
       "module": [
         "Hyper-V"
@@ -3116,6 +3530,7 @@
       "command": "Get-SqlDatabaseReport",
       "title": "List databases",
       "about": "Lists the databases of SQL Servers with their size and state.",
+      "keywords": "mssql size owner recovery",
       "category": "SQL Server",
       "group": "Databases",
       "platform": [
@@ -3124,6 +3539,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "SqlServer"
@@ -3134,6 +3550,7 @@
       "command": "Get-SqlBackupReport",
       "title": "Last database backups",
       "about": "Shows when the databases of SQL Servers were last backed up.",
+      "keywords": "mssql backup full log differential",
       "category": "SQL Server",
       "group": "Databases",
       "platform": [
@@ -3142,6 +3559,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "SqlServer"
@@ -3152,12 +3570,14 @@
       "command": "Get-SqlInstance",
       "title": "Installed SQL Server versions",
       "about": "Lists the SQL Server instances that are installed on Windows computers, with edition and patch level.",
+      "keywords": "mssql version edition patch cumulative update",
       "category": "SQL Server",
       "group": "Databases",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 9489
@@ -3166,12 +3586,14 @@
       "command": "Get-WindowsActivation",
       "title": "Activation status",
       "about": "Shows whether Windows is activated and with which kind of licence.",
+      "keywords": "license kms mak slmgr",
       "category": "Deployment and licensing",
       "group": "Licences",
       "platform": [
         "Windows"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 9520
@@ -3180,12 +3602,14 @@
       "command": "Install-ProductKey",
       "title": "Change the product key",
       "about": "Installs a product key on Windows computers and activates it.",
+      "keywords": "slmgr licence mak activate remote",
       "category": "Deployment and licensing",
       "group": "Licences",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "The new key replaces the old one. Write down the old key if you may need it.",
       "admin": true,
       "module": [],
       "line": 9545
@@ -3194,12 +3618,14 @@
       "command": "Install-KmsClientKey",
       "title": "Activate with a KMS server",
       "about": "Installs Microsoft's public client key for this edition of Windows, so that it activates with the KMS server of your organization.",
+      "keywords": "gvlk volume licence activation",
       "category": "Deployment and licensing",
       "group": "Licences",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This replaces the current product key. Only use it if your organization has a KMS server, because Windows is not activated without one.",
       "admin": true,
       "module": [],
       "line": 9586
@@ -3208,12 +3634,14 @@
       "command": "Set-ImageProductKey",
       "title": "Set the product key of an image",
       "about": "Puts a product key in a Windows image that is mounted in a folder.",
+      "keywords": "dism wim offline",
       "category": "Deployment and licensing",
       "group": "Installation",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "This changes the mounted image, not the Windows on this computer.",
       "admin": true,
       "module": [],
       "line": 9622
@@ -3222,12 +3650,14 @@
       "command": "New-UnattendedSetup",
       "title": "Create an unattended installation",
       "about": "Creates an answer file (Autounattend.xml) for Windows Server, and optionally an ISO file that installs without questions.",
+      "keywords": "autounattend answer file iso server 2025",
       "category": "Deployment and licensing",
       "group": "Installation",
       "platform": [
         "Windows"
       ],
       "risk": "Change",
+      "warning": "An installation with this file erases the first disk of the computer without asking.",
       "admin": false,
       "module": [],
       "line": 9646
@@ -3236,6 +3666,7 @@
       "command": "Get-AppPermissionRisk",
       "title": "Apps with powerful permissions",
       "about": "Finds Entra applications whose permissions would do serious damage if the application were compromised.",
+      "keywords": "entra azure ad application consent audit",
       "category": "Microsoft 365 and Entra",
       "group": "Security reports",
       "platform": [
@@ -3244,6 +3675,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3254,6 +3686,7 @@
       "command": "Get-AppSecretExpiry",
       "title": "App secrets that expire",
       "about": "Lists the secrets and certificates of Entra applications that have expired or expire soon.",
+      "keywords": "entra application certificate credential",
       "category": "Microsoft 365 and Entra",
       "group": "Security reports",
       "platform": [
@@ -3262,6 +3695,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3272,6 +3706,7 @@
       "command": "Get-MfaReport",
       "title": "Multifactor sign-in of users",
       "about": "Shows registered sign-in methods and whether Entra allows the user to use MFA. Needs Entra ID P1 or P2.",
+      "keywords": "entra mfa authentication methods passkey",
       "category": "Microsoft 365 and Entra",
       "group": "Security reports",
       "platform": [
@@ -3280,6 +3715,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3290,6 +3726,7 @@
       "command": "Get-LicenseReport",
       "title": "License overview",
       "about": "Lists the Microsoft 365 licenses of your organization and how many are free.",
+      "keywords": "sku office 365 seats",
       "category": "Microsoft 365 and Entra",
       "group": "Users and licenses",
       "platform": [
@@ -3298,6 +3735,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3308,6 +3746,7 @@
       "command": "Add-UserLicense",
       "title": "Give users a license",
       "about": "Assigns a Microsoft 365 license to users.",
+      "keywords": "sku assign office 365",
       "category": "Microsoft 365 and Entra",
       "group": "Users and licenses",
       "platform": [
@@ -3316,6 +3755,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "Each user takes one license. A user needs a usage location first.",
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3326,6 +3766,7 @@
       "command": "Remove-UserLicense",
       "title": "Take a license from users",
       "about": "Removes a Microsoft 365 license from users.",
+      "keywords": "sku unassign office 365",
       "category": "Microsoft 365 and Entra",
       "group": "Users and licenses",
       "platform": [
@@ -3334,6 +3775,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "The users lose the services of this license. Microsoft deletes their mailbox and files after a while, usually 30 days.",
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3344,6 +3786,7 @@
       "command": "Rename-CloudUser",
       "title": "Change a sign-in name",
       "about": "Changes the sign-in name (UPN) of an Entra user.",
+      "keywords": "upn rename entra",
       "category": "Microsoft 365 and Entra",
       "group": "Users and licenses",
       "platform": [
@@ -3352,6 +3795,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "The user must sign in again with the new name, and links to their OneDrive files change. Change synchronized users in Active Directory instead.",
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3362,6 +3806,7 @@
       "command": "Import-CloudUserName",
       "title": "Change sign-in names from a file",
       "about": "Changes the sign-in names (UPN) of many Entra users from a CSV file.",
+      "keywords": "upn rename bulk csv entra",
       "category": "Microsoft 365 and Entra",
       "group": "Users and licenses",
       "platform": [
@@ -3370,6 +3815,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "All users in the file must sign in again with their new name, and links to their OneDrive files change.",
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3380,6 +3826,7 @@
       "command": "Get-DeletedCloudUser",
       "title": "List deleted users",
       "about": "Lists deleted Entra users that can still be restored.",
+      "keywords": "recycle bin entra",
       "category": "Microsoft 365 and Entra",
       "group": "Users and licenses",
       "platform": [
@@ -3388,6 +3835,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3398,6 +3846,7 @@
       "command": "Restore-CloudUser",
       "title": "Restore a deleted user",
       "about": "Restores deleted Entra users.",
+      "keywords": "undelete recycle bin entra",
       "category": "Microsoft 365 and Entra",
       "group": "Users and licenses",
       "platform": [
@@ -3406,6 +3855,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "The user can sign in again at once if the account was not disabled.",
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3416,6 +3866,7 @@
       "command": "Remove-DeletedCloudUser",
       "title": "Delete users for good",
       "about": "Permanently deletes Entra users that were deleted before.",
+      "keywords": "purge recycle bin entra",
       "category": "Microsoft 365 and Entra",
       "group": "Users and licenses",
       "platform": [
@@ -3424,6 +3875,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "These users can never be restored, and their mailbox and files are lost.",
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3434,6 +3886,7 @@
       "command": "Send-CloudMail",
       "title": "Send an email",
       "about": "Sends an email from your own Microsoft 365 mailbox.",
+      "keywords": "graph outlook message",
       "category": "Microsoft 365 and Entra",
       "group": "Mail",
       "platform": [
@@ -3442,6 +3895,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "The message is sent at once.",
       "admin": false,
       "module": [
         "Microsoft.Graph.Authentication"
@@ -3452,6 +3906,7 @@
       "command": "Get-MailboxAuditStatus",
       "title": "Mailbox auditing",
       "about": "Shows whether Exchange Online records who opens and changes mailboxes.",
+      "keywords": "exchange audit log",
       "category": "Microsoft 365 and Entra",
       "group": "Mail",
       "platform": [
@@ -3460,6 +3915,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ExchangeOnlineManagement"
@@ -3470,6 +3926,7 @@
       "command": "Enable-MailboxAudit",
       "title": "Turn on mailbox auditing",
       "about": "Makes Exchange Online record who opens and changes mailboxes, for the whole organization.",
+      "keywords": "exchange audit log",
       "category": "Microsoft 365 and Entra",
       "group": "Mail",
       "platform": [
@@ -3478,6 +3935,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "This applies to all mailboxes. It is on by default.",
       "admin": false,
       "module": [
         "ExchangeOnlineManagement"
@@ -3488,6 +3946,7 @@
       "command": "Get-InboxRuleEvent",
       "title": "Changes to inbox rules",
       "about": "Lists inbox rules that were created or changed. Attackers use these rules to hide or forward mail.",
+      "keywords": "exchange forward phishing audit mailbox",
       "category": "Microsoft 365 and Entra",
       "group": "Mail",
       "platform": [
@@ -3496,6 +3955,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "ExchangeOnlineManagement"
@@ -3506,6 +3966,7 @@
       "command": "Get-Microsoft365Endpoint",
       "title": "Addresses for the firewall",
       "about": "Lists the web addresses, IP ranges and ports that Microsoft 365 needs. No sign-in is needed.",
+      "keywords": "url ip proxy firewall office 365",
       "category": "Microsoft 365 and Entra",
       "group": "Office and network",
       "platform": [
@@ -3514,6 +3975,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [],
       "line": 10555
@@ -3522,12 +3984,14 @@
       "command": "Uninstall-Office",
       "title": "Uninstall Office",
       "about": "Removes all Microsoft 365 Apps and Office products from this computer.",
+      "keywords": "remove office 365 odt click-to-run msi",
       "category": "Microsoft 365 and Entra",
       "group": "Office and network",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "This removes every Office product, also Visio and Project. Documents stay.",
       "admin": true,
       "module": [],
       "line": 10590
@@ -3536,12 +4000,14 @@
       "command": "Remove-OfficeLeftover",
       "title": "Clean up after Office",
       "about": "Deletes files, services and tasks that stay behind after Office was uninstalled.",
+      "keywords": "remove office 365 cleanup click-to-run",
       "category": "Microsoft 365 and Entra",
       "group": "Office and network",
       "platform": [
         "Windows"
       ],
       "risk": "Disruptive",
+      "warning": "This also deletes Office settings and unsaved recovered files of the current user. Restart the computer afterwards.",
       "admin": true,
       "module": [],
       "line": 10626
@@ -3550,6 +4016,7 @@
       "command": "Disconnect-CloudService",
       "title": "Sign out",
       "about": "Signs out of active Microsoft Graph, Exchange Online and Azure sessions and forgets the toolbox's SharePoint connections.",
+      "keywords": "logout disconnect account switch",
       "category": "Microsoft 365 and Entra",
       "group": "Account",
       "platform": [
@@ -3558,6 +4025,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "This signs out active Graph, Exchange Online and Azure sessions and forgets SharePoint connections in this toolbox.",
       "admin": false,
       "module": [],
       "line": 10652
@@ -3566,6 +4034,7 @@
       "command": "Get-SharePointSite",
       "title": "List sites",
       "about": "Lists the SharePoint sites of your organization.",
+      "keywords": "spo onedrive lock state",
       "category": "SharePoint",
       "group": "Sites",
       "platform": [
@@ -3574,6 +4043,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "PnP.PowerShell"
@@ -3584,6 +4054,7 @@
       "command": "Set-SharePointSiteLock",
       "title": "Lock or unlock a site",
       "about": "Makes a SharePoint site read-only, blocks it completely or opens it again.",
+      "keywords": "spo archive block",
       "category": "SharePoint",
       "group": "Sites",
       "platform": [
@@ -3592,6 +4063,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "With ReadOnly nobody can save files on the site. With NoAccess nobody can open it.",
       "admin": false,
       "module": [
         "PnP.PowerShell"
@@ -3602,6 +4074,7 @@
       "command": "Get-SharePointUser",
       "title": "Users of a site",
       "about": "Lists the users that a SharePoint site knows.",
+      "keywords": "spo members",
       "category": "SharePoint",
       "group": "Sites",
       "platform": [
@@ -3610,6 +4083,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "PnP.PowerShell"
@@ -3620,6 +4094,7 @@
       "command": "Get-SharePointGroupMember",
       "title": "Members of site groups",
       "about": "Lists the members of the groups of a SharePoint site.",
+      "keywords": "spo owners visitors permissions",
       "category": "SharePoint",
       "group": "Sites",
       "platform": [
@@ -3628,6 +4103,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "PnP.PowerShell"
@@ -3638,6 +4114,7 @@
       "command": "Get-SharePointDeletedItem",
       "title": "Deleted files of a site",
       "about": "Lists the files and folders in the recycle bin of a SharePoint or OneDrive site.",
+      "keywords": "spo recycle bin",
       "category": "SharePoint",
       "group": "Recycle bin",
       "platform": [
@@ -3646,6 +4123,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "PnP.PowerShell"
@@ -3656,6 +4134,7 @@
       "command": "Restore-SharePointItem",
       "title": "Restore deleted files",
       "about": "Restores files and folders from the recycle bin of a site.",
+      "keywords": "spo undelete recycle bin",
       "category": "SharePoint",
       "group": "Recycle bin",
       "platform": [
@@ -3664,6 +4143,7 @@
         "MacOS"
       ],
       "risk": "Change",
+      "warning": "The files return to the folder they were in.",
       "admin": false,
       "module": [
         "PnP.PowerShell"
@@ -3674,6 +4154,7 @@
       "command": "Clear-SharePointRecycleBin",
       "title": "Empty the recycle bin of a site",
       "about": "Permanently deletes files from the recycle bin of a site.",
+      "keywords": "spo purge recycle bin",
       "category": "SharePoint",
       "group": "Recycle bin",
       "platform": [
@@ -3682,6 +4163,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "These files can never be restored.",
       "admin": false,
       "module": [
         "PnP.PowerShell"
@@ -3692,6 +4174,7 @@
       "command": "Get-DeletedSharePointSite",
       "title": "List deleted sites",
       "about": "Lists deleted SharePoint sites that can still be restored.",
+      "keywords": "spo recycle bin tenant",
       "category": "SharePoint",
       "group": "Recycle bin",
       "platform": [
@@ -3700,6 +4183,7 @@
         "MacOS"
       ],
       "risk": "Read",
+      "warning": null,
       "admin": false,
       "module": [
         "PnP.PowerShell"
@@ -3710,6 +4194,7 @@
       "command": "Remove-DeletedSharePointSite",
       "title": "Delete sites for good",
       "about": "Permanently deletes SharePoint sites that were deleted before.",
+      "keywords": "spo purge recycle bin tenant",
       "category": "SharePoint",
       "group": "Recycle bin",
       "platform": [
@@ -3718,6 +4203,7 @@
         "MacOS"
       ],
       "risk": "Disruptive",
+      "warning": "These sites and all their files can never be restored.",
       "admin": false,
       "module": [
         "PnP.PowerShell"
