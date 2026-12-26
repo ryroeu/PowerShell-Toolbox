@@ -20,3 +20,5 @@ Gemfile.lock
 # Local development sections and Pester reports
 .toolbox-src/
 testResults.xml
+/tests/azure/results/
+.DS_Store

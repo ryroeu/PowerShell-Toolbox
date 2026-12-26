@@ -1,0 +1,250 @@
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', '', Justification = 'Pester shares setup variables across test blocks.')]
+param()
+
+# Offline only. No Azure credentials, network or Windows modules are needed.
+Describe 'Disposable Windows Server lab' {
+    BeforeAll {
+        $base = Join-Path $PSScriptRoot azure
+        $entry = Join-Path $base Invoke-ToolboxLab.ps1
+        . "$base/Transport.ps1"
+        . "$base/Runner.ps1"
+        . "$base/Plan.ps1"
+        . "$base/guest/Checks.ps1"
+        . "$base/guest/Identity.ps1"
+        $subscription = '00000000-0000-0000-0000-000000000001'
+        $plan = Get-LabPlan
+        function az { throw 'Offline tests forbid Azure CLI access.' }
+
+        function New-TestPacket {
+            param([string]$Suite)
+            $rows = foreach ($case in $Lab.Plan.Cases | Where-Object Suite -EQ $Suite) {
+                @{ Command = $case.Command; Status = if ($case.Planned) { 'Passed' } else { 'Skipped' }; Detail = 'Simulated' }
+            }
+            @{ LabId = $Lab.Id; Machine = $Lab.Suites[$Suite]; Suite = $Suite; Results = @($rows); Error = '' }
+        }
+
+        # Simulate the CLI boundary, including the real package generation, polling and report paths.
+        function Invoke-LabAz {
+            param([string[]]$Arguments, [hashtable]$Body)
+            $operation = if ($Arguments[0] -eq 'stack') { $Arguments[0..2] -join ' ' } else { $Arguments[0..1] -join ' ' }
+            $fake.Operations.Add($operation)
+            switch ($operation) {
+                'account show' { return $fake.Account }
+                'group show' { return $fake.Group }
+                'stack group list' { return [int]$fake.Exists }
+                'resource list' { return [int]($fake.Exists -or $fake.Leftover) }
+                'stack group delete' {
+                    if ('deleteResources' -notin $Arguments -or $Lab.Stack -notin $Arguments) { throw 'Incorrect stack deletion' }
+                    $fake.Exists = $false
+                }
+                'stack group create' {
+                    $fake.Exists = $true
+                    $fake.Deployment = $Body
+                    if ($fake.FailDeployment) { throw 'Synthetic deployment failure' }
+                }
+                'vm list-usage' {
+                    @{ name = @{ value = 'cores' }; limit = 12; currentValue = 6 }
+                    @{ name = @{ value = 'standardDSv4Family' }; limit = $fake.FamilyLimit; currentValue = 2 }
+                }
+                'vm restart' { }
+                'vm get-instance-view' { return 'ProvisioningState/succeeded' }
+                'rest --method' {
+                    if ($Arguments[4] -like '*/deploymentStacks/*') { return $fake.Stack }
+                    if ($Arguments[2] -eq 'get' -and $fake.LoseRead) {
+                        $fake.LoseRead = $false
+                        throw 'Transient polling failure'
+                    }
+                    $step = $Arguments[4].Split('/')[-1].Split('?')[0]
+                    if ($Arguments[2] -eq 'put') {
+                        $fake.Requests.Add($Body)
+                        $tokens = $errors = $null
+                        $null = [Management.Automation.Language.Parser]::ParseInput($Body.properties.source.script, [ref]$tokens, [ref]$errors)
+                        if ($errors) { throw $errors[0] }
+                        return
+                    }
+                    $view = @{ executionState = 'Succeeded'; exitCode = 0; output = 'LABOK' }
+                    if ($step -eq $fake.FailStep) { $view.exitCode = 1 }
+                    if ($Lab.Suites.Contains($step)) {
+                        $encoded = ConvertTo-LabPacket (New-TestPacket $step)
+                        $view.output = "LABRESULT=$encoded" + [Environment]::NewLine + 'LABOK'
+                    }
+                    return @{ properties = @{ provisioningState = 'Succeeded'; instanceView = $view } }
+                }
+                default { throw "Unexpected CLI operation $operation" }
+            }
+        }
+    }
+
+    BeforeEach {
+        Mock Start-Sleep {}
+        Mock Write-Host {}
+        $Lab = New-LabContext -Id 'abcdef012345' -Subscription $subscription -Plan (Get-LabPlan)
+        $Lab.Path = Join-Path $TestDrive ([guid]::NewGuid().ToString())
+        $resourceBase = "/subscriptions/$subscription/resourceGroups/ryroeu"
+        $fake = @{
+            Account = @{ id = $subscription; name = 'ryroeu'; state = 'Enabled'; environmentName = 'AzureCloud' }
+            Group = @{ id = $resourceBase }
+            Stack = @{
+                id = "$resourceBase/providers/Microsoft.Resources/deploymentStacks/$($Lab.Stack)"
+                tags = @{ toolboxLabId = $Lab.Id; purpose = 'PowerShellToolboxTests' }
+                properties = @{
+                    provisioningState = 'Succeeded'
+                    resources = @(foreach ($vm in 'DC01', 'DC02', 'SRV01') {
+                        @{ id = "$resourceBase/providers/Microsoft.Compute/virtualMachines/$($Lab.Stack)-$vm"; status = 'managed' }
+                    })
+                }
+            }
+            Operations = [Collections.Generic.List[string]]::new()
+            Requests = [Collections.Generic.List[object]]::new()
+            FamilyLimit = 8
+            Exists = $false
+        }
+    }
+
+    It 'defaults to a local plan and rejects ambiguous activation' {
+        $summary = & $entry
+        ($summary | Where-Object Name -EQ Planned).Count | Should -Be 72
+        $list = & $entry -List
+        $list.Count | Should -Be $plan.Tools.Count
+        $list.Where({ $_.ServerGap }).Count | Should -Be 69
+        $list.Where({ $_.ServerGap -and $_.Coverage -eq 'Planned' }).Count | Should -Be 55
+        $list.Status | Sort-Object -Unique | Should -Be 'NotRun'
+        { & $entry -Run:$false -SubscriptionId $subscription } | Should -Throw '*requires -Run*'
+        { & $entry -RemoveLabId 'another-group' -SubscriptionId $subscription } | Should -Throw
+        $fake.Operations.Count | Should -Be 0
+    }
+
+    It 'checks real tool names and assertions for every planned guest case' {
+        $root = Split-Path $PSScriptRoot -Parent
+        $tokens = $errors = $null
+        $source = [Management.Automation.Language.Parser]::ParseFile("$root/AdminToolbox.ps1", [ref]$tokens, [ref]$errors)
+        $functions = $source.FindAll({ param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] }, $true)
+        foreach ($suite in $plan.Suites.Keys) {
+            $ast = [Management.Automation.Language.Parser]::ParseFile("$base/guest/$suite.ps1", [ref]$tokens, [ref]$errors)
+            $calls = $ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Invoke-LabCheck' }, $true)
+            foreach ($call in $calls) {
+                $name = $call.CommandElements[2].Value
+                $functions.Name | Should -Contain $name
+                $commands = $call.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $true)
+                $commands.GetCommandName() | Should -Contain 'Assert-Lab'
+                $commands.GetCommandName() | Should -Contain $name
+            }
+        }
+    }
+
+    It 'rejects a guest script without an authorized lab identity' {
+        $unexpected = 'Unexpected'
+        { Assert-LabGuest -ComputerName $unexpected } | Should -Throw '*Invalid lab identity*'
+    }
+
+    It 'requires assertions, records failures and refuses duplicate evidence' {
+        $LabResults = [Collections.Generic.List[object]]::new()
+        Invoke-LabCheck -Command 'A' -Test { Assert-Lab $true 'ok' }
+        Invoke-LabCheck -Command 'B' -Test { throw 'synthetic failure' }
+        Invoke-LabCheck -Command 'C' -Test { 'output alone is insufficient' }
+        Skip-LabCheck -Command 'D' -Reason 'unsupported'
+        ($LabResults.Status -join ',') | Should -Be 'Passed,Failed,Failed,Skipped'
+        { Invoke-LabCheck -Command 'A' -Test {} } | Should -Throw '*Duplicate*'
+    }
+
+    It 'rejects missing, misdirected, duplicate and incomplete reports' {
+        { Read-LabPacket 'truncated' Controllers } | Should -Throw
+        $report = New-TestPacket Controllers
+        $report.Machine = 'SRV01'
+        { Read-LabPacket ('LABRESULT=' + (ConvertTo-LabPacket $report)) Controllers } | Should -Throw '*identity*'
+        $report.Machine = 'DC01'
+        $report.Results = @($report.Results[0], $report.Results[0])
+        { Read-LabPacket ('LABRESULT=' + (ConvertTo-LabPacket $report)) Controllers } | Should -Throw '*Invalid*'
+        $report.Results = @($report.Results[0])
+        { Read-LabPacket ('LABRESULT=' + (ConvertTo-LabPacket $report)) Controllers } | Should -Throw '*Incomplete*'
+    }
+
+    It 'runs all phases against a fake CLI, preserves evidence and confirms teardown' {
+        $fake.LoseRead = $true
+        $null = Invoke-LabRun -Lab $Lab
+        $Lab.Cleanup | Should -Be 'Deleted'
+        $fake.Exists | Should -BeFalse
+        $fake.Requests.Count | Should -BeGreaterThan 20
+        $passwords = $fake.Deployment.adminPasswords.value.Values
+        @($passwords | Sort-Object -Unique).Count | Should -Be 3
+        $output = Get-Content "$($Lab.Path)/report.json" -Raw
+        $report = $output | ConvertFrom-Json
+        @($report.Tools | Where-Object Status -EQ Passed).Count | Should -Be 72
+        @($report.Tools | Where-Object Status -EQ Skipped).Count | Should -Be 10
+        $report.Results.Count | Should -Be $Lab.Plan.Cases.Count
+        @(Import-Csv "$($Lab.Path)/coverage.csv").Count | Should -Be $plan.Tools.Count
+        $scripts = $fake.Requests.properties.source.script -join ' '
+        foreach ($secret in @($passwords) + @($fake.Requests.properties.protectedParameters.value)) {
+            if ($secret) {
+                $output.Contains($secret) | Should -BeFalse
+                $scripts.Contains($secret) | Should -BeFalse
+            }
+        }
+    }
+
+    It 'keeps partial records and deletes the lab if post-reboot join verification fails' {
+        $fake.FailStep = 'Ready'
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*Ready*'
+        $Lab.Results.Count | Should -Be 1
+        $Lab.Results[0].Status | Should -Be 'Failed'
+        $Lab.Cleanup | Should -Be 'Deleted'
+    }
+
+    It 'cleans up after a lost deployment response and refuses deletion if ownership tags change' {
+        $fake.FailDeployment = $true
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*Synthetic deployment failure*'
+        $Lab.Cleanup | Should -Be 'Deleted'
+        $fake.Operations.Clear()
+        $fake.Exists = $true
+        $fake.Stack.tags.toolboxLabId = '123456789abc'
+        { Remove-LabStack } | Should -Throw '*tags*'
+        $fake.Operations | Should -Not -Contain 'stack group delete'
+    }
+
+    It 'will not reuse an existing stack or delete across subscription boundaries' {
+        $fake.Exists = $true
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*existing*'
+        $fake.Group.id = '/subscriptions/other/resourceGroups/ryroeu'
+        { Remove-LabStack } | Should -Throw '*resource group*'
+        $fake.Operations | Should -Not -Contain 'stack group create'
+        $fake.Operations | Should -Not -Contain 'stack group delete'
+    }
+
+    It 'refuses a different subscription even when a group has the same name' {
+        $fake.Account.name = 'other'
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*ryroeu subscription*'
+        { Remove-LabStack } | Should -Throw '*ryroeu subscription*'
+        $fake.Operations | Sort-Object -Unique | Should -Be 'account show'
+    }
+
+    It 'stops before deployment if the target subscription lacks six free family vCPUs' {
+        $fake.FamilyLimit = 7
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*standardDSv4Family*'
+        $fake.Operations | Should -Not -Contain 'stack group create'
+        $fake.Operations | Should -Not -Contain 'stack group delete'
+    }
+
+    It 'does not delete a stack that contains an unrelated resource or a resource outside ryroeu' {
+        $fake.Exists = $true
+        $fake.Stack.properties.resources[0].id = "$($fake.Group.id)/providers/Microsoft.Compute/virtualMachines/other"
+        { Remove-LabStack } | Should -Throw '*Unexpected resource*'
+        $fake.Stack.properties.resources[0].id = "/subscriptions/$subscription/resourceGroups/other/providers/Microsoft.Compute/virtualMachines/$($Lab.Stack)-DC01"
+        { Remove-LabStack } | Should -Throw '*Unexpected resource*'
+        $fake.Operations | Should -Not -Contain 'stack group delete'
+    }
+
+    It 'refuses a command or restart on a VM the deployment stack no longer manages' {
+        $fake.Stack.properties.resources[0].status = 'deleted'
+        { Invoke-LabRemote -Machine DC01 -Step Prepare -Script 'throw' } | Should -Throw '*does not own DC01*'
+        { Restart-LabMachine -Machine DC01 } | Should -Throw '*does not own DC01*'
+        $fake.Requests.Count | Should -Be 0
+        $fake.Operations | Should -Not -Contain 'vm restart'
+    }
+
+    It 'reports failed cleanup if a resource survives stack deletion' {
+        $fake.Leftover = $true
+        $fake.Exists = $true
+        { Remove-LabStack } | Should -Throw '*not verified*'
+        $fake.Operations | Should -Not -Contain 'group delete'
+    }
+}

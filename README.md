@@ -221,6 +221,8 @@ Invoke-Pester -Path ./tests
 
 The tests use disposable files and stand-ins for remote services. Linux certificate checks and Windows WPF and replication checks run on their respective platforms. The GitHub Actions workflow runs on Windows, Linux and macOS. Historical VM results are separate from these regression checks.
 
+The [Windows Server integration lab](tests/azure/README.md) includes an offline coverage plan and a separate, opt-in Azure run for Active Directory, replication, Group Policy, DNS, DHCP, certificate enrollment and remote administration.
+
 ## License
 
 [MIT](LICENSE)
