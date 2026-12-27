@@ -1,6 +1,6 @@
 # PowerShell-Toolbox
 
-[Get started](https://ryroeu.github.io/PowerShell-Toolbox/) · [Browse the tools](https://ryroeu.github.io/PowerShell-Toolbox/#functions) · [Test history](https://ryroeu.github.io/PowerShell-Toolbox/#status)
+[Get started](https://ryroeu.github.io/PowerShell-Toolbox/) · [Browse the tools](https://ryroeu.github.io/PowerShell-Toolbox/#functions) · [Test history](https://ryroeu.github.io/PowerShell-Toolbox/#status) · [Windows Server results](#windows-server-2025)
 
 The toolbox offers 243 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
@@ -81,6 +81,7 @@ Read tools may save reports or backups. The optional Microsoft Update registrati
 
 - **Defaults.** The terminal shows the selections that Enter accepts. The app preselects them. Clearing a list that has defaults requires a new selection. Review the final command after loading a list from a file.
 - **Domain password policy.** `Set-DomainPasswordPolicy` applies a complete preset. It requires complexity and at least 12 characters, remembers nine passwords, and sets minimum and maximum ages of one and 180 days. Five failed attempts within 20 minutes lock the account for 30 minutes. Reversible password storage is disabled unless you explicitly select `-ReversibleEncryptionEnabled`. Generated reset passwords appear in the interactive result and are redacted from toolbox exports.
+- **Replication reports.** `Get-ReplicationDetail -Report Partners` normally returns text. If Repadmin returns error 234, the tool retries once in CSV format. Scripts that process this report should handle both formats.
 - **Text files.** `Edit-TextInFile` makes a byte-for-byte backup next to the file. UTF-8 keeps its existing BOM convention. Other encodings require approval to save the edited file as UTF-8. An unmarked file is tried as UTF-8 first, then Windows-1252 is proposed. If that assumption is wrong, cancel and use `-SourceEncoding` with the correct encoding. For unattended conversions pass `-ConvertToUtf8`. Invalid marked text is rejected.
 - **Linux certificates.** Removing an expired certificate follows file symlinks to the actual certificate, including targets outside the selected folder. The link can remain dangling. Files containing multiple certificates or additional data such as a private key are kept.
 - **Windows Update.** `Get-AvailableUpdate -IncludeMicrosoftProduct` registers Microsoft Update without asking for confirmation. A normal scan omits this step.
@@ -115,7 +116,7 @@ Rename-CloudUser @parameters
 | Linux | 71 |
 | macOS | 70 |
 
-These counts describe the platforms listed in the catalog. See the [historical test results](docs/status.json) for the scope of previous checks. Tools that cannot run in your session stay in the list in gray, with the reason, such as "needs Windows" or "needs an administrator". Some Windows tools also need a particular edition, a server role or a domain.
+These counts describe the platforms listed in the catalog. The [test history by function](https://ryroeu.github.io/PowerShell-Toolbox/#status) shows which platforms and options were exercised. Tools that cannot run in your session stay in the list in gray, with the reason, such as "needs Windows" or "needs an administrator". Some Windows tools also need a particular edition, a server role or a domain.
 
 ## Tool categories
 
@@ -157,7 +158,7 @@ Most tools need no extra module. These do:
 | `GroupPolicy` | Group Policy report | "Add a Windows management tool (RSAT)", or use a domain controller |
 | `DnsServer` | DNS server tools | "Add a Windows management tool (RSAT)", or use a DNS server |
 | `DhcpServer` | DHCP server tools | "Add a Windows management tool (RSAT)", or use a DHCP server |
-| `ServerManager` | Setting up a domain controller or DHCP server | Comes with Windows Server |
+| `ServerManager` | Windows Server roles, features and management tools, including AD DS and DHCP | Comes with Windows Server |
 | `Hyper-V` | Hyper-V tools | "Turn on a Windows feature" |
 | `BitLocker` | Turning off BitLocker | "Turn on a Windows feature" |
 | `Microsoft.Graph.Authentication` | 12 Microsoft 365 and Entra tools | "Install a PowerShell module" |
@@ -198,7 +199,7 @@ Use "Sign out" to end the Microsoft Graph, Exchange Online and Azure sign-ins.
 
 The scripts do not settle these points, so check them before you rely on them:
 
-- **Windows versions.** The scripts do not list the versions of Windows and Windows Server that they support.
+- **Windows versions.** The test history includes Windows 11 and Windows Server 2025 Datacenter. Check the individual tool and its prerequisites before using it on another edition or release.
 - **Linux distributions and macOS versions.** None are listed. Some tools call programs that not every system has. For example, setting a static IP address on Linux uses NetworkManager (`nmcli`) and `hostnamectl`.
 - **Directory and cloud roles.** Apart from the groups and permissions above, the scripts do not say which Active Directory, Entra, Exchange, SharePoint, Azure or SQL Server role each tool needs.
 
@@ -212,6 +213,23 @@ For category-by-category editing, run `./scripts/Sync-ToolboxSource.ps1 Expand`.
 
 ## Validation
 
+### Windows Server 2025
+
+On December 27, 2026, **all [73 planned Toolbox commands](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=server) passed their checks** on Windows Server 2025 Datacenter with PowerShell 7.7.1. The [tested revision](https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39) ran in a fresh domain after fixes to ServerManager discovery, Repadmin reports and certificate authority setup. Domain joins and Group Policy exports each ran on two machines, for 75 checks in total.
+
+| What the lab verified | Result |
+| --- | --- |
+| Previously simulated or untested server commands | 55 of 69 now have a live check. [14 remain unverified](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=gaps), including domain recovery, schema changes and Hyper-V. |
+| Active Directory and Group Policy | The second controller received a new organizational unit. Both policy exports contained the expected policies. The lab applied all nine password policy settings and verified their restoration. |
+| DNS, DHCP and remote administration | The lab checked record changes, a DHCP scope and a synthetic lease. A file copied between servers matched the original SHA-256 hash. |
+| Certificate enrollment | The member received a `Machine` certificate for one DNS name. The lab verified the private key and certificate chain. Enrollment with `WebServer` or multiple DNS names remains unverified. |
+
+Eight checks covered only part of the operation. For example, the unlock check used an already-unlocked account. The [per-command notes](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=server&status=partial) explain those limits. The [earlier results](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=earlier) remain available for comparison.
+
+The [integration lab guide](tests/azure/README.md) explains how to inspect the plan offline and run the billable Azure lab. A separate run of the [119 selected standalone scripts](tests/azure/snippets.sha256) in the same domain also passed. Those scripts are counted separately from the Toolbox.
+
+### Automated regression tests
+
 Use PowerShell 7.4 or later with Pester 5.7.1. Run these checks from the repository root.
 
 ```powershell
@@ -219,9 +237,7 @@ Use PowerShell 7.4 or later with Pester 5.7.1. Run these checks from the reposit
 Invoke-Pester -Path ./tests
 ```
 
-The tests use disposable files and stand-ins for remote services. Linux certificate checks and Windows WPF and replication checks run on their respective platforms. The GitHub Actions workflow runs on Windows, Linux and macOS. Historical VM results are separate from these regression checks.
-
-The [Windows Server integration lab](tests/azure/README.md) includes an offline coverage plan and a separate, opt-in Azure run for Active Directory, replication, Group Policy, DNS, DHCP, certificate enrollment and remote administration.
+The [December 27 workflow](https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/52071986449) passed 101 tests on Windows, 97 on Linux and 94 on macOS, with zero failures. These tests use disposable files and stand-ins for remote services. Some checks require a specific operating system or the sibling scripts repository. Running Pester does not provision Azure resources.
 
 ## License
 

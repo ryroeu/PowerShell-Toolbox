@@ -1,0 +1,389 @@
+{
+  "commit": "b5fab933f4297f61aac3fec3e5b5314804126b39",
+  "date": "2026-12-27",
+  "platform": "Windows Server 2025 Datacenter",
+  "powerShell": "7.7.1",
+  "functions": {
+    "Get-IPAddressList": {
+      "line": 842,
+      "status": "working",
+      "note": "Listed the member server’s IPv4 address and excluded loopback and IPv6 addresses."
+    },
+    "Get-DnsServerSetting": {
+      "line": 1066,
+      "status": "working",
+      "note": "Found a lab domain controller in the member server’s DNS settings."
+    },
+    "Get-ComputerInventory": {
+      "line": 1421,
+      "status": "working",
+      "note": "Checked the member’s OS, memory, processors, disks, IP address and process count."
+    },
+    "Get-UptimeReport": {
+      "line": 1738,
+      "status": "working",
+      "note": "Checked restart times and uptime for the local server and both remote controllers."
+    },
+    "Get-BiosInfo": {
+      "line": 1476,
+      "status": "working",
+      "note": "Read the BIOS manufacturer and version remotely from both controllers."
+    },
+    "Get-ServiceStatus": {
+      "line": 1773,
+      "status": "working",
+      "note": "Found the directory and WinRM services running on both remote controllers."
+    },
+    "Get-PendingReboot": {
+      "line": 2086,
+      "status": "working",
+      "note": "Checked both controllers. Each reboot flag agreed with the reasons returned."
+    },
+    "Get-DiskSpaceReport": {
+      "line": 2350,
+      "status": "working",
+      "note": "Verified the system drive’s size, free space and threshold flag on both remote controllers."
+    },
+    "Get-RegistryValue": {
+      "line": 3169,
+      "status": "working",
+      "note": "Read each controller’s computer name remotely and matched it to the expected string."
+    },
+    "Get-WindowsComponent": {
+      "line": 3429,
+      "status": "working",
+      "note": "Listed installed features and verified Group Policy, Active Directory and DNS management tools."
+    },
+    "Add-WindowsComponent": {
+      "line": 3456,
+      "status": "partial",
+      "note": "Repeated installation of the existing Group Policy Management Console. A new installation was outside this check."
+    },
+    "Remove-WindowsComponent": {
+      "line": 3485,
+      "status": "partial",
+      "note": "Requested removal of an absent Telnet client. The installation files stayed in the same state."
+    },
+    "Add-ServerManagementTool": {
+      "line": 3514,
+      "status": "partial",
+      "note": "Requested Group Policy tools that were already installed. Verified that they stayed installed."
+    },
+    "Test-WmiRepository": {
+      "line": 3568,
+      "status": "working",
+      "note": "Verified that the member server reported a healthy WMI repository."
+    },
+    "Get-WinRmListener": {
+      "line": 4226,
+      "status": "working",
+      "note": "Found an enabled HTTP listener on port 5985 on both controllers."
+    },
+    "Copy-FileToComputer": {
+      "line": 4419,
+      "status": "working",
+      "note": "Copied a file from the member server to a controller over SMB and verified its SHA-256 hash over WinRM."
+    },
+    "Get-PrivilegedAccountRisk": {
+      "line": 5289,
+      "status": "working",
+      "note": "Identified the lab administrator as an enabled, privileged member of Domain Admins."
+    },
+    "Get-KerberosRc4Risk": {
+      "line": 5372,
+      "status": "working",
+      "note": "Compared the report with the encryption settings of both controllers in Active Directory. Event logs were outside this check."
+    },
+    "Get-LapsCoverage": {
+      "line": 5479,
+      "status": "partial",
+      "note": "Verified the filter for including controllers. All three machines were unmanaged, so the lab could not verify a managed password’s expiry."
+    },
+    "Get-CertificateTemplateRisk": {
+      "line": 5539,
+      "status": "partial",
+      "note": "Verified the default WebServer template’s properties and publishing authority. The lab did not create an unsafe template to trigger a finding."
+    },
+    "Request-DomainCertificate": {
+      "line": 9171,
+      "status": "working",
+      "note": "Enrolled a Machine certificate for one member DNS name. Verified its key, name, expiry and chain. WebServer and multiple-name enrollment remain unverified."
+    },
+    "Find-DirectoryUser": {
+      "line": 6316,
+      "status": "working",
+      "note": "Found the expected test account and verified its directory name and email address."
+    },
+    "Get-DirectoryUserReport": {
+      "line": 6345,
+      "status": "working",
+      "note": "The disabled-user report returned exactly the five test accounts."
+    },
+    "Unlock-DirectoryUser": {
+      "line": 6396,
+      "status": "partial",
+      "note": "The disabled test account was already unlocked. The lab verified that response without inducing a lockout."
+    },
+    "Reset-DirectoryPassword": {
+      "line": 6542,
+      "status": "working",
+      "note": "Reset a disabled account’s password and verified its timestamp and secure return value. The account stayed disabled."
+    },
+    "Reset-PasswordExpiry": {
+      "line": 6593,
+      "status": "working",
+      "note": "Cleared the password-never-expires flag and checked the account in Active Directory."
+    },
+    "Set-HomeFolder": {
+      "line": 6786,
+      "status": "working",
+      "note": "Verified the home drive and network path saved on a test account."
+    },
+    "Find-DuplicateAddress": {
+      "line": 6826,
+      "status": "working",
+      "note": "Identified both test accounts that shared an email address."
+    },
+    "Move-StaleDirectoryUser": {
+      "line": 6642,
+      "status": "working",
+      "note": "Moved a disabled test account to an archive organizational unit and verified its new location."
+    },
+    "Remove-StaleDirectoryUser": {
+      "line": 6687,
+      "status": "working",
+      "note": "Verified the candidate list and deleted one disabled account from an isolated organizational unit."
+    },
+    "Remove-DepartedUser": {
+      "line": 6726,
+      "status": "working",
+      "note": "Deleted the disabled account and its temporary home folder. The lab had no Exchange mailbox."
+    },
+    "Get-GroupMemberReport": {
+      "line": 6904,
+      "status": "working",
+      "note": "Resolved a nested group to its individual test user."
+    },
+    "Copy-GroupMembership": {
+      "line": 6936,
+      "status": "working",
+      "note": "Copied group membership and verified the destination user’s ID in the group."
+    },
+    "Get-GroupObjectPermission": {
+      "line": 6974,
+      "status": "working",
+      "note": "Compared the number of reported permissions, including inherited entries, with the group’s access control list."
+    },
+    "Get-FolderAccessMember": {
+      "line": 7009,
+      "status": "working",
+      "note": "Resolved a folder’s group permission to its disabled member and verified the access type."
+    },
+    "Join-ComputerToDomain": {
+      "line": 7554,
+      "status": "working",
+      "note": "Joined two servers and verified each secure channel after a restart."
+    },
+    "Test-DomainTrust": {
+      "line": 7652,
+      "status": "working",
+      "note": "Verified the member server’s secure channel against both controllers."
+    },
+    "Test-RemoteSignIn": {
+      "line": 7694,
+      "status": "working",
+      "note": "Opened authenticated WinRM sessions to both controllers and checked the remote names and PowerShell versions."
+    },
+    "Get-DeletedObject": {
+      "line": 7056,
+      "status": "working",
+      "note": "Found a recently deleted test group by its original object ID."
+    },
+    "Restore-DeletedObject": {
+      "line": 7088,
+      "status": "working",
+      "note": "Restored the deleted group and verified its original ID and location."
+    },
+    "New-OrganizationalUnit": {
+      "line": 7118,
+      "status": "working",
+      "note": "Created an organizational unit and verified protection against accidental deletion."
+    },
+    "Remove-OrganizationalUnit": {
+      "line": 7158,
+      "status": "working",
+      "note": "Removed an empty, protected organizational unit and confirmed it was gone."
+    },
+    "Move-DirectoryObject": {
+      "line": 7202,
+      "status": "working",
+      "note": "Moved an existing group to an archive organizational unit and verified its new location."
+    },
+    "Get-DirectorySite": {
+      "line": 7237,
+      "status": "working",
+      "note": "Found both test sites in the directory."
+    },
+    "New-DirectorySite": {
+      "line": 7264,
+      "status": "working",
+      "note": "Created a site and verified its membership in the intended site link."
+    },
+    "Set-DirectorySite": {
+      "line": 7302,
+      "status": "working",
+      "note": "Updated a site’s location and read the change back from Active Directory."
+    },
+    "Get-SiteLink": {
+      "line": 7347,
+      "status": "working",
+      "note": "Verified the cost and both endpoints of the test site link."
+    },
+    "Set-SiteLink": {
+      "line": 7368,
+      "status": "working",
+      "note": "Changed the cost, replication interval and schedule. Verified that the final quarter-hour was enabled and the next was disabled."
+    },
+    "New-DirectorySubnet": {
+      "line": 7429,
+      "status": "working",
+      "note": "Created a subnet and verified its site assignment."
+    },
+    "Set-DirectorySubnet": {
+      "line": 7471,
+      "status": "working",
+      "note": "Moved a subnet to another site and verified the updated location."
+    },
+    "Remove-DirectorySubnet": {
+      "line": 7514,
+      "status": "working",
+      "note": "Deleted the test subnet and confirmed it was gone."
+    },
+    "Get-DomainControllerList": {
+      "line": 7732,
+      "status": "working",
+      "note": "Queried both controllers and checked their addresses, sites, operating systems and writable status."
+    },
+    "Get-FsmoRole": {
+      "line": 7752,
+      "status": "working",
+      "note": "Confirmed all five FSMO role owners from both controllers."
+    },
+    "Test-DomainControllerPort": {
+      "line": 7928,
+      "status": "working",
+      "note": "Verified that a second controller answered DNS, Kerberos, LDAP and file sharing checks."
+    },
+    "Get-ReplicationStatus": {
+      "line": 7840,
+      "status": "working",
+      "note": "Checked successful inbound replication in both directions. The problems-only report was empty."
+    },
+    "Get-ReplicationDetail": {
+      "line": 7871,
+      "status": "working",
+      "note": "Verified the domain partition and partner in the Repadmin report, then found both controllers in the summary."
+    },
+    "Start-Replication": {
+      "line": 7906,
+      "status": "working",
+      "note": "Started replication and found the new organizational unit on the second controller with the same object ID."
+    },
+    "Get-DomainPasswordPolicy": {
+      "line": 7947,
+      "status": "working",
+      "note": "Compared length, age, lockout and reversible encryption settings with the domain’s default policy."
+    },
+    "Set-DomainPasswordPolicy": {
+      "line": 7975,
+      "status": "working",
+      "note": "Applied and verified all nine preset settings, then restored and verified the original policy."
+    },
+    "Enable-DirectoryRecycleBin": {
+      "line": 8081,
+      "status": "working",
+      "note": "Enabled the Active Directory Recycle Bin and confirmed activation in the disposable forest."
+    },
+    "Install-DomainController": {
+      "line": 8105,
+      "status": "working",
+      "note": "Promoted a second controller with the AD DS role already installed. Verified both controllers and SYSVOL after restart."
+    },
+    "Export-GroupPolicyReport": {
+      "line": 8225,
+      "status": "working",
+      "note": "Exported all policies on a controller and a named policy on the member. Checked the contents of both HTML reports."
+    },
+    "Get-DnsZoneRecord": {
+      "line": 8361,
+      "status": "working",
+      "note": "Checked a known A record and its time to live in a private test zone."
+    },
+    "Set-DnsRoundRobin": {
+      "line": 8392,
+      "status": "working",
+      "note": "Replaced one A record with two and repeated the same request."
+    },
+    "Import-DnsRoundRobin": {
+      "line": 8445,
+      "status": "working",
+      "note": "Imported a CSV and verified merged IPv4 and IPv6 records plus a second name."
+    },
+    "Remove-StaleDnsRecord": {
+      "line": 8521,
+      "status": "partial",
+      "note": "Static and recent records survived. The lab had no aged record to verify deletion."
+    },
+    "Remove-DomainControllerDnsRecord": {
+      "line": 8561,
+      "status": "working",
+      "note": "Previewed and deleted a fictitious controller’s address and alias. An unrelated record remained."
+    },
+    "Register-DnsName": {
+      "line": 8602,
+      "status": "partial",
+      "note": "Requested registration and verified the member’s A record. It may have existed before the request."
+    },
+    "Get-DhcpScopeReport": {
+      "line": 8658,
+      "status": "working",
+      "note": "Compared an unused scope’s address range and capacity with DHCP server statistics."
+    },
+    "Get-DhcpLeaseReport": {
+      "line": 8678,
+      "status": "working",
+      "note": "Verified a lease inserted into the DHCP database. No client requested a lease over the network."
+    },
+    "Export-DhcpConfiguration": {
+      "line": 8701,
+      "status": "working",
+      "note": "Read the exported XML and checked the selected scope and test lease."
+    },
+    "New-DhcpScope": {
+      "line": 8731,
+      "status": "working",
+      "note": "Verified the scope’s address range, exclusions, router, DNS servers and domain."
+    },
+    "Install-DhcpRole": {
+      "line": 8837,
+      "status": "working",
+      "note": "Installed DHCP and verified domain authorization, the service and DNS update settings."
+    }
+  },
+  "gaps": {
+    "Get-LockoutSource": "The lab generated no failed sign-ins or lockout events to trace.",
+    "Test-DirectoryCredential": "The test users stayed disabled. The lab did not attempt sign-ins with those accounts.",
+    "Join-ComputerToWorkgroup": "The member server needed to stay in the domain for DHCP and certificate enrollment.",
+    "Repair-DomainTrust": "The member’s secure channel worked, so there was no broken trust to repair.",
+    "Move-FsmoRole": "All five roles stayed on the first controller throughout the run.",
+    "Invoke-FsmoSeizure": "Both controllers were online. The lab did not simulate the loss of a role owner.",
+    "Reset-KerberosKey": "The lab left the domain’s Kerberos keys unchanged.",
+    "Update-DirectorySchema": "The new forest did not need a schema upgrade.",
+    "Test-DirectoryDatabase": "This check would have stopped Active Directory on the first controller.",
+    "Reset-GroupPolicyCache": "Deleting the policy cache could have interrupted the remaining checks.",
+    "Get-VirtualMachineReport": "The lab had no Hyper-V host to query.",
+    "New-VirtualMachine": "The lab had no Hyper-V host on which to create a VM.",
+    "Add-VirtualNetworkAdapter": "The lab had no Hyper-V guest to receive a network adapter.",
+    "New-VirtualCheckpoint": "The lab had no Hyper-V guest to checkpoint."
+  }
+}

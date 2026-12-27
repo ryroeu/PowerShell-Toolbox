@@ -79,7 +79,7 @@ thead th { background: var(--surface); color: var(--muted); font-size: 12.5px; f
 tbody tr { border-top: 1px solid var(--soft-line); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 
-.filters { display: grid; grid-template-columns: minmax(0, 1fr) 220px 190px; gap: 10px; margin: 20px 0 11px; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) 212px 220px 175px; gap: 10px; margin: 20px 0 11px; }
 #function-filters { grid-template-columns: minmax(0, 1fr) 220px 155px 145px; }
 .filters > * { min-width: 0; }
 .filters label { display: block; color: var(--muted); font-size: 12.5px; font-weight: 650; }
@@ -105,8 +105,11 @@ tbody tr { border-top: 1px solid var(--soft-line); }
 .Change { color: var(--warn); }
 .Disruptive { color: var(--bad); }
 
-.totals { display: flex; flex-wrap: wrap; gap: 12px 34px; margin: 22px 0 0; padding: 0; list-style: none; }
+.totals { display: flex; flex-wrap: wrap; gap: 12px 34px; margin: 16px 0 0; padding: 0; list-style: none; }
 .totals strong { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#panel-status summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+#panel-status h2:not(:first-child) { margin-top: 32px; }
+.record-date { display: block; margin-top: 3px; font-size: 12px; }
 .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; }
 .status::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: currentColor; }
 .working { color: var(--good); }
@@ -127,7 +130,6 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px
 .footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; padding-block: 22px; }
 @media (max-width: 880px) {
   .filters, #function-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #status-filters label:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 720px) {
   .contain { width: calc(100% - 32px); }
@@ -253,6 +255,7 @@ Get-Help Get-UptimeReport -Full</code></pre>
       <div class="prose">
         <h2>Platforms</h2>
         <p>The catalog lists <span id="platform-counts">243 tools for Windows, 71 for Linux and 70 for macOS</span>. Both interfaces explain why a tool is unavailable in your session. Some Windows tools require a specific edition, server role or domain. Check <a href="#status">test history</a> for the platforms and options exercised.</p>
+        <p>On Windows Server 2025, <a href="#status?run=server">73 Toolbox commands passed their planned checks</a>. See the <a href="#status?run=gaps">14 remaining server gaps</a> before planning domain recovery or Hyper-V work.</p>
 
         <h2>Permissions</h2>
         <ul>
@@ -275,7 +278,7 @@ Get-Help Get-UptimeReport -Full</code></pre>
           <tr><td><code>GroupPolicy</code></td><td>Group Policy report</td><td>RSAT, or a domain controller</td></tr>
           <tr><td><code>DnsServer</code></td><td>DNS server tools</td><td>RSAT, or a DNS server</td></tr>
           <tr><td><code>DhcpServer</code></td><td>DHCP server tools</td><td>RSAT, or a DHCP server</td></tr>
-          <tr><td><code>ServerManager</code></td><td>Setting up a domain controller or DHCP server</td><td>Comes with Windows Server</td></tr>
+          <tr><td><code>ServerManager</code></td><td>Server roles, features and management tools, including AD DS and DHCP</td><td>Comes with Windows Server</td></tr>
           <tr><td><code>Hyper-V</code></td><td>Hyper-V tools</td><td>Windows feature</td></tr>
           <tr><td><code>BitLocker</code></td><td>Turning off BitLocker</td><td>Windows feature</td></tr>
           <tr><td><code>Microsoft.Graph.Authentication</code></td><td>Microsoft 365 and Entra</td><td>PowerShell Gallery</td></tr>
@@ -306,15 +309,26 @@ Get-Help Get-UptimeReport -Full</code></pre>
 
     <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
       <div class="prose">
-        <h2>Automated checks</h2>
-        <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/workflows/test.yml">PowerShell workflow</a> checks script syntax and catalog consistency, then runs the Pester regression suite on Windows, Linux and macOS.</p>
-        <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/51964019190">December 26, 2026 run</a> passed 69 tests on Windows, 65 on Linux and 62 on macOS, with no failures. Platform-specific tests account for the different totals. The suite uses temporary files and simulated services. One tool can have several tests.</p>
-        <h2>Earlier checks by function</h2>
+        <h2>Windows Server 2025</h2>
+        <p>On December 27, 2026, <a href="#status?run=server">all 73 planned commands</a> passed their checks on Windows Server 2025 Datacenter with PowerShell 7.7.1. Of 69 server functions previously simulated or untested, 55 now have live results. <a href="#status?run=gaps">See the 14 remaining gaps</a>.</p>
+        <p><a href="#status?run=server&amp;status=partial">Eight checks were partial</a>. For example, the unlock check used an already-unlocked account. <a href="#status?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
+        <details>
+          <summary>Lab setup and automated checks</summary>
+          <p>After fixes to ServerManager discovery, Repadmin reports and certificate authority setup, the <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/b5fab933f4297f61aac3fec3e5b5314804126b39/tests/azure/README.md">lab</a> ran 75 checks across 73 commands in a fresh domain. Domain joins and Group Policy exports each ran on two machines. All 119 selected standalone scripts passed in a separate suite.</p>
+          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/52071986449">December 27 GitHub Actions run</a> passed 101 Pester tests on Windows, 97 on Linux and 94 on macOS, with no failures. These regression tests use temporary files and simulated services. Some require a particular platform or a second checkout.</p>
+        </details>
+        <h2 id="status-results" tabindex="-1">Results by function</h2>
         <p id="status-about"></p>
       </div>
-      <ul class="totals" id="totals"></ul>
+      <ul class="totals" id="totals" aria-label="Matching functions by status"></ul>
       <div class="filters" id="status-filters">
         <label>Search<input type="search" data-filter="text" placeholder="Name, function or test note" autocomplete="off"></label>
+        <label>Test records<select data-filter="run">
+          <option value="">Latest by function</option>
+          <option value="server">Windows Server 2025</option>
+          <option value="gaps">Remaining server gaps</option>
+          <option value="earlier">December 24–25, 2026</option>
+        </select></label>
         <label>Category<select data-filter="category"><option value="">All categories</option></select></label>
         <label>Status<select data-filter="status"><option value="">Any status</option></select></label>
       </div>
@@ -401,7 +415,22 @@ Get-Help Get-UptimeReport -Full</code></pre>
       selectTab(tabs[(next + tabs.length) % tabs.length]);
     });
   });
-  addEventListener("hashchange", () => activate(true));
+  function showLinkedResults() {
+    if (location.hash.startsWith("#status?") && lists.has("status")) {
+      const heading = $("status-results");
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView();
+    }
+  }
+  addEventListener("hashchange", () => {
+    activate(true);
+    showLinkedResults();
+  });
+  for (const link of document.querySelectorAll('a[href^="#status?"]')) {
+    link.addEventListener("click", () => {
+      if (link.hash === location.hash) showLinkedResults();
+    });
+  }
   activate();
 
   function functionLink(tool, commit) {
@@ -411,16 +440,19 @@ Get-Help Get-UptimeReport -Full</code></pre>
   }
 
   // Keep the filters in the URL so a category, risk or search can be bookmarked.
-  function list(name, tools, body, extra) {
+  function list(name, tools, body, extra, { views = {}, onFilter } = {}) {
     const panel = name === "function" ? "functions" : "status";
     const inputs = [...$(name + "-filters").querySelectorAll("[data-filter]")];
     const clear = $(name + "-clear");
     const categories = [...new Set(tools.map((tool) => tool.category))];
     const select = inputs.find((input) => input.dataset.filter === "category");
     select.append(...categories.map((category) => new Option(category, category)));
-    const rows = tools.map((tool) => ({
-      tool, text: [tool.title, tool.command, tool.category, extra(tool)].join(" ").toLowerCase()
-    }));
+    const records = new Map();
+    for (const [run, items] of Object.entries({ "": tools, ...views })) {
+      records.set(run, items.map((tool) => ({
+        tool, text: [tool.title, tool.command, tool.category, extra(tool)].join(" ").toLowerCase()
+      })));
+    }
     function hash() {
       const query = new URLSearchParams();
       for (const input of inputs) {
@@ -430,6 +462,7 @@ Get-Help Get-UptimeReport -Full</code></pre>
     }
     function render() {
       const value = Object.fromEntries(inputs.map((input) => [input.dataset.filter, input.value]));
+      const rows = records.get(value.run || "");
       const words = value.text.toLowerCase().split(/\s+/).filter(Boolean);
       const found = rows.filter(({ tool, text }) =>
         (!value.category || tool.category === value.category) &&
@@ -437,6 +470,7 @@ Get-Help Get-UptimeReport -Full</code></pre>
         (!value.risk || tool.risk === value.risk) &&
         (!value.status || tool.status === value.status) &&
         words.every((word) => text.includes(word))).map(({ tool }) => tool);
+      onFilter?.(found, value.run);
       clear.disabled = !inputs.some((input) => input.value);
       $(name + "-count").textContent = found.length ? plural(found.length, "function") +
         (clear.disabled ? "" : " of " + tools.length) : "No functions match. Try another word or clear the filters.";
@@ -501,30 +535,55 @@ Get-Help Get-UptimeReport -Full</code></pre>
     $("catalog-message").hidden = true;
   }
 
-  function renderHistory(results, titles) {
-    // The test record carries its own source revision and line numbers.
-    const tools = Object.entries(results.functions).map(([command, record]) => ({
-      command, category: titles.get(command)?.category || "Archived",
-      title: titles.get(command)?.title || command, ...record
+  function renderTotals(found) {
+    const counts = new Map();
+    for (const tool of found) counts.set(tool.status, (counts.get(tool.status) || 0) + 1);
+    $("totals").replaceChildren(...Object.keys(statuses).filter((key) => counts.has(key)).map((key) =>
+      make("li", "", make("strong", key, String(counts.get(key))), statuses[key])));
+  }
+
+  function renderHistory(history, server, titles) {
+    // Keep each note and source link tied to the revision that was checked.
+    const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
+      command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
+      commit: data.commit, date, ...record
     }));
-    $("status-about").textContent = results.about;
-    const used = Object.keys(statuses).filter((status) => tools.some((tool) => tool.status === status));
-    $("totals").replaceChildren(...used.map((status) =>
-      make("li", "", make("strong", status, String(tools.filter((tool) => tool.status === status).length)), statuses[status])));
+    const earlier = snapshot(history, "Dec 24–25, 2026");
+    const tested = snapshot(server, new Date(server.date).toLocaleDateString("en-US",
+      { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }));
+    const latest = [...new Map([...earlier, ...tested].map((tool) => [tool.command, tool])).values()];
+    const gaps = earlier.filter((tool) => server.gaps[tool.command]).map((tool) => ({
+      ...tool, note: server.gaps[tool.command]
+    }));
+    const about = {
+      "": "Each function links to the version last checked. Choose a test record to compare the server results with earlier Windows 11, Debian and macOS checks.",
+      server: "Each command passed its check on " + server.platform + " with PowerShell " + server.powerShell + ". A partial test covered a limited case, such as a feature that was already installed.",
+      gaps: "These functions still lack a live server check. Each entry explains why the lab skipped it and shows the earlier test status.",
+      earlier: history.about
+    };
+    const used = Object.keys(statuses).filter((status) => latest.some((tool) => tool.status === status) ||
+      earlier.some((tool) => tool.status === status));
     $("status-filters").querySelector('[data-filter="status"]').append(...used.map((status) =>
       new Option(statuses[status], status)));
-    list("status", tools, (own) => {
+    list("status", latest, (own) => {
       const head = make("tr", "", ...["Function", "Status", "Test record"].map((text) => {
         const th = make("th", "", text);
         th.scope = "col";
         return th;
       }));
       const rows = own.map((tool) => make("tr", "",
-        make("td", "", make("span", "name", tool.title), make("code", "", functionLink(tool, results.commit))),
-        make("td", "", make("span", "status " + tool.status, statuses[tool.status])),
+        make("td", "", make("span", "name", tool.title), make("code", "", functionLink(tool, tool.commit))),
+        make("td", "", make("span", "status " + tool.status, statuses[tool.status]), make("span", "record-date", tool.date)),
         make("td", "", tool.note)));
       return make("div", "table-wrap", make("table", "", make("thead", "", head), make("tbody", "", ...rows)));
-    }, (tool) => tool.note);
+    }, (tool) => tool.note + (tool.commit === server.commit ? " " + server.platform : ""), {
+      views: { server: tested, earlier, gaps },
+      onFilter(found, run) {
+        $("status-about").textContent = about[run];
+        renderTotals(found);
+      }
+    });
+    showLinkedResults();
   }
 
   async function read(file) {
@@ -546,7 +605,8 @@ Get-Help Get-UptimeReport -Full</code></pre>
     unavailable("function", message, error);
     return new Map();
   });
-  Promise.all([read("status.json"), catalog]).then(([history, titles]) => renderHistory(history, titles))
+  Promise.all([read("status.json"), read("server-2025.json"), catalog])
+    .then(([history, server, titles]) => renderHistory(history, server, titles))
     .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));
 })();
   </script>
