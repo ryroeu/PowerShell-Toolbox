@@ -2,7 +2,7 @@
 
 The [status page](https://pwshtoolbox.com/status/?status=partial) listed 23 commands on December 27, 2026. This run covers 21. `Get-WiFiDetail` and `New-WiFiReport` were excluded because they need Wi-Fi hardware.
 
-**19 passed so far.** Two checks require real elapsed time. The table combines the first run with focused retries on disposable Windows machines in Azure Germany West Central. It excludes setup steps such as joining computers to the test domain. No production system was used.
+**19 passed and 2 were left incomplete.** Twelve passed on the first run and seven passed on focused retries in Azure Germany West Central. The lab closed the same day, before the two remaining records reached the one-day minimum. The totals exclude setup steps such as joining computers to the test domain. No production system was used.
 
 | Command | Result | Observation |
 | --- | --- | --- |
@@ -11,14 +11,14 @@ The [status page](https://pwshtoolbox.com/status/?status=partial) listed 23 comm
 | `Add-WindowsComponent` | Passed | Installed the previously absent Telnet client and verified its state in Server Manager. |
 | `Connect-VpnProfile` | Passed on retry | Connected to the private Windows IKEv2 endpoint. Verified an address from the test pool and an unchanged default route. |
 | `Get-CertificateTemplateRisk` | Passed on retry | The full report detected an unresolved editor SID on an unpublished test template. The default report omitted it. No certificates were issued from it. |
-| `Get-InactiveDirectoryComputer` | Pending | A member with a recorded logon is aging while deallocated. |
+| `Get-InactiveDirectoryComputer` | Incomplete | The member had a recorded logon. The lab closed before one day of inactivity, so a positive match remains unverified. |
 | `Get-LapsCoverage` | Passed on retry | After an actual Windows LAPS backup, the managed status and future expiration agreed with Active Directory. No passwords were read. |
 | `Get-SqlInstance` | Passed | Matched a running SQL Server 2022 Express instance against its installed name, edition, version and patch level. |
 | `Install-LatestPowerShell` | Passed on retry | Installed PowerShell 7.7.1 using WinGet in a standard local desktop session. Launched the new executable and independently verified MSIX registration. |
 | `Install-ProductKey` | Passed | Reapplied the same public KMS client key to a licensed Server 2025 Datacenter VM and confirmed activation. |
 | `New-UnattendedSetup` | Passed | Built and remounted a Server 2025 installation ISO. Verified the answer file, installation image and both boot loaders. The check did not run a full OS installation. |
 | `Register-DnsName` | Passed | Confirmed a missing A record, requested registration and observed the correct member address on the DNS server. |
-| `Remove-StaleDnsRecord` | Pending | A timestamped A record is aging in an isolated test zone. |
+| `Remove-StaleDnsRecord` | Incomplete | The timestamped A record was less than a day old. Stale-record deletion remains unverified. |
 | `Remove-StoreApp` | Passed | Removed a registered Feedback Hub package for all users and checked the remaining registrations. |
 | `Remove-WindowsComponent` | Passed | Removed the newly installed Telnet client and confirmed its payload remained available. |
 | `Repair-WmiRepository` | Passed | Reset a healthy repository, verified consistency and ran a live OS query. Recovery from corruption remains untested. |
