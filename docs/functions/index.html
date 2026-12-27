@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Search PowerShell Toolbox commands by name, platform, category and risk.">
+  <title>Functions · PowerShell Toolbox</title>
+  <link rel="canonical" href="https://pwshtoolbox.com/functions/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../toolbox.css">
+  <script defer src="../toolbox.js?v=3"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="contain masthead-inner">
+      <span class="wordmark"><span class="mark" aria-hidden="true">&gt;_</span>PowerShell Toolbox</span>
+      <a href="https://github.com/ryroeu/PowerShell-Toolbox">View on GitHub</a>
+    </div>
+  </header>
+  <div class="intro">
+    <div class="contain intro-inner">
+      <h1>PowerShell Toolbox</h1>
+      <p class="description">Explore <span id="tool-total">252</span> PowerShell tools for system administration, Active Directory and Microsoft 365. Use the terminal on Windows, Linux or macOS, or open the Windows app.</p>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Page sections">
+    <div class="contain tablist">
+      <a class="tab" id="tab-overview" href="../">Overview</a>
+      <a class="tab" id="tab-functions" href="../functions/" aria-current="page">Functions</a>
+      <a class="tab" id="tab-status" href="../status/">Status</a>
+    </div>
+  </nav>
+  <main class="contain" id="main" tabindex="-1">
+    <noscript><p class="note">Enable JavaScript to search the catalog, or read the <a href="https://github.com/ryroeu/PowerShell-Toolbox#tool-categories">category list on GitHub</a>.</p></noscript>
+    <section class="panel" id="panel-functions" aria-labelledby="tab-functions">
+      <h2>All functions</h2>
+      <p class="prose">Select a function name to open its source on GitHub. Search by command, task or module, then narrow the results by category, platform or risk.</p>
+      <div class="filters" id="function-filters">
+        <label>Search<input type="search" data-filter="text" placeholder="Try reboot, MFA or DnsServer" autocomplete="off"></label>
+        <label>Category<select data-filter="category"><option value="">All categories</option></select></label>
+        <label>Platform<select data-filter="platform"><option value="">All platforms</option><option>Windows</option><option>Linux</option><option value="MacOS">macOS</option></select></label>
+        <label>Risk<select data-filter="risk"><option value="">All risks</option><option>Read</option><option>Change</option><option>Disruptive</option></select></label>
+      </div>
+      <div class="list-header">
+        <p class="count" id="function-count" role="status">Loading tools…</p>
+        <button class="clear" id="function-clear" disabled>Clear filters</button>
+      </div>
+      <div id="function-list"></div>
+    </section>
+  </main>
+  <footer>
+    <div class="contain footer-inner"><a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/LICENSE">MIT License</a><a href="https://github.com/ryroeu/PowerShell-Toolbox/issues">Report a problem</a></div>
+  </footer>
+</body>
+</html>

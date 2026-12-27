@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Browse PowerShell Toolbox test history, Windows Server results and coverage gaps.">
+  <title>Status · PowerShell Toolbox</title>
+  <link rel="canonical" href="https://pwshtoolbox.com/status/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../toolbox.css">
+  <script defer src="../toolbox.js?v=3"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="contain masthead-inner">
+      <span class="wordmark"><span class="mark" aria-hidden="true">&gt;_</span>PowerShell Toolbox</span>
+      <a href="https://github.com/ryroeu/PowerShell-Toolbox">View on GitHub</a>
+    </div>
+  </header>
+  <div class="intro">
+    <div class="contain intro-inner">
+      <h1>PowerShell Toolbox</h1>
+      <p class="description">Explore <span id="tool-total">252</span> PowerShell tools for system administration, Active Directory and Microsoft 365. Use the terminal on Windows, Linux or macOS, or open the Windows app.</p>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Page sections">
+    <div class="contain tablist">
+      <a class="tab" id="tab-overview" href="../">Overview</a>
+      <a class="tab" id="tab-functions" href="../functions/">Functions</a>
+      <a class="tab" id="tab-status" href="../status/" aria-current="page">Status</a>
+    </div>
+  </nav>
+  <main class="contain" id="main" tabindex="-1">
+    <noscript><p class="note">Enable JavaScript to search the catalog, or read the <a href="https://github.com/ryroeu/PowerShell-Toolbox#tool-categories">category list on GitHub</a>.</p></noscript>
+    <section class="panel" id="panel-status" aria-labelledby="tab-status">
+      <div class="prose">
+        <h2>Windows Server 2025</h2>
+        <p>On December 27, 2026, the expanded lab ran <a href="../status/?run=server">90 checks across 86 commands</a> on Windows Server 2025 Datacenter with PowerShell 7.7.1. <strong>89 checks passed on the first run.</strong> The <a href="../status/?run=server&amp;text=Get-VirtualDiskHealth">Hyper-V disk chain check</a> passed on a second host after the test was updated to wait for Hyper-V to report the new disk path.</p>
+        <p>Of 69 previously untested or simulated server commands, 59 now have live results. <a href="../status/?run=gaps">Ten gaps remain</a>. The lab recorded <a href="../status/?run=skipped">10 explicit skips</a> separately from the 90 checks.</p>
+        <p><a href="../status/?run=server&amp;status=partial">Nine commands had limited tests</a>. For example, the inactive computer check used a newly created account. The Hyper-V tests used powered-off VMs without a guest OS. <a href="../status/?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
+        <details>
+          <summary>Lab setup and automated checks</summary>
+          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/README.md">expanded lab</a> used two domain controllers and a member server with nested Hyper-V. Domain joins, Group Policy reports, offboarding and server triage each had two cases. The results below count each command once.</p>
+          <p>A separate check on the second controller verified the revised setup checklist and triage output. It also loaded 11 Windows app forms, ran the checklist in the background and verified the audit log. Opening a form did not exercise the underlying command.</p>
+          <p>The <a href="../status/?run=archive">earlier server run</a> passed all 75 checks across 73 commands at the <a href="https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39">earlier revision</a>. All 119 selected standalone scripts passed in a separate suite.</p>
+          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/52071986449">earlier December 27 GitHub Actions run</a> passed 101 Pester tests on Windows, 97 on Linux and 94 on macOS, with no failures. These regression tests use temporary files and simulated services. Some require a particular platform or a second checkout.</p>
+        </details>
+        <h2 id="status-results" tabindex="-1">Results by function</h2>
+        <p id="status-about"></p>
+      </div>
+      <ul class="totals" id="totals" aria-label="Matching functions by status"></ul>
+      <div class="filters" id="status-filters">
+        <label>Search<input type="search" data-filter="text" placeholder="Name, function or test note" autocomplete="off"></label>
+        <label>Test records<select data-filter="run">
+          <option value="">Latest by function</option>
+          <option value="server">Windows Server 2025</option>
+          <option value="gaps">Remaining server gaps</option>
+          <option value="skipped">Skipped server checks</option>
+          <option value="archive">Earlier server run</option>
+          <option value="earlier">December 24–25, 2026</option>
+        </select></label>
+        <label>Category<select data-filter="category"><option value="">All categories</option></select></label>
+        <label>Status<select data-filter="status"><option value="">Any status</option></select></label>
+      </div>
+      <div class="list-header">
+        <p class="count" id="status-count" role="status">Loading test history…</p>
+        <button class="clear" id="status-clear" disabled>Clear filters</button>
+      </div>
+      <div id="status-list"></div>
+    </section>
+  </main>
+  <footer>
+    <div class="contain footer-inner"><a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/LICENSE">MIT License</a><a href="https://github.com/ryroeu/PowerShell-Toolbox/issues">Report a problem</a></div>
+  </footer>
+</body>
+</html>

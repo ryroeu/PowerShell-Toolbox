@@ -1,59 +1,25 @@
-(async () => {
+(() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  // The three Pages sites share the markup and data published alongside this script.
   const source = new URL(".", document.currentScript.src);
-  if (source.origin !== location.origin) {
-    try {
-      const response = await fetch(source);
-      if (!response.ok) throw new Error("Site returned " + response.status);
-      const page = new DOMParser().parseFromString(await response.text(), "text/html");
-      if (!page.getElementById("panel-overview")) throw new Error("Missing Toolbox content");
-      document.body.replaceWith(page.body);
-    } catch (error) {
-      console.error(error);
-      $("loading").textContent = "The site could not be loaded. Reload the page to try again.";
-      return;
-    }
-  }
 
-  const tabs = [...document.querySelectorAll(".tab")];
-  const pages = new Map(tabs.map((tab) => [tab.id.slice(4), new URL(tab.href)]));
-  const byHost = new Map([...pages].map(([name, url]) => [url.hostname, name]));
-  const current = byHost.get(location.hostname);
-  const preview = !current;
-
-  // Preserve old #functions and #status bookmarks, including their filters.
-  function legacyRoute() {
-    return /^#(overview|functions|status)(\?.*)?$/.exec(location.hash);
-  }
-  function redirect() {
-    if (preview) return false;
-    const route = legacyRoute();
-    // Older GitHub Pages redirects can still send visitors to HTTP.
-    if (!route && location.protocol === "https:") return false;
-    const target = new URL(pages.get(route?.[1] || current));
-    target.search = route ? route[2] || "" : location.search;
-    if (!route) target.hash = location.hash;
-    if (target.origin === location.origin && target.search === location.search) {
+  // Keep bookmarked tab links and their filters working on the new paths.
+  function followBookmark() {
+    const route = /^#(overview|functions|status)(\?.*)?$/.exec(location.hash);
+    const upgrade = location.hostname === "pwshtoolbox.com" && location.protocol === "http:";
+    if (!route && !upgrade) return false;
+    const target = new URL(route ? $("tab-" + route[1]).href : location.href);
+    if (route) target.search = route[2] || "";
+    if (upgrade) target.protocol = "https:";
+    if (target.origin === location.origin && target.pathname === location.pathname && target.search === location.search) {
       history.replaceState(null, "", target.pathname + target.search);
       return false;
     }
     location.replace(target);
     return true;
   }
-  if (redirect()) return;
-
-  // A local HTTP server can still preview all sections without DNS or a build.
-  function pageURL(name, search) {
-    return (preview ? "#" + name : pages.get(name).href) + search;
-  }
-  if (preview) {
-    for (const link of document.querySelectorAll("a[href]")) {
-      const name = byHost.get(link.hostname);
-      if (name) link.href = pageURL(name, link.search);
-    }
-  }
+  if (followBookmark()) return;
+  addEventListener("hashchange", followBookmark);
 
   const make = (tag, className, ...children) => {
     const element = document.createElement(tag);
@@ -90,36 +56,6 @@
     }
   }
 
-  const lists = new Map();
-  let active;
-  let search;
-  function activate() {
-    const route = legacyRoute();
-    active = current || route?.[1] || "overview";
-    search = preview ? route?.[2] || "" : location.search;
-    for (const tab of tabs) {
-      const name = tab.id.slice(4);
-      if (name === active) tab.setAttribute("aria-current", "page");
-      else tab.removeAttribute("aria-current");
-      $("panel-" + name).hidden = name !== active;
-    }
-    lists.get(active)?.(new URLSearchParams(search));
-  }
-  function showLinkedResults() {
-    if (active === "status" && search && lists.has("status") && location.hash !== "#main") {
-      const heading = $("status-results");
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView();
-    }
-  }
-  addEventListener("hashchange", () => {
-    if (redirect() || !preview || (location.hash && !legacyRoute())) return;
-    activate();
-    showLinkedResults();
-  });
-  activate();
-  if (location.hash === "#main") $("main").focus();
-
   function functionLink(tool, commit) {
     const link = make("a", "", tool.command);
     link.href = "https://github.com/ryroeu/PowerShell-Toolbox/blob/" + commit + "/AdminToolbox.ps1#L" + tool.line;
@@ -128,7 +64,6 @@
 
   // Keep the filters in the URL so a category, risk or search can be bookmarked.
   function list(name, tools, body, extra, { views = {}, onFilter } = {}) {
-    const panel = name === "function" ? "functions" : "status";
     const inputs = [...$(name + "-filters").querySelectorAll("[data-filter]")];
     const clear = $(name + "-clear");
     const categories = [...new Set(tools.map((tool) => tool.category))];
@@ -145,8 +80,7 @@
       for (const input of inputs) {
         if (input.value) query.set(input.dataset.filter, input.value);
       }
-      // replaceState must stay on the current origin, including during local preview.
-      return (preview ? "#" + panel : "/") + (query.size ? "?" + query : "");
+      return location.pathname + (query.size ? "?" + query : "");
     }
     function render() {
       const value = Object.fromEntries(inputs.map((input) => [input.dataset.filter, input.value]));
@@ -184,8 +118,7 @@
       history.replaceState(null, "", filterURL());
       inputs[0].focus();
     });
-    lists.set(panel, apply);
-    apply(new URLSearchParams(active === panel ? search : ""));
+    apply(new URLSearchParams(location.search));
   }
 
   function renderOverview(tools) {
@@ -202,7 +135,7 @@
     $("categories").replaceChildren(...[...new Set(tools.map((tool) => tool.category))].map((category) => {
       const own = tools.filter((tool) => tool.category === category);
       const link = make("a", "", category);
-      link.href = pageURL("functions", "?" + new URLSearchParams({ category }));
+      link.href = $("tab-functions").href + "?" + new URLSearchParams({ category });
       return make("tr", "", make("td", "", link), make("td", "num", String(own.length)),
         make("td", "", [...new Set(own.map((tool) => tool.group))].join(", ")));
     }));
@@ -277,7 +210,11 @@
         renderTotals(found);
       }
     });
-    showLinkedResults();
+    if (location.search && !location.hash) {
+      const heading = $("status-results");
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView();
+    }
   }
 
   async function read(file) {
@@ -292,16 +229,16 @@
   }
   const catalog = read("catalog.json").then((data) => {
     $("tool-total").textContent = data.tools.length;
-    if (preview || active === "overview") renderOverview(data.tools);
-    if (preview || active === "functions") renderFunctions(data);
+    if ($("panel-overview")) renderOverview(data.tools);
+    if ($("panel-functions")) renderFunctions(data);
     return new Map(data.tools.map((tool) => [tool.command, tool]));
   }).catch((error) => {
     const message = "The catalog could not be loaded. Reload the page to try again.";
-    $("catalog-message").textContent = message;
-    unavailable("function", message, error);
+    if ($("catalog-message")) $("catalog-message").textContent = message;
+    if ($("panel-functions")) unavailable("function", message, error);
     return new Map();
   });
-  if (!preview && active !== "status") return;
+  if (!$("panel-status")) return;
   Promise.all([read("status.json"), read("server-2025.json"), catalog])
     .then(([history, server, titles]) => renderHistory(history, server, titles))
     .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));

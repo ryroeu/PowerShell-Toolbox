@@ -1,6 +1,6 @@
 # Azure follow-up for the Partial Test list
 
-The [status page](https://status.pwshtoolbox.com/?status=partial) listed 23 commands on December 27, 2026. This run covers 21. `Get-WiFiDetail` and `New-WiFiReport` were excluded because they need Wi-Fi hardware.
+The [status page](https://pwshtoolbox.com/status/?status=partial) listed 23 commands on December 27, 2026. This run covers 21. `Get-WiFiDetail` and `New-WiFiReport` were excluded because they need Wi-Fi hardware.
 
 **18 passed so far.** One recovery check is in progress and two require real elapsed time. The table combines the first run with focused retries on disposable Windows machines in Azure Germany West Central. It excludes setup steps such as joining computers to the test domain. No production system was used.
 
