@@ -1,6 +1,6 @@
 # PowerShell-Toolbox
 
-[Get started](https://ryroeu.github.io/PowerShell-Toolbox/) · [Browse the tools](https://ryroeu.github.io/PowerShell-Toolbox/#functions) · [Test history](https://ryroeu.github.io/PowerShell-Toolbox/#status) · [Windows Server results](#windows-server-2025)
+[Get started](https://overview.pwshtoolbox.com/) · [Browse the tools](https://functions.pwshtoolbox.com/) · [Test history](https://status.pwshtoolbox.com/) · [Windows Server results](#windows-server-2025)
 
 The toolbox offers 252 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
@@ -141,7 +141,7 @@ Rename-CloudUser @parameters
 | Linux | 71 |
 | macOS | 70 |
 
-These counts describe the platforms listed in the catalog. The [test history by function](https://ryroeu.github.io/PowerShell-Toolbox/#status) shows which platforms and options were exercised. Tools that cannot run in your session stay in the list in gray, with the reason, such as "needs Windows" or "needs an administrator". Some Windows tools also need a particular edition, a server role or a domain.
+These counts describe the platforms listed in the catalog. The [test history by function](https://status.pwshtoolbox.com/) shows which platforms and options were exercised. Tools that cannot run in your session stay in the list in gray, with the reason, such as "needs Windows" or "needs an administrator". Some Windows tools also need a particular edition, a server role or a domain.
 
 ## Tool categories
 
@@ -237,21 +237,27 @@ The scripts do not settle these points, so check them before you rely on them:
 
 For category-by-category editing, run `./scripts/Sync-ToolboxSource.ps1 Expand`. Edit the section files in the local `.toolbox-src` directory, then run `./scripts/Sync-ToolboxSource.ps1 Build` before updating the catalog. The build checks syntax and stops if the standalone file changed independently. Commit the rebuilt `AdminToolbox.ps1`. The section files stay local.
 
+## Website
+
+[pwshtoolbox.com](https://pwshtoolbox.com/) opens Overview. The three GitHub Pages sites for [Overview](https://github.com/ryroeu/PowerShell-Toolbox-Overview), [All functions](https://github.com/ryroeu/PowerShell-Toolbox-Functions) and [Test history](https://github.com/ryroeu/PowerShell-Toolbox-Status) load their content from this repository's [docs](docs) directory. Publish changes here once for all three sites.
+
+To preview the site locally, serve `docs` with an HTTP server such as `python3 -m http.server 8000 --directory docs --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). The tabs use local links during preview.
+
 ## Validation
 
 ### Windows Server 2025
 
-On December 27, 2026, the expanded Windows Server 2025 Datacenter lab ran [90 checks across 86 Toolbox commands](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=server) using PowerShell 7.7.1. **89 checks passed on the first run.** The virtual disk check passed on a second host after the test was updated to wait for Hyper-V to publish the new active disk path. The lab recorded 10 explicit skips separately. The [test records](docs/server-2025.json) preserve the initial result and identify the tested scripts by SHA-256.
+On December 27, 2026, the expanded Windows Server 2025 Datacenter lab ran [90 checks across 86 Toolbox commands](https://status.pwshtoolbox.com/?run=server) using PowerShell 7.7.1. **89 checks passed on the first run.** The virtual disk check passed on a second host after the test was updated to wait for Hyper-V to publish the new active disk path. The lab recorded 10 explicit skips separately. The [test records](docs/server-2025.json) preserve the initial result and identify the tested scripts by SHA-256.
 
 | What the lab verified | Result |
 | --- | --- |
-| Previously simulated or untested server commands | 59 of 69 now have a live check. [10 remain unverified](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=gaps), including domain recovery and schema changes. |
+| Previously simulated or untested server commands | 59 of 69 now have a live check. [10 remain unverified](https://status.pwshtoolbox.com/?run=gaps), including domain recovery and schema changes. |
 | Active Directory and Group Policy | Two controllers replicated a new organizational unit. The lab checked controller health, backed up policies, compared two unlinked policies and exported a test user's group memberships before deletion. |
 | Hyper-V | The lab created two powered-off VMs, checked hardware presets and a private copy of a template, added a network adapter and inspected a new checkpoint. The disks contained no guest OS. |
 | DNS, DHCP and remote administration | The lab checked record changes, a DHCP scope and a synthetic lease. A file copied between servers matched the original SHA-256 hash. |
 | Certificate enrollment | The member received a `Machine` certificate for one DNS name. The lab verified the private key and certificate chain. Enrollment with `WebServer` or multiple DNS names remains unverified. |
 
-Nine commands had [limited coverage](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=server&status=partial). For example, the inactive computer test checked a new computer account and controller exclusions. It did not use an account that had actually been idle for 90 days. The [earlier 73-command run](https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39) passed all 75 planned checks.
+Nine commands had [limited coverage](https://status.pwshtoolbox.com/?run=server&status=partial). For example, the inactive computer test checked a new computer account and controller exclusions. It did not use an account that had actually been idle for 90 days. The [earlier 73-command run](https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39) passed all 75 planned checks.
 
 The [integration lab guide](tests/azure/README.md) explains how to inspect the plan offline and run the billable Azure lab. A separate run of the [119 selected standalone scripts](tests/azure/snippets.sha256) in the same domain also passed. Those scripts are counted separately from the Toolbox.
 

@@ -6,169 +6,9 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="Browse PowerShell administration tools for Windows, Linux, macOS and Microsoft 365. Find commands by platform, category and risk, and check their requirements and test history.">
   <title>PowerShell Toolbox</title>
-  <style>
-:root {
-  color-scheme: dark;
-  --bg: #000000;
-  --panel: #0a0b0d;
-  --surface: #111316;
-  --line: #263442;
-  --soft-line: #18212a;
-  --fg: #b9dcfb;
-  --muted: #8fb6da;
-  --subtle: #7499bb;
-  --accent: #7ab8f5;
-  --accent-ink: #07121d;
-  --good: #6fdc9a;
-  --warn: #f2c35b;
-  --bad: #ff8a80;
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-synthesis: none;
-}
-*, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.6; }
-[hidden] { display: none !important; }
-a { color: var(--accent); text-underline-offset: 3px; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-button, input, select { font: inherit; }
-.contain { width: min(1120px, calc(100% - 80px)); margin-inline: auto; }
-.skip-link { position: absolute; z-index: 3; top: 12px; left: 20px; padding: 10px 14px; transform: translateY(-180%); background: var(--accent); color: var(--accent-ink); }
-.skip-link:focus { transform: none; }
-#main, .panel, .panel h2 { scroll-margin-top: 64px; }
-
-.masthead { border-bottom: 1px solid var(--line); }
-.masthead-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 65px; }
-.wordmark { display: inline-flex; gap: 11px; align-items: center; font: 750 14px/1 var(--mono); letter-spacing: .04em; color: var(--fg); }
-.mark { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font: 800 14px/1 var(--mono); }
-.masthead a { font-size: 13px; font-weight: 650; text-decoration: none; }
-.masthead a:hover { text-decoration: underline; }
-
-.intro { position: relative; overflow: hidden; background: radial-gradient(ellipse at 84% 0%, #13202e 0, transparent 55%); }
-.intro::before { content: ""; position: absolute; inset: 0 0 auto auto; width: 40%; height: 100%; background: repeating-linear-gradient(90deg, transparent 0 29px, #7ab8f50d 29px 30px), repeating-linear-gradient(0deg, transparent 0 29px, #7ab8f50d 29px 30px); mask-image: linear-gradient(140deg, transparent 11%, #000 85%); pointer-events: none; }
-.intro-inner { position: relative; padding-block: 51px 40px; }
-h1 { margin: 0; color: var(--accent); font-size: clamp(34px, 6.4vw, 72px); font-weight: 750; line-height: 1.08; letter-spacing: -.03em; }
-.description { max-width: 680px; margin: 18px 0 0; font-size: clamp(16px, 1.7vw, 20px); line-height: 1.55; }
-
-.tabs { position: sticky; z-index: 2; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); }
-.tablist { display: flex; gap: clamp(12px, 3.5vw, 28px); overflow-x: auto; }
-.tab { padding: 15px 0 13px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 15px; font-weight: 650; cursor: pointer; white-space: nowrap; }
-.tab:hover { color: var(--fg); }
-.tab[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
-.tab:focus-visible { outline-width: 1px; outline-offset: -1px; }
-
-.panel { padding-block: 40px 72px; }
-h2 { margin: 52px 0 12px; color: var(--accent); font-size: 25px; font-weight: 720; line-height: 1.25; letter-spacing: -.025em; }
-h2:first-child { margin-top: 0; }
-.panel > div.prose:not(:first-child) { margin-top: 40px; }
-h3 { margin: 26px 0 8px; font-size: 17px; font-weight: 700; line-height: 1.35; }
-.prose { max-width: 760px; }
-.prose p, .prose li { color: var(--fg); }
-.prose li { margin-block: 5px; }
-.prose ul, .prose ol { padding-left: 22px; }
-code { font: .9em var(--mono); color: var(--accent); overflow-wrap: anywhere; }
-pre { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-pre code { flex: 1; min-width: 0; overflow-x: auto; padding-block: 4px; color: var(--fg); font-size: 13.5px; line-height: 1.65; overflow-wrap: normal; }
-.copy { padding: 5px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--accent); font: 600 12px/1.5 system-ui, sans-serif; cursor: pointer; }
-.copy:hover { border-color: var(--accent); }
-.note { padding: 13px 16px; border: 1px solid #6b5626; border-radius: 8px; background: #14100544; }
-.table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
-th, td { padding: 10px 15px; text-align: left; vertical-align: top; }
-thead th { background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 650; white-space: nowrap; }
-tbody tr { border-top: 1px solid var(--soft-line); }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
-
-.filters { display: grid; grid-template-columns: minmax(0, 1fr) 212px 220px 175px; gap: 10px; margin: 20px 0 11px; }
-#function-filters { grid-template-columns: minmax(0, 1fr) 220px 155px 145px; }
-.filters > * { min-width: 0; }
-.filters label { display: block; color: var(--muted); font-size: 12.5px; font-weight: 650; }
-.filters input, .filters select { display: block; width: 100%; height: 43px; margin-top: 5px; padding: 0 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--fg); font-size: 14px; font-weight: 400; }
-.filters input::placeholder { color: var(--subtle); }
-.list-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.count { margin: 0; color: var(--muted); font-size: 13px; }
-.clear { color: var(--accent); background: none; border: 0; padding: 5px 0; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
-.clear:disabled { visibility: hidden; }
-.group { overflow: hidden; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
-.group h3 { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding: 10px 15px; background: var(--surface); font-size: 14px; }
-.group h3 span { color: var(--muted); font-weight: 400; font-size: 13px; }
-.group ul { margin: 0; padding: 0; list-style: none; }
-.tool { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 4px 24px; padding: 12px 15px; border-top: 1px solid var(--soft-line); }
-.tool-name { font-size: 14.5px; font-weight: 650; }
-.tool-name a { margin-left: 8px; font: 12.5px var(--mono); overflow-wrap: anywhere; }
-.tool p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
-.tool-side { color: var(--muted); font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere; }
-.tool .warning { margin-top: 6px; border-left: 2px solid currentColor; padding-left: 10px; }
-.tool .warning.Change { border-color: var(--warn); }
-.tool .warning.Disruptive { border-color: var(--bad); }
-.tool-side strong { display: block; font-weight: 650; }
-.Change { color: var(--warn); }
-.Disruptive { color: var(--bad); }
-
-.totals { display: flex; flex-wrap: wrap; gap: 12px 34px; margin: 16px 0 0; padding: 0; list-style: none; }
-.totals strong { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-#panel-status summary { cursor: pointer; color: var(--accent); font-weight: 650; }
-#panel-status h2:not(:first-child) { margin-top: 32px; }
-.record-date { display: block; margin-top: 3px; font-size: 12px; }
-.status { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; }
-.status::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: currentColor; }
-.working { color: var(--good); }
-.partial { color: var(--warn); }
-.failing { color: var(--bad); }
-.simulated { color: var(--accent); }
-.untested { color: var(--muted); }
-.untested.status::before { border: 1.5px solid currentColor; background: none; }
-.group table { table-layout: fixed; }
-.group .table-wrap { margin: 0; border: 0; border-radius: 0; }
-.group th:first-child { width: 36%; }
-.group th:nth-child(2) { width: 170px; }
-.group td code { display: block; font-size: 12.5px; }
-.group td { color: var(--muted); font-size: 13.5px; }
-.group td .name { color: var(--fg); font-weight: 650; }
-
-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-.footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; padding-block: 22px; }
-@media (max-width: 880px) {
-  .filters, #function-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 720px) {
-  .contain { width: calc(100% - 32px); }
-  .intro-inner { padding-block: 34px 28px; }
-  .tab { font-size: clamp(13px, 3.7vw, 15px); }
-  .masthead-inner { gap: 12px; }
-  .masthead a { flex-shrink: 0; }
-  .wordmark { font-size: 13px; line-height: 1.3; }
-  .mark { flex-shrink: 0; }
-  #function-filters label:first-child, #function-filters label:nth-child(2) { grid-column: 1 / -1; }
-  .filters input, .filters select { font-size: 16px; }
-  th, td { padding: 9px 10px; }
-  .table-wrap td code { overflow-wrap: anywhere; }
-  .panel { padding-block: 28px 48px; }
-  .tool { grid-template-columns: 1fr; }
-  .tool-name a { display: block; margin-left: 0; }
-  .tool-side strong { display: inline; }
-  .group table, .group tbody, .group tr, .group td { display: block; width: auto !important; }
-  .group thead { display: none; }
-  .group tr { padding: 11px 15px; }
-  .group td { padding: 2px 0; }
-}
-@media (max-width: 480px) {
-  #status-filters { grid-template-columns: minmax(0, 1fr); }
-  pre { gap: 8px; padding: 10px; }
-  pre code { font-size: 12.5px; }
-  .overview-table table, .overview-table tbody, .overview-table tr, .overview-table td { display: block; }
-  .overview-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .overview-table tr { padding: 12px; }
-  .overview-table tr:first-child { border-top: 0; }
-  .overview-table td { padding: 2px 0; }
-  .overview-table td:first-child { font-weight: 650; }
-  .overview-table:not(.modules) tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
-  .overview-table tr td:last-child { grid-column: 1 / -1; color: var(--muted); }
-  .overview-table .num::after { content: " tools"; }
-  .modules td:last-child::before { content: "How to get it"; display: block; margin-top: 4px; font-size: 12px; font-weight: 650; }
-  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 14px; }
-}
-  </style>
+  <link rel="canonical" href="https://overview.pwshtoolbox.com/">
+  <link rel="stylesheet" href="toolbox.css">
+  <script defer src="toolbox.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -184,16 +24,16 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px
       <p class="description">Explore <span id="tool-total">252</span> PowerShell tools for system administration, Active Directory and Microsoft 365. Use the terminal on Windows, Linux or macOS, or open the Windows app.</p>
     </div>
   </div>
-  <div class="tabs">
-    <div class="contain tablist" role="tablist" aria-label="Page sections">
-      <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
-      <button class="tab" role="tab" id="tab-functions" aria-controls="panel-functions" aria-selected="false" tabindex="-1">All functions</button>
-      <button class="tab" role="tab" id="tab-status" aria-controls="panel-status" aria-selected="false" tabindex="-1">Test history</button>
+  <nav class="tabs" aria-label="Page sections">
+    <div class="contain tablist">
+      <a class="tab" id="tab-overview" href="https://overview.pwshtoolbox.com/" aria-current="page">Overview</a>
+      <a class="tab" id="tab-functions" href="https://functions.pwshtoolbox.com/">All functions</a>
+      <a class="tab" id="tab-status" href="https://status.pwshtoolbox.com/">Test history</a>
     </div>
-  </div>
+  </nav>
   <main class="contain" id="main" tabindex="-1">
     <noscript><p class="note">Enable JavaScript to search the catalog, or read the <a href="https://github.com/ryroeu/PowerShell-Toolbox#tool-categories">category list on GitHub</a>.</p></noscript>
-    <section class="panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <section class="panel" id="panel-overview" aria-labelledby="tab-overview">
       <div class="prose">
         <h2>Get started</h2>
         <p>Use <strong>PowerShell 7.4 or later</strong>. Run <code>$PSVersionTable.PSVersion</code> to check your version. Windows PowerShell 5.1 cannot run the toolbox.</p>
@@ -228,9 +68,9 @@ Get-Help Get-UptimeReport -Full</code></pre>
       <div class="table-wrap overview-table"><table aria-label="Toolbox risk levels">
         <thead><tr><th scope="col">Risk</th><th scope="col" class="num">Tools</th><th scope="col">Menu and app behavior</th></tr></thead>
         <tbody>
-          <tr><td><a href="#functions?risk=Read">Read</a></td><td class="num" data-risk="Read">118</td><td>Runs immediately. Some tools save reports or backups. Opting in to Microsoft Update registers the service without a prompt.</td></tr>
-          <tr><td><a class="Change" href="#functions?risk=Change">Change</a></td><td class="num" data-risk="Change">88</td><td>Shows a warning. Answer <code>y</code> in the terminal or select <strong>Go ahead</strong> in the app to continue.</td></tr>
-          <tr><td><a class="Disruptive" href="#functions?risk=Disruptive">Disruptive</a></td><td class="num" data-risk="Disruptive">46</td><td>Requires you to type <code>RUN</code> in capitals. These tools can delete data, lock users out or interrupt connectivity.</td></tr>
+          <tr><td><a href="https://functions.pwshtoolbox.com/?risk=Read">Read</a></td><td class="num" data-risk="Read">118</td><td>Runs immediately. Some tools save reports or backups. Opting in to Microsoft Update registers the service without a prompt.</td></tr>
+          <tr><td><a class="Change" href="https://functions.pwshtoolbox.com/?risk=Change">Change</a></td><td class="num" data-risk="Change">88</td><td>Shows a warning. Answer <code>y</code> in the terminal or select <strong>Go ahead</strong> in the app to continue.</td></tr>
+          <tr><td><a class="Disruptive" href="https://functions.pwshtoolbox.com/?risk=Disruptive">Disruptive</a></td><td class="num" data-risk="Disruptive">46</td><td>Requires you to type <code>RUN</code> in capitals. These tools can delete data, lock users out or interrupt connectivity.</td></tr>
         </tbody>
       </table></div>
 
@@ -256,8 +96,8 @@ Get-Help Get-UptimeReport -Full</code></pre>
 
       <div class="prose">
         <h2>Platforms</h2>
-        <p>The catalog lists <span id="platform-counts">252 tools for Windows, 71 for Linux and 70 for macOS</span>. Both interfaces explain why a tool is unavailable in your session. Some Windows tools require a specific edition, server role or domain. Check <a href="#status">test history</a> for the platforms and options exercised.</p>
-        <p>The Windows Server 2025 lab ran <a href="#status?run=server">90 checks across 86 commands</a>. Review the <a href="#status?run=server&amp;text=Get-VirtualDiskHealth">virtual disk result</a> and <a href="#status?run=gaps">10 remaining gaps</a> before planning Hyper-V or domain recovery work.</p>
+        <p>The catalog lists <span id="platform-counts">252 tools for Windows, 71 for Linux and 70 for macOS</span>. Both interfaces explain why a tool is unavailable in your session. Some Windows tools require a specific edition, server role or domain. Check <a href="https://status.pwshtoolbox.com/">test history</a> for the platforms and options exercised.</p>
+        <p>The Windows Server 2025 lab ran <a href="https://status.pwshtoolbox.com/?run=server">90 checks across 86 commands</a>. Review the <a href="https://status.pwshtoolbox.com/?run=server&amp;text=Get-VirtualDiskHealth">virtual disk result</a> and <a href="https://status.pwshtoolbox.com/?run=gaps">10 remaining gaps</a> before planning Hyper-V or domain recovery work.</p>
 
         <h2>Permissions</h2>
         <ul>
@@ -294,7 +134,7 @@ Get-Help Get-UptimeReport -Full</code></pre>
       </table></div>
     </section>
 
-    <section class="panel" id="panel-functions" role="tabpanel" aria-labelledby="tab-functions" hidden>
+    <section class="panel" id="panel-functions" aria-labelledby="tab-functions" hidden>
       <h2>All functions</h2>
       <p class="prose">Select a function name to open its source on GitHub. Search by command, task or module, then narrow the results by category, platform or risk.</p>
       <div class="filters" id="function-filters">
@@ -310,17 +150,17 @@ Get-Help Get-UptimeReport -Full</code></pre>
       <div id="function-list"></div>
     </section>
 
-    <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
+    <section class="panel" id="panel-status" aria-labelledby="tab-status" hidden>
       <div class="prose">
         <h2>Windows Server 2025</h2>
-        <p>On December 27, 2026, the expanded lab ran <a href="#status?run=server">90 checks across 86 commands</a> on Windows Server 2025 Datacenter with PowerShell 7.7.1. <strong>89 checks passed on the first run.</strong> The <a href="#status?run=server&amp;text=Get-VirtualDiskHealth">Hyper-V disk chain check</a> passed on a second host after the test was updated to wait for Hyper-V to report the new disk path.</p>
-        <p>Of 69 previously untested or simulated server commands, 59 now have live results. <a href="#status?run=gaps">Ten gaps remain</a>. The lab recorded <a href="#status?run=skipped">10 explicit skips</a> separately from the 90 checks.</p>
-        <p><a href="#status?run=server&amp;status=partial">Nine commands had limited tests</a>. For example, the inactive computer check used a newly created account. The Hyper-V tests used powered-off VMs without a guest OS. <a href="#status?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
+        <p>On December 27, 2026, the expanded lab ran <a href="https://status.pwshtoolbox.com/?run=server">90 checks across 86 commands</a> on Windows Server 2025 Datacenter with PowerShell 7.7.1. <strong>89 checks passed on the first run.</strong> The <a href="https://status.pwshtoolbox.com/?run=server&amp;text=Get-VirtualDiskHealth">Hyper-V disk chain check</a> passed on a second host after the test was updated to wait for Hyper-V to report the new disk path.</p>
+        <p>Of 69 previously untested or simulated server commands, 59 now have live results. <a href="https://status.pwshtoolbox.com/?run=gaps">Ten gaps remain</a>. The lab recorded <a href="https://status.pwshtoolbox.com/?run=skipped">10 explicit skips</a> separately from the 90 checks.</p>
+        <p><a href="https://status.pwshtoolbox.com/?run=server&amp;status=partial">Nine commands had limited tests</a>. For example, the inactive computer check used a newly created account. The Hyper-V tests used powered-off VMs without a guest OS. <a href="https://status.pwshtoolbox.com/?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
         <details>
           <summary>Lab setup and automated checks</summary>
           <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/README.md">expanded lab</a> used two domain controllers and a member server with nested Hyper-V. Domain joins, Group Policy reports, offboarding and server triage each had two cases. The results below count each command once.</p>
           <p>A separate check on the second controller verified the revised setup checklist and triage output. It also loaded 11 Windows app forms, ran the checklist in the background and verified the audit log. Opening a form did not exercise the underlying command.</p>
-          <p>The <a href="#status?run=archive">earlier server run</a> passed all 75 checks across 73 commands at the <a href="https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39">earlier revision</a>. All 119 selected standalone scripts passed in a separate suite.</p>
+          <p>The <a href="https://status.pwshtoolbox.com/?run=archive">earlier server run</a> passed all 75 checks across 73 commands at the <a href="https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39">earlier revision</a>. All 119 selected standalone scripts passed in a separate suite.</p>
           <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/52071986449">earlier December 27 GitHub Actions run</a> passed 101 Pester tests on Windows, 97 on Linux and 94 on macOS, with no failures. These regression tests use temporary files and simulated services. Some require a particular platform or a second checkout.</p>
         </details>
         <h2 id="status-results" tabindex="-1">Results by function</h2>
@@ -350,280 +190,5 @@ Get-Help Get-UptimeReport -Full</code></pre>
   <footer>
     <div class="contain footer-inner"><a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/LICENSE">MIT License</a><a href="https://github.com/ryroeu/PowerShell-Toolbox/issues">Report a problem</a></div>
   </footer>
-  <script>
-(() => {
-  "use strict";
-  const $ = (id) => document.getElementById(id);
-  const make = (tag, className, ...children) => {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    element.append(...children);
-    return element;
-  };
-  const plural = (number, word) => number + " " + word + (number === 1 ? "" : "s");
-  const platformName = (name) => name === "MacOS" ? "macOS" : name;
-  const statuses = {
-    working: "System run", partial: "Partial test", simulated: "Simulation only",
-    untested: "No verified run", failing: "Failed"
-  };
-
-  if (navigator.clipboard?.writeText) {
-    for (const code of document.querySelectorAll("pre code")) {
-      const copy = make("button", "copy", "Copy");
-      copy.type = "button";
-      copy.setAttribute("aria-live", "polite");
-      let reset;
-      copy.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(code.textContent);
-          copy.textContent = "Copied";
-        } catch {
-          const selection = getSelection();
-          selection.selectAllChildren(code);
-          copy.textContent = "Selected";
-        }
-        clearTimeout(reset);
-        reset = setTimeout(() => { copy.textContent = "Copy"; }, 2000);
-      });
-      code.after(copy);
-    }
-  }
-
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const lists = new Map();
-  function activate(focus = false) {
-    const [name, query] = location.hash.slice(1).split("?");
-    const selected = $("tab-" + (name || "overview"));
-    if (!tabs.includes(selected)) return;
-    for (const tab of tabs) {
-      const active = tab === selected;
-      tab.setAttribute("aria-selected", active);
-      tab.tabIndex = active ? 0 : -1;
-      $(tab.getAttribute("aria-controls")).hidden = !active;
-    }
-    lists.get(name)?.apply(new URLSearchParams(query));
-    if (focus) {
-      selected.focus({ preventScroll: true });
-      const top = document.querySelector(".intro").getBoundingClientRect().bottom + scrollY;
-      if (scrollY > top) scrollTo(0, top);
-    }
-  }
-  function selectTab(tab) {
-    const name = tab.id.slice(4);
-    const hash = lists.get(name)?.hash() || "#" + name;
-    if (location.hash !== hash) history.pushState(null, "", hash);
-    activate(true);
-  }
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => selectTab(tab));
-    tab.addEventListener("keydown", (event) => {
-      const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
-      if (!Number.isInteger(next)) return;
-      event.preventDefault();
-      selectTab(tabs[(next + tabs.length) % tabs.length]);
-    });
-  });
-  function showLinkedResults() {
-    if (location.hash.startsWith("#status?") && lists.has("status")) {
-      const heading = $("status-results");
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView();
-    }
-  }
-  addEventListener("hashchange", () => {
-    activate(true);
-    showLinkedResults();
-  });
-  for (const link of document.querySelectorAll('a[href^="#status?"]')) {
-    link.addEventListener("click", () => {
-      if (link.hash === location.hash) showLinkedResults();
-    });
-  }
-  activate();
-
-  function functionLink(tool, commit) {
-    const link = make("a", "", tool.command);
-    link.href = "https://github.com/ryroeu/PowerShell-Toolbox/blob/" + commit + "/AdminToolbox.ps1#L" + tool.line;
-    return link;
-  }
-
-  // Keep the filters in the URL so a category, risk or search can be bookmarked.
-  function list(name, tools, body, extra, { views = {}, onFilter } = {}) {
-    const panel = name === "function" ? "functions" : "status";
-    const inputs = [...$(name + "-filters").querySelectorAll("[data-filter]")];
-    const clear = $(name + "-clear");
-    const categories = [...new Set(tools.map((tool) => tool.category))];
-    const select = inputs.find((input) => input.dataset.filter === "category");
-    select.append(...categories.map((category) => new Option(category, category)));
-    const records = new Map();
-    for (const [run, items] of Object.entries({ "": tools, ...views })) {
-      records.set(run, items.map((tool) => ({
-        tool, text: [tool.title, tool.command, tool.category, extra(tool)].join(" ").toLowerCase()
-      })));
-    }
-    function hash() {
-      const query = new URLSearchParams();
-      for (const input of inputs) {
-        if (input.value) query.set(input.dataset.filter, input.value);
-      }
-      return "#" + panel + (query.toString() ? "?" + query : "");
-    }
-    function render() {
-      const value = Object.fromEntries(inputs.map((input) => [input.dataset.filter, input.value]));
-      const rows = records.get(value.run || "");
-      const words = value.text.toLowerCase().split(/\s+/).filter(Boolean);
-      const found = rows.filter(({ tool, text }) =>
-        (!value.category || tool.category === value.category) &&
-        (!value.platform || tool.platform.includes(value.platform)) &&
-        (!value.risk || tool.risk === value.risk) &&
-        (!value.status || tool.status === value.status) &&
-        words.every((word) => text.includes(word))).map(({ tool }) => tool);
-      onFilter?.(found, value.run);
-      clear.disabled = !inputs.some((input) => input.value);
-      $(name + "-count").textContent = found.length ? plural(found.length, "function") +
-        (found.length === rows.length ? "" : " of " + rows.length) : "No functions match. Try another word or clear the filters.";
-      $(name + "-list").replaceChildren(...categories.flatMap((category) => {
-        const own = found.filter((tool) => tool.category === category);
-        if (!own.length) return [];
-        return [make("section", "group", make("h3", "", category, make("span", "", String(own.length))), body(own))];
-      }));
-    }
-    function apply(query) {
-      for (const input of inputs) {
-        input.value = query.get(input.dataset.filter) || "";
-        if (input.selectedIndex === -1) input.selectedIndex = 0;
-      }
-      render();
-    }
-    inputs.forEach((input) => input.addEventListener("input", () => {
-      history.replaceState(null, "", hash());
-      render();
-    }));
-    clear.addEventListener("click", () => {
-      apply(new URLSearchParams());
-      history.replaceState(null, "", hash());
-      inputs[0].focus();
-    });
-    lists.set(panel, { apply, hash });
-    const [active, query] = location.hash.slice(1).split("?");
-    apply(new URLSearchParams(active === panel ? query : ""));
-  }
-
-  function renderCatalog(catalog) {
-    const tools = catalog.tools;
-    $("tool-total").textContent = tools.length;
-    for (const cell of document.querySelectorAll("[data-risk]")) {
-      cell.textContent = tools.filter((tool) => tool.risk === cell.dataset.risk).length;
-    }
-    const countFor = (platform) => tools.filter((tool) => tool.platform.includes(platform)).length;
-    $("platform-counts").textContent = countFor("Windows") + " tools for Windows, " +
-      countFor("Linux") + " for Linux and " + countFor("MacOS") + " for macOS";
-    $("admin-count").textContent = tools.filter((tool) => tool.admin && tool.platform.includes("Windows")).length;
-    $("root-count").textContent = tools.filter((tool) => tool.admin &&
-      tool.platform.includes("Linux") && tool.platform.includes("MacOS")).length;
-
-    list("function", tools, (own) => make("ul", "", ...own.map((tool) => {
-      const side = make("div", "tool-side", make("strong", tool.risk, tool.risk), " " + tool.platform.map(platformName).join(", "));
-      const needs = [...tool.module];
-      if (tool.admin) needs.unshift(tool.platform.length > 1 ? "administrator or root" : "administrator");
-      if (needs.length) side.append(make("br"), "Needs " + needs.join(", "));
-      const detail = make("div", "", make("div", "tool-name", tool.title, " ", functionLink(tool, catalog.commit)),
-        make("p", "", tool.about));
-      if (tool.warning) detail.append(make("p", "warning " + tool.risk, tool.warning));
-      return make("li", "tool", detail, side);
-    })), (tool) => [tool.about, tool.keywords, tool.group, ...tool.module].join(" "));
-
-    $("categories").replaceChildren(...[...new Set(tools.map((tool) => tool.category))].map((category) => {
-      const own = tools.filter((tool) => tool.category === category);
-      const link = make("a", "", category);
-      link.href = "#functions?" + new URLSearchParams({ category });
-      return make("tr", "", make("td", "", link), make("td", "num", String(own.length)),
-        make("td", "", [...new Set(own.map((tool) => tool.group))].join(", ")));
-    }));
-    $("catalog-message").hidden = true;
-  }
-
-  function renderTotals(found) {
-    const counts = new Map();
-    for (const tool of found) counts.set(tool.status, (counts.get(tool.status) || 0) + 1);
-    $("totals").replaceChildren(...Object.keys(statuses).filter((key) => counts.has(key)).map((key) =>
-      make("li", "", make("strong", key, String(counts.get(key))), statuses[key])));
-  }
-
-  function renderHistory(history, server, titles) {
-    // Historical records keep their pinned source lines. Links to main use the current catalog.
-    const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
-      command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
-      commit: data.commit, date, ...record,
-      line: data.commit === "main" ? titles.get(command)?.line ?? record.line : record.line
-    }));
-    const earlier = snapshot(history, "Dec 24–25, 2026");
-    const serverRun = (data) => snapshot(data, new Date(data.date).toLocaleDateString("en-US",
-      { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }));
-    const tested = serverRun(server);
-    const archive = serverRun(server.archive);
-    const latest = [...new Map([...earlier, ...tested].map((tool) => [tool.command, tool])).values()];
-    const exceptions = (notes) => earlier.filter((tool) => notes[tool.command]).map((tool) => ({
-      ...tool, note: notes[tool.command]
-    }));
-    const gaps = exceptions(server.gaps);
-    const skipped = exceptions(server.skipped);
-    const about = {
-      "": "The expanded server results link to the current source on main. Earlier Windows, Debian and macOS results link to the versions tested.",
-      server: "Each row summarizes one command on " + server.platform + " with PowerShell " + server.powerShell + ". Source links open main. The expanded run used a working copy.",
-      gaps: "These commands still lack a live check from the original server list. Nine were skipped. Leaving the domain was outside the plan. Status and date show the earlier record.",
-      skipped: "The lab skipped these checks, including Azure DNS, which falls outside the original server list. Status and date show the earlier record.",
-      archive: "The earlier Windows Server 2025 run passed 75 checks across 73 commands. Each link opens that tested revision.",
-      earlier: history.about
-    };
-    const used = Object.keys(statuses).filter((status) => latest.some((tool) => tool.status === status) ||
-      earlier.some((tool) => tool.status === status));
-    $("status-filters").querySelector('[data-filter="status"]').append(...used.map((status) =>
-      new Option(statuses[status], status)));
-    list("status", latest, (own) => {
-      const head = make("tr", "", ...["Function", "Status", "Test record"].map((text) => {
-        const th = make("th", "", text);
-        th.scope = "col";
-        return th;
-      }));
-      const rows = own.map((tool) => make("tr", "",
-        make("td", "", make("span", "name", tool.title), make("code", "", functionLink(tool, tool.commit))),
-        make("td", "", make("span", "status " + tool.status, statuses[tool.status]), make("span", "record-date", tool.date)),
-        make("td", "", tool.note)));
-      return make("div", "table-wrap", make("table", "", make("thead", "", head), make("tbody", "", ...rows)));
-    }, (tool) => tool.note + (tool.commit === history.commit ? "" : " " + server.platform), {
-      views: { server: tested, earlier, gaps, skipped, archive },
-      onFilter(found, run) {
-        $("status-about").textContent = about[run];
-        renderTotals(found);
-      }
-    });
-    showLinkedResults();
-  }
-
-  async function read(file) {
-    const response = await fetch(file, { cache: "no-cache" });
-    if (!response.ok) throw new Error(file + " returned " + response.status);
-    return response.json();
-  }
-  function unavailable(name, message, error) {
-    console.error(error);
-    $(name + "-filters").hidden = true;
-    $(name + "-count").textContent = message;
-  }
-  const catalog = read("catalog.json").then((data) => {
-    renderCatalog(data);
-    return new Map(data.tools.map((tool) => [tool.command, tool]));
-  }).catch((error) => {
-    const message = "The catalog could not be loaded. Reload the page to try again.";
-    $("catalog-message").textContent = message;
-    unavailable("function", message, error);
-    return new Map();
-  });
-  Promise.all([read("status.json"), read("server-2025.json"), catalog])
-    .then(([history, server, titles]) => renderHistory(history, server, titles))
-    .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));
-})();
-  </script>
 </body>
 </html>
