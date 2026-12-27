@@ -21,8 +21,7 @@
   const pages = new Map(tabs.map((tab) => [tab.id.slice(4), new URL(tab.href)]));
   const byHost = new Map([...pages].map(([name, url]) => [url.hostname, name]));
   const current = byHost.get(location.hostname);
-  const apex = ["pwshtoolbox.com", "www.pwshtoolbox.com"].includes(location.hostname);
-  const preview = !apex && !current;
+  const preview = !current;
 
   // Preserve old #functions and #status bookmarks, including their filters.
   function legacyRoute() {
@@ -30,10 +29,13 @@
   }
   function redirect() {
     const route = legacyRoute();
-    if (preview || (!apex && !route)) return false;
-    const target = new URL(pages.get(route?.[1] || "overview"));
-    target.search = route ? route[2] || "" : location.search;
-    if (!route) target.hash = location.hash;
+    if (preview || !route) return false;
+    const target = new URL(pages.get(route[1]));
+    target.search = route[2] || "";
+    if (route[1] === current && target.search === location.search) {
+      history.replaceState(null, "", target.pathname + target.search);
+      return false;
+    }
     location.replace(target);
     return true;
   }

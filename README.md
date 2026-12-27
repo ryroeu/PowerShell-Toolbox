@@ -1,6 +1,6 @@
 # PowerShell-Toolbox
 
-[Get started](https://overview.pwshtoolbox.com/) · [Browse the tools](https://functions.pwshtoolbox.com/) · [Test history](https://status.pwshtoolbox.com/) · [Windows Server results](#windows-server-2025)
+[Get started](https://pwshtoolbox.com/) · [Browse the tools](https://functions.pwshtoolbox.com/) · [Test history](https://status.pwshtoolbox.com/) · [Windows Server results](#windows-server-2025)
 
 The toolbox offers 252 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
@@ -239,7 +239,7 @@ For category-by-category editing, run `./scripts/Sync-ToolboxSource.ps1 Expand`.
 
 ## Website
 
-[pwshtoolbox.com](https://pwshtoolbox.com/) opens Overview. The three GitHub Pages sites for [Overview](https://github.com/ryroeu/PowerShell-Toolbox-Overview), [All functions](https://github.com/ryroeu/PowerShell-Toolbox-Functions) and [Test history](https://github.com/ryroeu/PowerShell-Toolbox-Status) load their content from this repository's [docs](docs) directory. Publish changes here once for all three sites.
+[pwshtoolbox.com](https://pwshtoolbox.com/) serves the Overview homepage. The GitHub Pages sites for [All functions](https://github.com/ryroeu/PowerShell-Toolbox-Functions) and [Test history](https://github.com/ryroeu/PowerShell-Toolbox-Status) use separate subdomains. All three pages share the content in this repository's [docs](docs) directory.
 
 To preview the site locally, serve `docs` with an HTTP server such as `python3 -m http.server 8000 --directory docs --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). The tabs use local links during preview.
 
