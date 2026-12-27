@@ -47,3 +47,15 @@ function ConvertTo-LabPacket {
     [Convert]::ToBase64String($buffer.ToArray())
     $buffer.Dispose()
 }
+
+# Snippet suites run in a fresh process without importing any Toolbox functions.
+function Invoke-SnippetFile {
+    param([Parameter(Mandatory)][string]$Path, [hashtable]$Parameters = @{})
+    if ($Path -cne $Command -or $Path -cnotmatch '^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\.ps1$') {
+        throw 'Only the current reviewed snippet may be called.'
+    }
+    $file = Join-Path "$PSScriptRoot/snippets" $Path
+    $global:LASTEXITCODE = 0
+    & $file @Parameters
+    if (-not $? -or $LASTEXITCODE -ne 0) { throw "$Path failed with exit code $LASTEXITCODE." }
+}

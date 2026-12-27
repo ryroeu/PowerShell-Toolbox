@@ -44,9 +44,11 @@ Describe 'Disposable Windows Server lab' {
                 }
                 'vm list-usage' {
                     @{ name = @{ value = 'cores' }; limit = 12; currentValue = 6 }
-                    @{ name = @{ value = 'standardDSv4Family' }; limit = $fake.FamilyLimit; currentValue = 2 }
+                    @{ name = @{ value = 'standardDav6Family' }; limit = $fake.FamilyLimit; currentValue = 2 }
                 }
-                'vm restart' { }
+                'vm restart' {
+                    if ($Arguments[5] -eq "$($Lab.Stack)-DC01") { $fake.Restarted = $true }
+                }
                 'vm get-instance-view' { return 'ProvisioningState/succeeded' }
                 'rest --method' {
                     if ($Arguments[4] -like '*/deploymentStacks/*') { return $fake.Stack }
@@ -55,6 +57,7 @@ Describe 'Disposable Windows Server lab' {
                         throw 'Transient polling failure'
                     }
                     $step = $Arguments[4].Split('/')[-1].Split('?')[0]
+                    if ($step -eq 'Forest' -and -not $fake.Restarted) { throw 'Forest creation requires the post-install reboot.' }
                     if ($Arguments[2] -eq 'put') {
                         $fake.Requests.Add($Body)
                         $tokens = $errors = $null
@@ -78,6 +81,7 @@ Describe 'Disposable Windows Server lab' {
     BeforeEach {
         Mock Start-Sleep {}
         Mock Write-Host {}
+        Mock Write-Warning {}
         $Lab = New-LabContext -Id 'abcdef012345' -Subscription $subscription -Plan (Get-LabPlan)
         $Lab.Path = Join-Path $TestDrive ([guid]::NewGuid().ToString())
         $resourceBase = "/subscriptions/$subscription/resourceGroups/ryroeu"
@@ -103,7 +107,7 @@ Describe 'Disposable Windows Server lab' {
 
     It 'defaults to a local plan and rejects ambiguous activation' {
         $summary = & $entry
-        ($summary | Where-Object Name -EQ Planned).Count | Should -Be 72
+        ($summary | Where-Object Name -EQ Planned).Count | Should -Be 73
         $list = & $entry -List
         $list.Count | Should -Be $plan.Tools.Count
         $list.Where({ $_.ServerGap }).Count | Should -Be 69
@@ -169,17 +173,67 @@ Describe 'Disposable Windows Server lab' {
         @($passwords | Sort-Object -Unique).Count | Should -Be 3
         $output = Get-Content "$($Lab.Path)/report.json" -Raw
         $report = $output | ConvertFrom-Json
-        @($report.Tools | Where-Object Status -EQ Passed).Count | Should -Be 72
+        @($report.Tools | Where-Object Status -EQ Passed).Count | Should -Be 73
         @($report.Tools | Where-Object Status -EQ Skipped).Count | Should -Be 10
         $report.Results.Count | Should -Be $Lab.Plan.Cases.Count
         @(Import-Csv "$($Lab.Path)/coverage.csv").Count | Should -Be $plan.Tools.Count
+        $fake.Requests.properties.runAsPassword | Should -BeNullOrEmpty
         $scripts = $fake.Requests.properties.source.script -join ' '
+        $scripts | Should -Match 'Unregister-ScheduledTask'
+        $scripts | Should -Match 'NamedPipeServerStream'
         foreach ($secret in @($passwords) + @($fake.Requests.properties.protectedParameters.value)) {
             if ($secret) {
                 $output.Contains($secret) | Should -BeFalse
                 $scripts.Contains($secret) | Should -BeFalse
             }
         }
+    }
+
+    It 'binds each planned standalone script to a reviewed file and an assertion' {
+        $manifest = @(Get-Content "$base/snippets.sha256" | ForEach-Object { ($_ -split '  ')[1] })
+        $seen = @()
+        foreach ($suite in Get-ChildItem "$base/guest" -Filter '*Snippets.ps1') {
+            $errors = $null
+            $ast = [Management.Automation.Language.Parser]::ParseFile($suite.FullName, [ref]$null, [ref]$errors)
+            $errors | Should -BeNullOrEmpty
+            $checks = $ast.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Invoke-LabCheck' }, $true)
+            foreach ($check in $checks) {
+                $path = $check.CommandElements[2].Value
+                $commands = $check.FindAll({ param($n) $n -is [Management.Automation.Language.CommandAst] }, $true)
+                $commands.GetCommandName() | Should -Contain 'Assert-Lab'
+                $calls = @($commands | Where-Object { $_.GetCommandName() -eq 'Invoke-SnippetFile' })
+                $calls.Count | Should -BeGreaterThan 0
+                foreach ($call in $calls) { $call.CommandElements[2].Value | Should -BeExactly $path }
+                $seen += $path
+            }
+        }
+        Compare-Object $seen $manifest | Should -BeNullOrEmpty
+    }
+
+    It 'runs standalone scripts last and writes separate reports with the same lab ID' -Skip:(-not (Test-Path "$PSScriptRoot/../../powershell/ActiveDirectory/ADUsersGet.ps1")) {
+        $Lab.Plan = Get-LabPlan -SnippetRoot "$PSScriptRoot/../../powershell"
+        $Lab.Suites = $Lab.Plan.Suites
+        $null = Invoke-LabRun -Lab $Lab
+        $Lab.Cleanup | Should -Be 'Deleted'
+        $reports = Get-Content "$($Lab.Path)/report.json" -Raw | ConvertFrom-Json
+        $standalone = Get-Content "$($Lab.Path)/snippets.json" -Raw | ConvertFrom-Json
+        $reports.LabId | Should -Be $standalone.LabId
+        $reports.Results.Suite | Should -Not -Contain 'ADSnippets'
+        $reports.Results.Count | Should -Be $plan.Cases.Count
+        $Lab.Results[$reports.Results.Count].Suite | Should -Be 'AuditSnippets'
+        $standalone.Snippets.Where({ $_.Status -eq 'Passed' }).Count | Should -Be 119
+        $standalone.Snippets.Where({ $_.Status -eq 'Skipped' }).Count | Should -Be 37
+        $standalone.Snippets.Count | Should -Be $Lab.Plan.Snippets.Count
+    }
+
+    It 'rejects a switched file, a changed source or an unapproved path' {
+        $Command = 'Demo/One.ps1'
+        { Invoke-SnippetFile -Path 'Demo/Two.ps1' } | Should -Throw '*current reviewed*'
+        $Command = '../One.ps1'
+        { Invoke-SnippetFile -Path $Command } | Should -Throw '*current reviewed*'
+        $null = New-Item -ItemType Directory -Path "$TestDrive/Database" -Force
+        Set-Content "$TestDrive/Database/GetSQLVersion.ps1" 'throw "should never run"'
+        { Get-SnippetInventory -Root $TestDrive } | Should -Throw '*has changed*'
     }
 
     It 'keeps partial records and deletes the lab if post-reboot join verification fails' {
@@ -219,7 +273,7 @@ Describe 'Disposable Windows Server lab' {
 
     It 'stops before deployment if the target subscription lacks six free family vCPUs' {
         $fake.FamilyLimit = 7
-        { Invoke-LabRun -Lab $Lab } | Should -Throw '*standardDSv4Family*'
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*standardDav6Family*'
         $fake.Operations | Should -Not -Contain 'stack group create'
         $fake.Operations | Should -Not -Contain 'stack group delete'
     }

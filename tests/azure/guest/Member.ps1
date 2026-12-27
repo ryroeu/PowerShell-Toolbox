@@ -63,6 +63,14 @@
         Assert-Lab -Condition ($tool.Tool -eq 'GroupPolicy' -and $tool.State -eq 'Installed' -and $after.Installed) -Message 'The Group Policy management tool result disagrees with ServerManager.'
     }
 
+    Invoke-LabCheck -Command 'Remove-WindowsComponent' -Detail 'Requested removal of an absent Telnet client and verified the payload state stayed the same.' -Test {
+        $before = Get-WindowsFeature -Name Telnet-Client -ErrorAction Stop
+        Assert-Lab -Condition ($before.Name -eq 'Telnet-Client' -and -not $before.Installed) -Message 'Refusing to remove an installed feature.'
+        $result = Remove-WindowsComponent -Name Telnet-Client
+        $after = Get-WindowsFeature -Name Telnet-Client -ErrorAction Stop
+        Assert-Lab -Condition ($result.Success -and $after.InstallState -eq $before.InstallState) -Message 'Removing the absent feature failed or changed its payload.'
+    }
+
     Invoke-LabCheck -Command 'Get-ComputerInventory' -Test {
         $computer = Get-ComputerInventory -TopProcessCount 3
         Assert-Lab -Condition ($computer.ComputerName -eq 'SRV01' -and $computer.OperatingSystem -like '*Server*2025*') -Message 'Inventory returned the wrong computer or OS.'

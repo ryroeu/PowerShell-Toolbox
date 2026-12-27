@@ -1,5 +1,5 @@
 {
-  "commit": "ab45bdcb99da909d88b2251731b747a92098ace9",
+  "commit": "main",
   "tools": [
     {
       "command": "Get-MacAddress",
@@ -2224,7 +2224,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 8925
+      "line": 8932
     },
     {
       "command": "Test-EndpointCertificate",
@@ -2242,7 +2242,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 8952
+      "line": 8959
     },
     {
       "command": "Remove-ExpiredCertificate",
@@ -2260,7 +2260,7 @@
       "warning": "Linux links lead to the actual certificate file, even outside the selected folder. Deletion can prevent decryption or verification of old signatures. Review expired certificates first.",
       "admin": false,
       "module": [],
-      "line": 9037
+      "line": 9044
     },
     {
       "command": "Import-CertificateFile",
@@ -2276,7 +2276,7 @@
       "warning": "Only add certificates that you trust. A wrong certificate in the Root store lets others imitate any web site.",
       "admin": true,
       "module": [],
-      "line": 9064
+      "line": 9071
     },
     {
       "command": "Export-CertificateFile",
@@ -2292,7 +2292,7 @@
       "warning": "Anyone with this file and its password can use the certificate.",
       "admin": true,
       "module": [],
-      "line": 9096
+      "line": 9103
     },
     {
       "command": "New-TestCertificate",
@@ -2308,7 +2308,7 @@
       "warning": "Other computers do not trust this certificate and show a warning.",
       "admin": true,
       "module": [],
-      "line": 9133
+      "line": 9140
     },
     {
       "command": "Request-DomainCertificate",
@@ -2324,7 +2324,7 @@
       "warning": "With the status Pending, an administrator of the authority must approve the request first.",
       "admin": true,
       "module": [],
-      "line": 9164
+      "line": 9171
     },
     {
       "command": "Set-RemoteDesktopCertificate",
@@ -2340,7 +2340,7 @@
       "warning": "Clients show a certificate warning at the next connection, because the certificate is new.",
       "admin": true,
       "module": [],
-      "line": 9202
+      "line": 9209
     },
     {
       "command": "Find-DirectoryUser",
@@ -2994,7 +2994,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 7921
+      "line": 7928
     },
     {
       "command": "Move-FsmoRole",
@@ -3080,7 +3080,7 @@
       "warning": "This includes other sites, so it can fill slow links for a while. Mistakes such as deleted objects spread faster too.",
       "admin": false,
       "module": [],
-      "line": 7899
+      "line": 7906
     },
     {
       "command": "Get-DomainPasswordPolicy",
@@ -3098,7 +3098,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7940
+      "line": 7947
     },
     {
       "command": "Set-DomainPasswordPolicy",
@@ -3116,7 +3116,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7968
+      "line": 7975
     },
     {
       "command": "Reset-KerberosKey",
@@ -3134,7 +3134,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 8046
+      "line": 8053
     },
     {
       "command": "Enable-DirectoryRecycleBin",
@@ -3152,7 +3152,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 8074
+      "line": 8081
     },
     {
       "command": "Install-DomainController",
@@ -3170,7 +3170,7 @@
       "module": [
         "ServerManager"
       ],
-      "line": 8098
+      "line": 8105
     },
     {
       "command": "Update-DirectorySchema",
@@ -3186,7 +3186,7 @@
       "warning": "Schema changes cannot be undone. Make sure replication works, and back up a domain controller first. Needs a member of Schema Admins and Enterprise Admins.",
       "admin": true,
       "module": [],
-      "line": 8154
+      "line": 8161
     },
     {
       "command": "Test-DirectoryDatabase",
@@ -3202,7 +3202,7 @@
       "warning": "Active Directory stops on this server during the check. Make sure another domain controller is running.",
       "admin": true,
       "module": [],
-      "line": 8182
+      "line": 8189
     },
     {
       "command": "Export-GroupPolicyReport",
@@ -3220,7 +3220,7 @@
       "module": [
         "GroupPolicy"
       ],
-      "line": 8218
+      "line": 8225
     },
     {
       "command": "Reset-GroupPolicyCache",
@@ -3236,7 +3236,7 @@
       "warning": "Settings in these keys that did not come from Group Policy are not downloaded again. You can bring them back by opening the .reg files in the backup folder.",
       "admin": true,
       "module": [],
-      "line": 8252
+      "line": 8259
     },
     {
       "command": "Get-DnsZoneRecord",
@@ -3254,7 +3254,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8354
+      "line": 8361
     },
     {
       "command": "Set-DnsRoundRobin",
@@ -3272,7 +3272,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8385
+      "line": 8392
     },
     {
       "command": "Import-DnsRoundRobin",
@@ -3290,7 +3290,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8438
+      "line": 8445
     },
     {
       "command": "Remove-StaleDnsRecord",
@@ -3308,7 +3308,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8514
+      "line": 8521
     },
     {
       "command": "Remove-DomainControllerDnsRecord",
@@ -3326,7 +3326,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8554
+      "line": 8561
     },
     {
       "command": "Register-DnsName",
@@ -3342,7 +3342,7 @@
       "warning": "The DNS server replaces the old addresses of this computer.",
       "admin": true,
       "module": [],
-      "line": 8595
+      "line": 8602
     },
     {
       "command": "Set-AzureCaaRecord",
@@ -3362,7 +3362,7 @@
       "module": [
         "Az.Dns"
       ],
-      "line": 8608
+      "line": 8615
     },
     {
       "command": "Get-DhcpScopeReport",
@@ -3380,7 +3380,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8651
+      "line": 8658
     },
     {
       "command": "Get-DhcpLeaseReport",
@@ -3398,7 +3398,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8671
+      "line": 8678
     },
     {
       "command": "Export-DhcpConfiguration",
@@ -3416,7 +3416,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8694
+      "line": 8701
     },
     {
       "command": "New-DhcpScope",
@@ -3434,7 +3434,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8724
+      "line": 8731
     },
     {
       "command": "Install-DhcpRole",
@@ -3452,7 +3452,7 @@
       "module": [
         "ServerManager"
       ],
-      "line": 8830
+      "line": 8837
     },
     {
       "command": "Get-VirtualMachineReport",
@@ -3470,7 +3470,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9245
+      "line": 9252
     },
     {
       "command": "New-VirtualMachine",
@@ -3488,7 +3488,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9266
+      "line": 9273
     },
     {
       "command": "Add-VirtualNetworkAdapter",
@@ -3506,7 +3506,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9340
+      "line": 9347
     },
     {
       "command": "New-VirtualCheckpoint",
@@ -3524,7 +3524,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9371
+      "line": 9378
     },
     {
       "command": "Get-SqlDatabaseReport",
@@ -3544,7 +3544,7 @@
       "module": [
         "SqlServer"
       ],
-      "line": 9416
+      "line": 9423
     },
     {
       "command": "Get-SqlBackupReport",
@@ -3564,7 +3564,7 @@
       "module": [
         "SqlServer"
       ],
-      "line": 9447
+      "line": 9454
     },
     {
       "command": "Get-SqlInstance",
@@ -3580,7 +3580,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 9489
+      "line": 9496
     },
     {
       "command": "Get-WindowsActivation",
@@ -3596,7 +3596,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 9520
+      "line": 9527
     },
     {
       "command": "Install-ProductKey",
@@ -3612,7 +3612,7 @@
       "warning": "The new key replaces the old one. Write down the old key if you may need it.",
       "admin": true,
       "module": [],
-      "line": 9545
+      "line": 9552
     },
     {
       "command": "Install-KmsClientKey",
@@ -3628,7 +3628,7 @@
       "warning": "This replaces the current product key. Only use it if your organization has a KMS server, because Windows is not activated without one.",
       "admin": true,
       "module": [],
-      "line": 9586
+      "line": 9593
     },
     {
       "command": "Set-ImageProductKey",
@@ -3644,7 +3644,7 @@
       "warning": "This changes the mounted image, not the Windows on this computer.",
       "admin": true,
       "module": [],
-      "line": 9622
+      "line": 9629
     },
     {
       "command": "New-UnattendedSetup",
@@ -3660,7 +3660,7 @@
       "warning": "An installation with this file erases the first disk of the computer without asking.",
       "admin": false,
       "module": [],
-      "line": 9646
+      "line": 9653
     },
     {
       "command": "Get-AppPermissionRisk",
@@ -3680,7 +3680,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10012
+      "line": 10019
     },
     {
       "command": "Get-AppSecretExpiry",
@@ -3700,7 +3700,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10105
+      "line": 10112
     },
     {
       "command": "Get-MfaReport",
@@ -3720,7 +3720,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10172
+      "line": 10179
     },
     {
       "command": "Get-LicenseReport",
@@ -3740,7 +3740,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10216
+      "line": 10223
     },
     {
       "command": "Add-UserLicense",
@@ -3760,7 +3760,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10230
+      "line": 10237
     },
     {
       "command": "Remove-UserLicense",
@@ -3780,7 +3780,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10259
+      "line": 10266
     },
     {
       "command": "Rename-CloudUser",
@@ -3800,7 +3800,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10288
+      "line": 10295
     },
     {
       "command": "Import-CloudUserName",
@@ -3820,7 +3820,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10319
+      "line": 10326
     },
     {
       "command": "Get-DeletedCloudUser",
@@ -3840,7 +3840,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10357
+      "line": 10364
     },
     {
       "command": "Restore-CloudUser",
@@ -3860,7 +3860,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10377
+      "line": 10384
     },
     {
       "command": "Remove-DeletedCloudUser",
@@ -3880,7 +3880,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10407
+      "line": 10414
     },
     {
       "command": "Send-CloudMail",
@@ -3900,7 +3900,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10441
+      "line": 10448
     },
     {
       "command": "Get-MailboxAuditStatus",
@@ -3920,7 +3920,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10497
+      "line": 10504
     },
     {
       "command": "Enable-MailboxAudit",
@@ -3940,7 +3940,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10509
+      "line": 10516
     },
     {
       "command": "Get-InboxRuleEvent",
@@ -3960,7 +3960,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10522
+      "line": 10529
     },
     {
       "command": "Get-Microsoft365Endpoint",
@@ -3978,7 +3978,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 10555
+      "line": 10562
     },
     {
       "command": "Uninstall-Office",
@@ -3994,7 +3994,7 @@
       "warning": "This removes every Office product, also Visio and Project. Documents stay.",
       "admin": true,
       "module": [],
-      "line": 10590
+      "line": 10597
     },
     {
       "command": "Remove-OfficeLeftover",
@@ -4010,7 +4010,7 @@
       "warning": "This also deletes Office settings and unsaved recovered files of the current user. Restart the computer afterwards.",
       "admin": true,
       "module": [],
-      "line": 10626
+      "line": 10633
     },
     {
       "command": "Disconnect-CloudService",
@@ -4028,7 +4028,7 @@
       "warning": "This signs out active Graph, Exchange Online and Azure sessions and forgets SharePoint connections in this toolbox.",
       "admin": false,
       "module": [],
-      "line": 10652
+      "line": 10659
     },
     {
       "command": "Get-SharePointSite",
@@ -4048,7 +4048,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10708
+      "line": 10715
     },
     {
       "command": "Set-SharePointSiteLock",
@@ -4068,7 +4068,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10751
+      "line": 10758
     },
     {
       "command": "Get-SharePointUser",
@@ -4088,7 +4088,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10785
+      "line": 10792
     },
     {
       "command": "Get-SharePointGroupMember",
@@ -4108,7 +4108,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10812
+      "line": 10819
     },
     {
       "command": "Get-SharePointDeletedItem",
@@ -4128,7 +4128,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10841
+      "line": 10848
     },
     {
       "command": "Restore-SharePointItem",
@@ -4148,7 +4148,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10864
+      "line": 10871
     },
     {
       "command": "Clear-SharePointRecycleBin",
@@ -4168,7 +4168,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10903
+      "line": 10910
     },
     {
       "command": "Get-DeletedSharePointSite",
@@ -4188,7 +4188,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10942
+      "line": 10949
     },
     {
       "command": "Remove-DeletedSharePointSite",
@@ -4208,7 +4208,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10964
+      "line": 10971
     }
   ]
 }

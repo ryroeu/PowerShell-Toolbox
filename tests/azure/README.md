@@ -14,9 +14,9 @@ The [offline Pester tests](../AzureLab.Tests.ps1) exercise the runner against a 
 
 ## Coverage
 
-There are 72 distinct toolbox commands in the live plan. Two join cases and two Group Policy export cases exercise different machines. The report covers the full catalog, including tools with no planned check.
+There are 73 distinct Toolbox commands in the live plan. Two join cases and two Group Policy export cases exercise different machines. The report covers the full catalog, including tools with no planned check.
 
-The published [historical status](../../docs/status.json) marks 69 Windows Server tools as untested or simulated. `ServerGap` selects those tools, excluding Azure DNS and SQL Server. This plan covers 55 of them, plus 17 additional tools.
+The published [historical status](../../docs/status.json) marks 69 Windows Server tools as untested or simulated. `ServerGap` selects those tools, excluding Azure DNS and SQL Server. This plan covers 55 of them, plus 18 additional tools.
 
 | Historical gaps | Planned | Total |
 | --- | ---: | ---: |
@@ -32,49 +32,61 @@ The published [historical status](../../docs/status.json) marks 69 Windows Serve
 
 The 14 remaining gaps cover lockout and credential scenarios, leaving or repairing the domain, FSMO transfer and seizure, Kerberos key rotation, schema upgrades, database maintenance, policy cache reset and four Hyper-V tools. The three SQL Server tools need an instance with a test database and backup history. No test provisions a tenant, an Azure DNS zone, SQL Server or nested VMs.
 
-A pass applies only to the exercised path. For example, the unlock check uses an already unlocked disabled user. The feature checks repeat an existing installation. DHCP checks use an isolated documentation range and a synthetic database lease. The suite sends no DHCP broadcasts. If lease seeding is unavailable, the lease report check records a skip.
+A pass applies only to the exercised path. For example, the unlock check uses an already unlocked disabled user. The Toolbox feature checks repeat an existing installation and request removal of an absent Telnet client. DHCP checks use an isolated documentation range and a synthetic database lease. The suite sends no DHCP broadcasts. If lease seeding is unavailable, the lease report check records a skip.
 
-## Next lab session
+## Include the standalone scripts
 
-**Before provisioning**, inventory all Windows Server snippets in the sibling `../powershell` repository, including those without a Toolbox equivalent. Prepare their test cases offline. The current [runner](Runner.ps1) starts cleanup when the Toolbox suites finish, so add and validate the snippet phase before launching the shared lab.
+Pass `-SnippetRoot ../powershell` to use the sibling checkout. Without that argument the runner only tests the Toolbox. Both modes use the same deployment and cleanup safeguards.
 
-1. Finish all Toolbox testing first, including any reruns, and save the Toolbox report.
-2. Reuse the same three VMs for the Windows Server snippets. Reset test data as needed and record each snippet's result separately, including the reason for any skip.
-3. Save both sets of results, then tear down the lab and verify cleanup. Keep automatic cleanup on failure.
+```powershell
+./tests/azure/Invoke-ToolboxLab.ps1 -SnippetRoot ../powershell
+$inventory = ./tests/azure/Invoke-ToolboxLab.ps1 -List -SnippetRoot ../powershell
+$inventory | Group-Object Coverage
+$inventory | Where-Object Coverage -ne Planned | Format-Table Command, Detail -Wrap
+```
+
+The runner inventories the sibling checkout and packages only the files called by reviewed tests. [The checksum list](snippets.sha256) pins 119 scripts by content, including the revised Repadmin, Group Policy and DHCP scripts. Review any changes to a script and its corresponding fixture before updating its SHA-256 entry. Use the original file bytes, including line endings. Missing required scripts or changed hashes stop the run before deployment.
+
+1. Run the Toolbox suites and save the Toolbox report.
+2. Run the standalone scripts in separate PowerShell processes on the same lab machines. Each suite uses its own fixtures. Individual checks may skip if a dependency such as a DHCP scope or published certificate template is unavailable.
+3. Save both sets of results, then remove the lab stack. A failed setup still triggers cleanup.
+
+The standalone report distinguishes planned cases, explicit skips and files outside the selected suites. Some checks cover only an empty inventory, a rejected input or an already configured setting. Read each detail before recording a script as fully tested.
 
 ## Live run
 
-**This creates billable resources and changes a disposable domain.** Only use a trusted checkout. The guest runs the local copy of [AdminToolbox.ps1](../../AdminToolbox.ps1) and the explicitly selected guest scripts with administrative privileges. There is no interactive confirmation after activation.
+**This creates billable resources and changes a disposable domain.** Only use trusted checkouts. The guest runs the local copy of [AdminToolbox.ps1](../../AdminToolbox.ps1), the selected suites and any approved standalone scripts with administrative privileges. There is no interactive confirmation after activation.
 
 | Setting | Value |
 | --- | --- |
 | Subscription and existing resource group | Both must be named `ryroeu`. Supply the subscription GUID explicitly. |
-| Region and capacity | Germany West Central, three Standard_D2s_v4 VMs, six vCPUs and three Standard SSD OS disks |
+| Region and capacity | Germany West Central, three Standard_D2as_v6 VMs, six vCPUs and three Standard SSD OS disks |
 | Operating system | Windows Server 2025 Datacenter Gen2 with a hash-checked PowerShell 7.7.1 x64 archive |
 | Forest | `toolbox.test`, DC01 at 10.77.0.4, DC02 at 10.77.0.5 and SRV01 at 10.77.0.6 |
 | Network | Separate VNet and subnet, outbound NAT with one Standard public IP, no public IP on a VM and no inbound Internet rule allowing access |
 | Lifetime | Teardown starts when the run finishes or fails. Daily VM shutdown is scheduled about 23 hours after the start. |
 
-Use an authenticated Azure CLI with Bicep, deployment stack support and permission to read regional usage and manage the lab stack, VMs, managed commands, network, disks and shutdown schedules in `ryroeu`. VM access to GitHub release downloads and Azure VM agent services is required. The runner explicitly scopes each CLI call to the supplied GUID. It checks the subscription name, cloud, resource group ID, name collisions, regional and DSv4 family quotas before creating anything. Capacity, provider registration and regional policy can still block deployment.
+Use an authenticated Azure CLI with Bicep, deployment stack support and permission to read regional usage and manage the lab stack, VMs, managed commands, network, disks and shutdown schedules in `ryroeu`. VM access to GitHub release downloads and Azure VM agent services is required. The runner explicitly scopes each CLI call to the supplied GUID. It checks the subscription name, cloud, resource group ID, name collisions, regional and Dasv6 family quotas before creating anything. Capacity, provider registration and regional policy can still block deployment.
 
 ```powershell
 # Live only. Replace the placeholder with the GUID of ryroeu.
 $subscriptionId = '<ryroeu subscription GUID>'
-./tests/azure/Invoke-ToolboxLab.ps1 -Run -SubscriptionId $subscriptionId
+./tests/azure/Invoke-ToolboxLab.ps1 -Run -SubscriptionId $subscriptionId -SnippetRoot ../powershell
 ```
 
-Keep the terminal open. The runner prints the unique stack name and report folder before deployment. It never switches the active subscription. It passes generated secrets to Azure CLI over stdin, uses a secure Bicep parameter for VM passwords and protected inputs for [managed Run Command](https://learn.microsoft.com/azure/virtual-machines/windows/run-command-managed). The domain test administrator expires after 23 hours. No Azure credentials are copied to the guests.
+Keep the terminal open. The runner prints the unique stack name and report folder before deployment. It never switches the active subscription. It passes generated secrets to Azure CLI over stdin, uses a secure Bicep parameter for VM passwords and protected inputs for [managed Run Command](https://learn.microsoft.com/azure/virtual-machines/windows/run-command-managed). The domain test administrator expires after 23 hours. Each domain-account check runs as a one-time Windows task with no trigger. The agent sends the protected inputs through a single-use named pipe restricted to the test account and SYSTEM, waits for the result, then unregisters the task. The task command line contains no password. No Azure credentials are copied to the guests.
 
 ### What changes in the lab
 
 1. The runner deploys the [Bicep template](main.bicep) as a uniquely named [deployment stack](https://learn.microsoft.com/azure/azure-resource-manager/bicep/deployment-stacks). The runner supplies `labId`, `adminName`, `adminPasswords` and the UTC shutdown time. The guests verify their instance metadata, subscription, group, VM name, lab tag and local marker.
-2. Setup builds a forest on DC01, joins DC02 and SRV01 with the toolbox and promotes DC02. A successful setup check requires verification after reboot.
+2. Setup prepares all three machines in parallel, restarts both future controllers after installing the AD DS role, builds a forest on DC01, joins DC02 and SRV01 with the toolbox and promotes DC02. The promotion test uses a preinstalled role. A successful setup check requires verification after reboot.
 3. The controller checks verify replication and test the password policy preset. They capture the original policy and verify its restoration, including on failure. The directory suite can enable the forest Recycle Bin and creates synthetic users, groups, OUs, sites and subnets.
-4. SRV01 tests member operations, WinRM and file transfers. The network suite creates a temporary DNS zone and installs DHCP. The certificate suite installs a disposable enterprise CA and checks certificate enrollment. The last suite checks directory audit reports against the lab fixtures.
+4. SRV01 tests member operations, WinRM and file transfers. The network suite creates a temporary DNS zone and installs DHCP. The certificate suite installs a disposable enterprise CA and waits for RPC and directory publication. Both enrollment checks request a Machine certificate for SRV01 using default permissions. The audits inspect the WebServer template separately. Enrollment for custom WebServer names remains untested.
+5. With `-SnippetRoot`, the runner continues with the standalone audit, directory, server, network and member suites in that order. The member suite can install the File Server component from the local payload on SRV01 without restarting it.
 
 ## Evidence and recovery
 
-The runner writes `tests/azure/results/<lab-id>/report.json` and `coverage.csv` locally. The JSON contains hashes, per-machine results, errors and cleanup status. The CSV has one row per tool. A tool needs every planned case to pass. Skips, failures, incomplete evidence and checks that never ran remain separate. A failed check, runner error or unverified cleanup fails the run. Review skips even after a successful exit. The runner never updates the published status page.
+The runner writes `tests/azure/results/<lab-id>/report.json` and `coverage.csv` locally. The JSON contains hashes, per-machine results, errors and cleanup status. Combined runs also write `snippets.json` and `snippets.csv` in the same folder, with the source path and hash of each standalone file. The CSV has one row per tool. A tool needs every planned case to pass. Skips, failures, incomplete evidence and checks that never ran remain separate. A failed check, runner error or unverified cleanup fails the run. Review skips even after a successful exit. The runner never updates the published status page.
 
 ```powershell
 $labId = '<12 lowercase hex characters printed after tbx->'

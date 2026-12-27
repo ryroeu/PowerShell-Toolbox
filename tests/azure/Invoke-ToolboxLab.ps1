@@ -8,6 +8,8 @@
 [CmdletBinding(DefaultParameterSetName = 'Plan')]
 param(
     [Parameter(ParameterSetName = 'Plan')][switch]$List,
+    [Parameter(ParameterSetName = 'Plan')]
+    [Parameter(ParameterSetName = 'Run')][string]$SnippetRoot,
     [Parameter(Mandatory, ParameterSetName = 'Run')][switch]$Run,
     [Parameter(Mandatory, ParameterSetName = 'Remove')][ValidatePattern('^[0-9a-f]{12}$')][string]$RemoveLabId,
     [Parameter(Mandatory, ParameterSetName = 'Run')]
@@ -21,11 +23,15 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Transport.ps1"
 
 if ($PSCmdlet.ParameterSetName -eq 'Plan') {
-    $plan = Get-LabPlan
-    if ($List) { return $plan.Tools }
+    $plan = Get-LabPlan -SnippetRoot $SnippetRoot
+    if ($List) {
+        if ($SnippetRoot) { return $plan.Snippets }
+        return $plan.Tools
+    }
     Write-Host 'Offline plan only. No Azure operations.'
     Write-Host 'ryroeu / ryroeu | Germany West Central | DC01, DC02, SRV01 | Windows Server 2025 | toolbox.test'
-    $plan.Tools | Group-Object Coverage | Select-Object Name, Count
+    $plan.Tools | Group-Object Coverage | Select-Object @{n='Phase';e={'Toolbox'}}, Name, Count
+    if ($SnippetRoot) { $plan.Snippets | Group-Object Coverage | Select-Object @{n='Phase';e={'Snippets'}}, Name, Count }
     return
 }
 if ($SubscriptionId -eq [guid]::Empty) { throw 'Specify a valid subscription ID.' }
@@ -37,4 +43,4 @@ if ($PSCmdlet.ParameterSetName -eq 'Remove') {
 }
 if (-not $Run) { throw 'Live deployment requires -Run.' }
 $id = [guid]::NewGuid().ToString('N').Substring(0, 12)
-Invoke-LabRun -Lab (New-LabContext -Id $id -Subscription $SubscriptionId -Plan (Get-LabPlan))
+Invoke-LabRun -ParallelSetup -Lab (New-LabContext -Id $id -Subscription $SubscriptionId -Plan (Get-LabPlan -SnippetRoot $SnippetRoot))

@@ -3442,7 +3442,7 @@ function Get-WindowsComponent {
         [switch]$InstalledOnly
     )
 
-    $features = if (Get-Module -ListAvailable -Name ServerManager) {
+    $features = if (Get-Module -ListAvailable -SkipEditionCheck -Name ServerManager) {
         Get-WindowsFeature -Name $Name -ErrorAction Stop | Select-Object Name, @{ Name = 'State'; Expression = { "$($_.InstallState)" } }, DisplayName
     }
     else {
@@ -3471,7 +3471,7 @@ function Add-WindowsComponent {
         [switch]$IncludeSubFeature
     )
 
-    if (Get-Module -ListAvailable -Name ServerManager) {
+    if (Get-Module -ListAvailable -SkipEditionCheck -Name ServerManager) {
         $result = Install-WindowsFeature -Name $Name -IncludeManagementTools -IncludeAllSubFeature:$IncludeSubFeature -ErrorAction Stop
         return [pscustomobject]@{ Feature = $Name -join ', '; Success = $result.Success; RestartNeeded = "$($result.RestartNeeded)" }
     }
@@ -3500,7 +3500,7 @@ function Remove-WindowsComponent {
         [switch]$RemoveFiles
     )
 
-    if (Get-Module -ListAvailable -Name ServerManager) {
+    if (Get-Module -ListAvailable -SkipEditionCheck -Name ServerManager) {
         $result = Uninstall-WindowsFeature -Name $Name -Remove:$RemoveFiles -ErrorAction Stop
         return [pscustomobject]@{ Feature = $Name -join ', '; Success = $result.Success; RestartNeeded = "$($result.RestartNeeded)" }
     }
@@ -3539,7 +3539,7 @@ function Add-ServerManagementTool {
         ServerManager   = 'Rsat.ServerManager.Tools', $null, 'ServerManager-Tools'
         WSUS            = 'Rsat.WSUS.Tools', 'UpdateServices-RSAT'
     }
-    if (Get-Module -ListAvailable -Name ServerManager) {
+    if (Get-Module -ListAvailable -SkipEditionCheck -Name ServerManager) {
         foreach ($item in $Tool) {
             $feature = $names[$item][1]
             if ($feature) { $null = Install-WindowsFeature -Name $feature -IncludeAllSubFeature -ErrorAction Stop }
@@ -7872,6 +7872,8 @@ function Get-ReplicationDetail {
     <#
     .SYNOPSIS
         Runs one of the reports of repadmin, the replication tool of Windows Server.
+    .DESCRIPTION
+        Partners retries in CSV format if the text report returns error 234 (more data).
     .PARAMETER Report
         Report to run.
     .PARAMETER DomainController
@@ -7893,7 +7895,12 @@ function Get-ReplicationDetail {
         'LastBackup' { '/showbackup', $DomainController }
         'Latency' { '/showutdvec', $DomainController, '*', '/latency' }
     }
-    Invoke-NativeTool repadmin.exe $arguments
+    # Server 2025 can return ERROR_MORE_DATA for the text report even on healthy replicas.
+    try { Invoke-NativeTool repadmin.exe $arguments }
+    catch {
+        if ($Report -ne 'Partners' -or $LASTEXITCODE -ne 234) { throw }
+        Invoke-NativeTool repadmin.exe ($arguments + '/csv')
+    }
 }
 
 function Start-Replication {

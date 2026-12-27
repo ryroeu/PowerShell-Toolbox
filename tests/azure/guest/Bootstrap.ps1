@@ -47,7 +47,7 @@ switch ($Phase) {
         Start-Service -Name seclogon
         Enable-PSRemoting -Force -SkipNetworkProfileCheck
         $tools = @('RSAT-AD-PowerShell', 'GPMC', 'RSAT-DNS-Server')
-        if ($Machine -eq 'DC01') { $tools += 'AD-Domain-Services' }
+        if ($Machine -in 'DC01', 'DC02') { $tools += 'AD-Domain-Services' }
         $installed = Install-WindowsFeature -Name $tools -IncludeManagementTools
         if (-not $installed.Success) { throw 'Failed to install Windows management tools.' }
         # Keep DHCP addressing on the NIC. Azure reserves its private address.
@@ -55,12 +55,25 @@ switch ($Phase) {
     }
     Forest {
         if ($Machine -ne 'DC01' -or $system.PartOfDomain) { throw 'Refusing forest creation.' }
+        if (-not $Credential) { throw 'Forest setup requires the protected recovery input.' }
+        # A fresh Windows image may have an uninitialized local administrator password.
+        $builtIn = Get-LocalUser | Where-Object { $_.SID.Value.EndsWith('-500') }
+        if ($builtIn -and -not $builtIn.PasswordLastSet) {
+            $bytes = New-Object byte[] 32
+            $random = [Security.Cryptography.RandomNumberGenerator]::Create()
+            try { $random.GetBytes($bytes) }
+            finally { $random.Dispose() }
+            $password = [securestring]::new()
+            foreach ($c in ([Convert]::ToBase64String($bytes) + 'k8Z!').ToCharArray()) { $password.AppendChar($c) }
+            try { Set-LocalUser -SID $builtIn.SID -Password $password }
+            finally { $password.Dispose() }
+        }
         Install-ADDSForest -DomainName $domain -DomainNetbiosName TOOLBOX -InstallDns -Force -NoRebootOnCompletion -SafeModeAdministratorPassword $Credential.Password
     }
     Account {
         if ($Machine -ne 'DC01' -or $system.Domain -ne $domain -or $system.DomainRole -ne 5) { throw 'Unexpected first DC.' }
         Wait-LabDirectory -Count 1
-        Set-DnsServerForwarder -IPAddress '168.63.129.16' -Force
+        Set-DnsServerForwarder -IPAddress '168.63.129.16'
         # The local VM provisioning account need not survive creation of the forest.
         $account = New-ADUser -Name suiteadmin -SamAccountName suiteadmin -Server localhost -PassThru -Enabled $true -AccountPassword $Credential.Password -AccountExpirationDate (Get-Date).AddHours(23)
         foreach ($group in 'Domain Admins', 'Enterprise Admins') {

@@ -25,7 +25,7 @@ function Invoke-LabSetupCheck {
         }
         else {
             foreach ($dc in 'DC02', 'DC01') { $null = Invoke-LabPhase -Machine $dc -Phase Peers }
-            $record.Detail = 'Verified SYSVOL and both controllers after restarting DC02.'
+            $record.Detail = 'Promoted DC02 with AD DS preinstalled. Verified SYSVOL and both controllers after restart.'
         }
         $record.Status = 'Passed'
     }
@@ -42,9 +42,10 @@ function Invoke-LabSetupCheck {
 function Invoke-LabRun {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingConvertToSecureStringWithPlainText', '', Justification = 'The generated one-run secret originates in memory and must be passed to the guest as a protected parameter.')]
     [CmdletBinding()]
-    param($Lab)
+    param($Lab, [switch]$ParallelSetup)
     $ErrorActionPreference = 'Stop'
-    $bundle = New-LabBundle -Suites @($Lab.Suites.Keys)
+    $bundle = New-LabBundle -Suites @($Lab.Suites.Keys) -Plan $Lab.Plan
+    if ($bundle.Data.Length -gt 480000) { throw 'Lab bundle exceeds the managed command limit.' }
     $Lab.ToolboxHash = (Get-FileHash "$PSScriptRoot/../../AdminToolbox.ps1" -Algorithm SHA256).Hash
     $Lab.BundleHash = $bundle.Hash
     $Lab.Credential = [pscredential]::new('TOOLBOX\suiteadmin', (ConvertTo-SecureString (New-LabSecret) -AsPlainText -Force))
@@ -53,10 +54,29 @@ function Invoke-LabRun {
     Save-LabReport
     try {
         New-LabInfrastructure
-        foreach ($vm in $Lab.Machines) {
-            Send-LabBundle -Machine $vm -Bundle $bundle
-            $null = Invoke-LabPhase -Machine $vm -Phase Prepare
+        if ($ParallelSetup) {
+            # Use separate runspaces only for independent preparation. Domain operations stay sequential.
+            $transportPath = Join-Path $PSScriptRoot 'Transport.ps1'
+            $failures = @($Lab.Machines | ForEach-Object -ThrottleLimit 3 -Parallel {
+                $ErrorActionPreference = 'Stop'
+                $Lab = $using:Lab
+                . $using:transportPath
+                try {
+                    Send-LabBundle -Machine $_ -Bundle $using:bundle
+                    $null = Invoke-LabPhase -Machine $_ -Phase Prepare
+                }
+                catch { $_.Exception.Message }
+            })
+            if ($failures.Count) { throw ($failures -join ' ') }
         }
+        else {
+            foreach ($vm in $Lab.Machines) {
+                Send-LabBundle -Machine $vm -Bundle $bundle
+                $null = Invoke-LabPhase -Machine $vm -Phase Prepare
+            }
+        }
+        # AD DS can finish installing successfully while promotion still requires a reboot.
+        foreach ($node in 'DC01', 'DC02') { Restart-LabMachine -Machine $node }
         $null = Invoke-LabPhase -Machine DC01 -Phase Forest
         Restart-LabMachine -Machine DC01
         $null = Invoke-LabPhase -Machine DC01 -Phase Account
@@ -79,7 +99,11 @@ function Invoke-LabRun {
             Save-LabReport
         }
     }
-    catch { $Lab.Errors.Add($_.Exception.Message) }
+    catch {
+        $Lab.Errors.Add($_.Exception.Message)
+        Write-Warning $_.Exception.Message
+        Save-LabReport
+    }
     finally {
         $Lab.Credential = $null
         if ($Lab.Attempted) {
@@ -95,7 +119,10 @@ function Invoke-LabRun {
         }
         Save-LabReport
     }
-    $Lab.Plan.Tools | Group-Object Status | Select-Object Name, Count
+    $Lab.Plan.Tools | Group-Object Status | Select-Object @{n='Phase';e={'Toolbox'}}, Name, Count
+    if ($Lab.Plan.Snippets.Count) {
+        $Lab.Plan.Snippets | Group-Object Status | Select-Object @{n='Phase';e={'Snippets'}}, Name, Count
+    }
     if ($Lab.Errors.Count -or 'Failed' -in $Lab.Results.Status) {
         throw "Lab run failed. $($Lab.Errors -join ' ') See $($Lab.Path)/report.json."
     }

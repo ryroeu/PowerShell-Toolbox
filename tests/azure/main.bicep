@@ -89,6 +89,7 @@ resource interfaces 'Microsoft.Network/networkInterfaces@2024-05-01' = [for mach
   location: location
   tags: tags
   properties: {
+    enableAcceleratedNetworking: true
     ipConfigurations: [
       {
         name: 'private'
@@ -107,7 +108,7 @@ resource servers 'Microsoft.Compute/virtualMachines@2024-07-01' = [for (machine,
   location: location
   tags: tags
   properties: {
-    hardwareProfile: { vmSize: 'Standard_D2s_v4' }
+    hardwareProfile: { vmSize: 'Standard_D2as_v6' }
     osProfile: {
       computerName: machine.name
       adminUsername: adminName
@@ -121,6 +122,7 @@ resource servers 'Microsoft.Compute/virtualMachines@2024-07-01' = [for (machine,
       uefiSettings: { secureBootEnabled: true, vTpmEnabled: true }
     }
     storageProfile: {
+      diskControllerType: 'NVMe'
       imageReference: {
         publisher: 'MicrosoftWindowsServer'
         offer: 'WindowsServer'

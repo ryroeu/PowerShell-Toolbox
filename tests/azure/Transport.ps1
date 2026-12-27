@@ -90,7 +90,7 @@ function New-LabInfrastructure {
     Assert-LabTarget
     if (-not (Test-LabAbsent)) { throw 'Cannot reuse existing resources or a deployment stack.' }
     $quotas = Invoke-LabAz -Arguments @('vm', 'list-usage', '--location', $Lab.Location)
-    foreach ($name in 'cores', 'standardDSv4Family') {
+    foreach ($name in 'cores', 'standardDav6Family') {
         $quota = @($quotas | Where-Object { $_.name.value -eq $name })
         if ($quota.Count -ne 1 -or $null -eq $quota[0].currentValue -or
             ($quota[0].limit - $quota[0].currentValue) -lt 6) {
@@ -133,7 +133,7 @@ function Invoke-LabRemote {
     param(
         [Parameter(Mandatory)][ValidateSet('DC01', 'DC02', 'SRV01')][string]$Machine,
         [ValidatePattern('^[a-zA-Z0-9-]+$')][string]$Step,
-        [string]$Script, [hashtable]$Inputs = @{}, [pscredential]$RunAs
+        [string]$Script, [hashtable]$Inputs = @{}
     )
     if ((Assert-LabStack -Machine $Machine) -ne 'Succeeded') { throw 'Expected a healthy deployment stack.' }
     Write-Host "[$Machine] $Step"
@@ -143,10 +143,6 @@ function Invoke-LabRemote {
     if ($Inputs.Count) {
         $properties.protectedParameters = @(foreach ($key in $Inputs.Keys) { @{ name = $key; value = $Inputs[$key] } })
     }
-    if ($RunAs) {
-        $properties.runAsUser = $RunAs.UserName
-        $properties.runAsPassword = $RunAs.GetNetworkCredential().Password
-    }
     $null = Invoke-LabAz -Arguments @('rest', '--method', 'put', '--uri', $uri, '--body', '@-') -Body @{
         location = $Lab.Location; properties = $properties
     }
@@ -154,12 +150,23 @@ function Invoke-LabRemote {
     do {
         $command = Get-LabStatus -Arguments @('rest', '--method', 'get', '--uri', $uri, '--uri-parameters', '$expand=instanceView')
         $view = $command.properties.instanceView
-        if ($command.properties.provisioningState -in 'Failed', 'Canceled' -or
-            $view.executionState -in 'Failed', 'Canceled', 'TimedOut') { throw "$Machine failed at $Step." }
-        if ($command.properties.provisioningState -eq 'Succeeded' -and $view.executionState -eq 'Succeeded') {
-            if ($null -eq $view.exitCode -or $view.exitCode -ne 0 -or [string]$view.output -notmatch '(?m)^LABOK\s*\z') {
-                throw "$Machine did not confirm completion of $Step."
+        $finished = $command.properties.provisioningState -eq 'Succeeded' -and $view.executionState -eq 'Succeeded'
+        $failed = $command.properties.provisioningState -in 'Failed', 'Canceled' -or
+            $view.executionState -in 'Failed', 'Canceled', 'TimedOut'
+        if ($failed -or ($finished -and ($null -eq $view.exitCode -or $view.exitCode -ne 0 -or
+            [string]$view.output -notmatch '(?m)^LABOK\s*\z'))) {
+            # Save the first error message, excluding invocation arguments, stack frames and script source.
+            $detail = ([string]$view.error -split '(?m)\r?\n(?:At |\+ |\s*CategoryInfo\s*:)')[0]
+            if ($view.output -match '(?m)^LABERROR=([^\r\n]+)') { $detail = $Matches[1] }
+            if (-not $detail) { $detail = [string]$command.properties.error.code }
+            foreach ($value in $Inputs.Values) {
+                if ($value) { $detail = $detail.Replace($value, '[redacted]') }
             }
+            $detail = ($detail -replace '[a-fA-F0-9]{28,}\S*', '[redacted]' -replace '\s+', ' ').Trim()
+            $detail = $detail.Substring(0, [Math]::Min(500, $detail.Length))
+            throw "$Machine failed at $Step ($($view.executionState), exit $($view.exitCode)). $detail"
+        }
+        if ($finished) {
             return $view.output
         }
         Start-Sleep -Seconds 10
@@ -182,14 +189,25 @@ function Restart-LabMachine {
 }
 
 function New-LabBundle {
-    param([string[]]$Suites)
-    $files = @('AdminToolbox', 'Identity', 'Bootstrap', 'Checks', 'Run') + $Suites
+    param([string[]]$Suites, $Plan)
+    $files = @('AdminToolbox', 'Identity', 'Bootstrap', 'Checks', 'Run', 'Worker') + $Suites
     $buffer = [IO.MemoryStream]::new()
     $zip = [IO.Compression.ZipArchive]::new($buffer, 'Create', $true)
     try {
         foreach ($name in $files) {
             $file = if ($name -eq 'AdminToolbox') { "$PSScriptRoot/../../AdminToolbox.ps1" } else { "$PSScriptRoot/guest/$name.ps1" }
             $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file, "$name.ps1")
+        }
+        foreach ($item in $Plan.Snippets) {
+            if ($item.Coverage -ne 'Planned') { continue }
+            $file = Join-Path $Plan.SnippetRoot $item.Command
+            $bytes = [IO.File]::ReadAllBytes($file)
+            if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)) -ne $item.SHA256) {
+                throw "Snippet changed during packaging: $($item.Command)."
+            }
+            $stream = $zip.CreateEntry("snippets/$($item.Command)").Open()
+            try { $stream.Write($bytes, 0, $bytes.Length) }
+            finally { $stream.Dispose() }
         }
     }
     finally { $zip.Dispose() }
@@ -242,14 +260,13 @@ Remove-Item -LiteralPath "$root\package.zip", "$root\package.txt" -Force
 }
 
 function Invoke-LabPhase {
-    param([string]$Machine, [string]$Phase)
+    param([string]$Machine, [string]$Phase, [string]$Attempt = '')
     $wrapper = Get-Content -LiteralPath "$PSScriptRoot/guest/Agent.ps1" -Raw
     $wrapper = $wrapper.Replace('__ID__', $Lab.Id).Replace('__SUB__', $Lab.Subscription).Replace('__VM__', $Machine).Replace('__PHASE__', $Phase)
-    $parameters = @{ Machine = $Machine; Step = $Phase; Script = $wrapper; Inputs = @{} }
+    $parameters = @{ Machine = $Machine; Step = "$Phase$Attempt"; Script = $wrapper; Inputs = @{} }
     if ($Phase -in 'Forest', 'Promote') { $parameters.Inputs.Recovery = New-LabSecret }
     if ($Phase -in 'Account', 'Join', 'Promote' -or $Lab.Suites.Contains($Phase)) {
         $parameters.Inputs.Admin = $Lab.Credential.GetNetworkCredential().Password
     }
-    if ($Phase -eq 'Promote' -or $Lab.Suites.Contains($Phase)) { $parameters.RunAs = $Lab.Credential }
     Invoke-LabRemote @parameters
 }

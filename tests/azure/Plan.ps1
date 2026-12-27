@@ -1,10 +1,22 @@
 function Get-LabPlan {
+    param([string]$SnippetRoot)
     $root = "$PSScriptRoot/../.."
     $tools = (Get-Content -LiteralPath "$root/docs/catalog.json" -Raw | ConvertFrom-Json).tools
     $history = (Get-Content -LiteralPath "$root/docs/status.json" -Raw | ConvertFrom-Json).functions
     $suites = [ordered]@{
         Controllers = 'DC01'; Directory = 'DC01'; Member = 'SRV01'
         Network = 'SRV01'; Certificates = 'SRV01'; Audits = 'DC01'
+    }
+    $snippets = @()
+    if ($SnippetRoot) {
+        $SnippetRoot = (Resolve-Path -LiteralPath $SnippetRoot -ErrorAction Stop).ProviderPath
+        $snippets = @(Get-SnippetInventory -Root $SnippetRoot)
+        # Ordered dictionary. No snippet may execute until the last Toolbox suite is saved.
+        $suites['AuditSnippets'] = 'DC01'
+        $suites['ADSnippets'] = 'DC01'
+        $suites['ServerSnippets'] = 'SRV01'
+        $suites['NetworkSnippets'] = 'SRV01'
+        $suites['MemberSnippets'] = 'SRV01'
     }
     $cases = [Collections.Generic.List[object]]::new()
     foreach ($vm in 'DC02', 'SRV01') {
@@ -14,6 +26,7 @@ function Get-LabPlan {
 
     # Parse declarations without loading any guest code. A conditional skip and its check are one case.
     foreach ($name in $suites.Keys) {
+        $known = if ($name.EndsWith('Snippets')) { $snippets.Command } else { $tools.command }
         $errors = $null
         $ast = [Management.Automation.Language.Parser]::ParseFile("$PSScriptRoot/guest/$name.ps1", [ref]$null, [ref]$errors)
         if ($errors) { throw $errors[0] }
@@ -27,7 +40,7 @@ function Get-LabPlan {
             $active = $call.GetCommandName() -eq 'Invoke-LabCheck'
             $command = $call.CommandElements[2].Value
             if (-not $active -and -not $command) { continue } # Loop over dependent checks.
-            if (-not $command -or $command -notin $tools.command) { throw "Unknown command '$command' in $name." }
+            if (-not $command -or $command -cnotin $known) { throw "Unknown command '$command' in $name." }
             if ($active -and $checks[$command].Planned) { throw "Duplicate check for $command in $name." }
             if ($active -or -not $checks.Contains($command)) {
                 $checks[$command] = @{ Suite = $name; Machine = $suites[$name]; Command = $command; Planned = $active
@@ -58,7 +71,17 @@ function Get-LabPlan {
             Status = 'NotRun'; Detail = $reason
         }
     }
-    [pscustomobject]@{ Suites = $suites; Cases = $cases; Tools = $rows }
+    foreach ($item in $snippets) {
+        $check = @($cases | Where-Object Command -EQ $item.Command)
+        if ($check.Count -gt 1) { throw "Duplicate snippet $($item.Command)." }
+        if ($check.Count) {
+            if ($check[0].Planned -ne $item.Approved) { throw "Check approval mismatch for $($item.Command)." }
+            $item.Suites = $check[0].Suite
+            $item.Coverage = if ($check[0].Planned) { 'Planned' } else { 'Skip' }
+            $item.Detail = $check[0].Reason
+        }
+    }
+    [pscustomobject]@{ Suites = $suites; Cases = $cases; Tools = $rows; Snippets = $snippets; SnippetRoot = $SnippetRoot }
 }
 
 function Read-LabPacket {
@@ -86,7 +109,7 @@ function Read-LabPacket {
 }
 
 function Save-LabReport {
-    foreach ($tool in $Lab.Plan.Tools) {
+    foreach ($tool in ($Lab.Plan.Tools + $Lab.Plan.Snippets)) {
         $records = @($Lab.Results | Where-Object Command -EQ $tool.Command)
         if (-not $records.Count) { continue }
         $expected = @($Lab.Plan.Cases | Where-Object Command -EQ $tool.Command)
@@ -102,8 +125,51 @@ function Save-LabReport {
         StartedUtc = $Lab.Started; UpdatedUtc = [datetime]::UtcNow
         ToolboxSHA256 = $Lab.ToolboxHash; BundleSHA256 = $Lab.BundleHash
         Cleanup = $Lab.Cleanup; Errors = $Lab.Errors
-        Results = $Lab.Results; Tools = $Lab.Plan.Tools
+        Results = @($Lab.Results | Where-Object Suite -NotLike '*Snippets'); Tools = $Lab.Plan.Tools
+    }
+    if ($Lab.Plan.Snippets.Count) {
+        $evidence = [ordered]@{
+            LabId = $Lab.Id; UpdatedUtc = $report.UpdatedUtc; BundleSHA256 = $Lab.BundleHash
+            Results = @($Lab.Results | Where-Object Suite -Like '*Snippets')
+            Snippets = $Lab.Plan.Snippets
+        }
+        $evidence | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$($Lab.Path)/snippets.json" -Encoding utf8
+        $Lab.Plan.Snippets | Export-Csv -LiteralPath "$($Lab.Path)/snippets.csv" -Encoding utf8
     }
     $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$($Lab.Path)/report.json" -Encoding utf8
     $Lab.Plan.Tools | Export-Csv -LiteralPath "$($Lab.Path)/coverage.csv" -Encoding utf8
+}
+
+function Get-SnippetInventory {
+    param([Parameter(Mandatory)][string]$Root)
+    $approved = @{}
+    foreach ($line in Get-Content -LiteralPath "$PSScriptRoot/snippets.sha256") {
+        if ($line -cnotmatch '^([a-f0-9]{64})  ([A-Za-z0-9_-]+/[A-Za-z0-9_-]+\.ps1)$') { throw 'Malformed snippet digest.' }
+        $approved.Add($Matches[2], $Matches[1])
+    }
+    foreach ($file in Get-ChildItem -LiteralPath $Root -File -Filter '*.ps1' -Recurse) {
+        $path = [IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
+        $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        if ($approved.ContainsKey($path) -and $hash -ne $approved[$path]) {
+            throw "$path has changed since review. Check its behavior before updating snippets.sha256."
+        }
+        $category = $path.Split('/')[0]
+        $reason = switch ($category) {
+            'HyperV' { 'Requires a separate nested virtualization host.' }
+            'Database' { 'No SQL Server instance or backups in this lab.' }
+            'DeploymentLicensing' { 'No installation media or license changes on Azure images.' }
+            'Networking' { 'Excluded interface changes, external network requests and hardware-specific utilities.' }
+            'Security' { 'No changes to security controls or additional audit fixtures in this run.' }
+            'SystemConfiguration' { 'Excluded changes to storage, boot, clock and operating system settings.' }
+            'UserManagement' { 'No interactive user profiles or local user changes.' }
+            'WindowsUpdate' { 'No patch or update service changes during live testing.' }
+            'MultiOS' { 'No host discovery, interactive desktop, reboots or system changes.' }
+            default { 'Outside Windows Server role and administration testing.' }
+        }
+        [pscustomobject]@{
+            Command = $path; Category = $category; SHA256 = $hash
+            Approved = $approved.ContainsKey($path); Coverage = 'Outside'; Suites = ''
+            Status = 'NotRun'; Detail = $reason
+        }
+    }
 }

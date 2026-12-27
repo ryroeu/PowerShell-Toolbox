@@ -2,7 +2,8 @@
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingConvertToSecureStringWithPlainText', '', Justification = 'Protected inputs arrive over the agent child process stdin pipe.')]
 [CmdletBinding()]
 param(
-    [ValidateSet('Join', 'Promote', 'Directory', 'Controllers', 'Member', 'Network', 'Certificates', 'Audits')]
+    [ValidateSet('Join', 'Promote', 'Directory', 'Controllers', 'Member', 'Network', 'Certificates', 'Audits',
+        'ADSnippets', 'AuditSnippets', 'NetworkSnippets', 'MemberSnippets', 'ServerSnippets')]
     [string]$Phase,
     [string]$LabId, [string]$SubscriptionId, [string]$Machine
 )
@@ -18,7 +19,7 @@ $secrets = [Console]::ReadLine() | ConvertFrom-Json
 $LabCredential = [pscredential]::new('TOOLBOX\suiteadmin', (ConvertTo-SecureString $secrets.admin -AsPlainText -Force))
 if ($Phase -eq 'Promote') { $recovery = ConvertTo-SecureString $secrets.recovery -AsPlainText -Force }
 $secrets = $null
-. "$PSScriptRoot\AdminToolbox.ps1"
+if (-not $Phase.EndsWith('Snippets')) { . "$PSScriptRoot\AdminToolbox.ps1" }
 
 if ($Phase -eq 'Join') {
     if ($Machine -notin 'DC02', 'SRV01' -or $system.PartOfDomain -or $system.DomainRole -ne 2) { throw 'Refusing domain join.' }
