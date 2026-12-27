@@ -28,11 +28,14 @@
     return /^#(overview|functions|status)(\?.*)?$/.exec(location.hash);
   }
   function redirect() {
+    if (preview) return false;
     const route = legacyRoute();
-    if (preview || !route) return false;
-    const target = new URL(pages.get(route[1]));
-    target.search = route[2] || "";
-    if (route[1] === current && target.search === location.search) {
+    // Older GitHub Pages redirects can still send visitors to HTTP.
+    if (!route && location.protocol === "https:") return false;
+    const target = new URL(pages.get(route?.[1] || current));
+    target.search = route ? route[2] || "" : location.search;
+    if (!route) target.hash = location.hash;
+    if (target.origin === location.origin && target.search === location.search) {
       history.replaceState(null, "", target.pathname + target.search);
       return false;
     }
