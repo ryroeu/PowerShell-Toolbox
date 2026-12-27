@@ -2,7 +2,7 @@
 
 The [status page](https://pwshtoolbox.com/status/?status=partial) listed 23 commands on December 27, 2026. This run covers 21. `Get-WiFiDetail` and `New-WiFiReport` were excluded because they need Wi-Fi hardware.
 
-**18 passed so far.** One recovery check is in progress and two require real elapsed time. The table combines the first run with focused retries on disposable Windows machines in Azure Germany West Central. It excludes setup steps such as joining computers to the test domain. No production system was used.
+**19 passed so far.** Two checks require real elapsed time. The table combines the first run with focused retries on disposable Windows machines in Azure Germany West Central. It excludes setup steps such as joining computers to the test domain. No production system was used.
 
 | Command | Result | Observation |
 | --- | --- | --- |
@@ -24,12 +24,14 @@ The [status page](https://pwshtoolbox.com/status/?status=partial) listed 23 comm
 | `Repair-WmiRepository` | Passed | Reset a healthy repository, verified consistency and ran a live OS query. Recovery from corruption remains untested. |
 | `Reset-WindowsUpdateCache` | Passed on retry | Cleared a suspended test BITS job, verified cache backups and checked services returned to their prior state. |
 | `Restart-RemoteComputer` | Passed | Restarted a member using WinRM, waited for it to return and independently verified a later boot time. |
-| `Restart-ToStartupOption` | Pending | The first VM lacked nested virtualization. A second host supported Hyper-V but its media download was interrupted. |
+| `Restart-ToStartupOption` | Passed on retry | Ran the command at a desktop in a disconnected Hyper-V guest. The test read the recovery menu, selected Continue and verified a new Windows boot. |
 | `Set-ImageProductKey` | Passed on retry | Changed a Windows 11 Pro image to Enterprise offline. DISM accepted the public client key. The image was never booted or activated. |
 | `Unlock-DirectoryUser` | Passed | Used a dedicated lockout policy and confirmed that unlocking a locked test account cleared its directory lockout flag. |
 
 ## How to interpret the results
 
 The first domain run used Windows Server 2025. The VPN service needed time to stop, the certificate check needed a corrected directory fixture, and the LAPS check needed to wait for the backup. The update-cache test needed the VM agent's SYSTEM context. The evaluation image offered no compatible offline upgrade for the key test, so that case used a separate Windows 11 disk.
+
+WinGet needed a working package index and an interactive user for MSIX deployment. The test used a temporary standard account and verified removal afterward. The recovery test needed a host that supported nested virtualization, a complete installation image and a console reader that handled the four-byte frame header.
 
 All runs used the same `AdminToolbox.ps1`, SHA-256 `26251A319152EE6B2AF95B3F27EB83697F826E64087D262FFC8F51ECC45F35C3`. A pass covers the operation described in the table. The focused retries used modified test setup. The original run records retain their initial failures and skips. The [repeatable lab plan](README.md#follow-up-for-the-21-partial-tests) incorporates the setup changes.
