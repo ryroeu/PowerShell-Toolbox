@@ -15,7 +15,7 @@ function Get-LabPlan {
         $suites = [ordered]@{
             PartialDesktop = 'SRV01'; PartialMember = 'SRV01'; PartialDirectory = 'DC01'; PartialVpn = 'SRV01'
             PartialImages = 'SRV01'; PartialStartup = 'SRV01'; PartialSetup = 'SRV01'
-            PartialUpdate = 'SRV01'; PartialMaintenance = 'SRV01'; SeedAging = 'DC01'; PartialAging = 'DC01'
+            PartialUpdate = 'SRV01'; PartialMaintenance = 'SRV01'
         }
     }
     if ($SnippetRoot) {
@@ -34,6 +34,13 @@ function Get-LabPlan {
     }
     if (-not $Partial) {
         $cases.Add(@{ Suite = 'Promote'; Machine = 'DC02'; Command = 'Install-DomainController'; Planned = $true })
+    }
+
+    else {
+        foreach ($command in 'Get-InactiveDirectoryComputer','Remove-StaleDnsRecord') {
+            $cases.Add(@{ Suite = 'PartialAging'; Machine = 'DC01'; Command = $command; Planned = $false
+                Reason = 'Requires a record older than one day. The disposable lab closes in the same run.' })
+        }
     }
 
     # Parse declarations without loading any guest code. A conditional skip and its check are one case.
@@ -95,7 +102,7 @@ function Get-LabPlan {
         }
     }
     if ($Partial -and ($rows.Count -ne 21 -or $rows.Command -match 'WiFi' -or
-        @($cases | Where-Object Suite -ne Join).Count -ne 21 -or $rows.Coverage -contains 'Skip')) {
+        @($cases | Where-Object Suite -ne Join).Count -ne 21 -or @($rows | Where-Object Coverage -EQ 'Skip').Count -ne 2)) {
         throw 'Expected exactly 21 distinct non-Wi-Fi checks in the partial plan.'
     }
     [pscustomobject]@{ Suites = $suites; Cases = $cases; Tools = $rows; Snippets = $snippets; SnippetRoot = $SnippetRoot; Partial = [bool]$Partial }
@@ -144,7 +151,6 @@ function Save-LabReport {
         Cleanup = $Lab.Cleanup; Errors = $Lab.Errors
         Results = @($Lab.Results | Where-Object Suite -NotLike '*Snippets'); Tools = $Lab.Plan.Tools
     }
-    if ($Lab.Plan.Partial) { $report.AgingDueUtc = $Lab.AgingDueUtc }
     if ($Lab.Plan.Snippets.Count) {
         $evidence = [ordered]@{
             LabId = $Lab.Id; UpdatedUtc = $report.UpdatedUtc; BundleSHA256 = $Lab.BundleHash

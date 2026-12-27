@@ -105,16 +105,14 @@ function New-LabInfrastructure {
             throw "Could not verify $($needed[$name]) available vCPUs in $name in $($Lab.Location)."
         }
     }
-    $shutdown = [datetime]::UtcNow.AddHours(23)
-    # The partial run leaves disks and networking in place for one full day after setup.
-    $expires = if ($Lab.Plan.Partial) { $shutdown.AddHours(25) } else { $shutdown }
+    $expires = [datetime]::UtcNow.AddHours(23)
     $passwords = @{}
     foreach ($vm in $Lab.Machines) { $passwords[$vm] = New-LabSecret }
     $parameters = @{
         labId = @{ value = $Lab.Id }
         adminName = @{ value = 'laboperator' }
         adminPasswords = @{ value = $passwords }
-        shutdownUtc = @{ value = $shutdown.ToString('HHmm') }
+        shutdownUtc = @{ value = $expires.ToString('HHmm') }
         partial = @{ value = [bool]$Lab.Plan.Partial }
     }
     # Record the recovery target before the first write, even if the CLI never receives a response.

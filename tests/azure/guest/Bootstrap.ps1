@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Prepare', 'PrepareEndpoint', 'Forest', 'Account', 'Ready', 'Peers', 'InstallHyperV', 'HyperVReady',
-        'BeginSchema', 'EndSchema', 'AgingReady')][string]$Phase,
+        'BeginSchema', 'EndSchema')][string]$Phase,
     [string]$LabId, [string]$SubscriptionId, [string]$Machine, [pscredential]$Credential
 )
 
@@ -86,13 +86,9 @@ switch ($Phase) {
         if ($Machine -eq 'DC01' -or $system.Domain -ne $domain -or $system.DomainRole -ne 3 -or
             -not (Test-ComputerSecureChannel -Server "DC01.$domain")) { throw 'Domain join verification failed.' }
     }
-    { $_ -in 'BeginSchema','EndSchema','AgingReady' } {
+    { $_ -in 'BeginSchema','EndSchema' } {
         if ($Machine -ne 'DC01' -or $system.Domain -ne $domain -or $system.DomainRole -ne 5) { throw 'Unexpected first DC.' }
         Wait-LabDirectory -Count 1
-        if ($Phase -eq 'AgingReady') {
-            if (-not (Test-Path -LiteralPath "$PSScriptRoot\age-$LabId.json")) { throw 'Missing aging fixture.' }
-            return
-        }
         $account = Get-ADUser -Identity suiteadmin -Server localhost
         if ($Phase -eq 'BeginSchema') {
             Add-ADGroupMember -Identity 'Schema Admins' -Members $account -Server localhost -Confirm:$false

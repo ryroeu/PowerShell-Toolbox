@@ -23,31 +23,13 @@ $SubscriptionId = '__SUB__'
 . "$root\Identity.ps1"
 Assert-LabGuest -ComputerName $machine
 if ($phase -in 'Prepare', 'PrepareEndpoint', 'Forest', 'Account', 'Ready', 'Peers', 'InstallHyperV', 'HyperVReady',
-    'BeginSchema', 'EndSchema', 'AgingReady') {
+    'BeginSchema', 'EndSchema') {
     $credential = $null
     if ($Admin -or $Recovery) {
         $value = if ($Admin) { $Admin } else { $Recovery }
         $credential = [pscredential]::new('TOOLBOX\suiteadmin', (ConvertTo-SecureString $value -AsPlainText -Force))
     }
     $null = & "$root\Bootstrap.ps1" -Phase $phase -LabId $LabId -SubscriptionId $SubscriptionId -Machine $machine -Credential $credential
-    if ($phase -eq 'AgingReady') {
-        # SYSVOL and AD can be ready before DNS has loaded the domain-integrated zone.
-        $seed = Get-Content -LiteralPath "$root\age-$LabId.json" -Raw | ConvertFrom-Json
-        $server = "$machine.toolbox.test"
-        $deadline = [datetime]::UtcNow.AddMinutes(5)
-        do {
-            try {
-                $records = @(Get-DnsServerResourceRecord -ComputerName $server -ZoneName "age-$LabId.test" -RRType A -ErrorAction Stop)
-                if ($records.Count) { break }
-            }
-            catch { Write-Verbose 'Waiting for the lab DNS zone.' }
-            Start-Sleep -Seconds 10
-        } while ([datetime]::UtcNow -lt $deadline)
-        if ($seed.LabId -cne $LabId -or $records.Count -ne 1 -or $records[0].HostName -ne 'old' -or
-            -not $records[0].Timestamp -or $records[0].Timestamp.ToUniversalTime().Ticks -ne $seed.Registered) {
-            throw 'The original DNS record is unavailable or the test zone has changed.'
-        }
-    }
 }
 elseif ($phase -in 'DesktopPrepare','PartialDesktop') {
     if ($machine -ne 'SRV01' -or $Admin -or $Recovery) { throw 'Unexpected desktop test parameters.' }

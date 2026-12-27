@@ -31,7 +31,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Plan') {
         return $plan.Tools
     }
     Write-Host 'Offline plan only. No Azure operations.'
-    if ($Partial) { Write-Host 'Partial tests only. Live runs deallocate the lab for 25 hours before the two aging checks.' }
+    if ($Partial) { Write-Host 'Partial tests only. The lab closes in the same run. Two checks need older records and will be skipped.' }
     Write-Host 'ryroeu / ryroeu | Germany West Central | DC01, DC02, SRV01 | Windows Server 2025 | toolbox.test'
     $plan.Tools | Group-Object Coverage | Select-Object @{n='Phase';e={'Toolbox'}}, Name, Count
     if ($SnippetRoot) { $plan.Snippets | Group-Object Coverage | Select-Object @{n='Phase';e={'Snippets'}}, Name, Count }

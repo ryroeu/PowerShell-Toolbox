@@ -46,37 +46,6 @@ function Invoke-LabPreparation {
     $null = Invoke-LabPhase -Machine $Machine -Phase $phase
 }
 
-function Wait-LabAging {
-    # Keep only disk state during the aging interval, with no lab password saved to disk.
-    $Lab.Credential = $null
-    foreach ($node in 'SRV01','DC02','DC01') {
-        if ((Assert-LabStack -Machine $node) -ne 'Succeeded') { throw 'Unexpected lab before deallocation.' }
-        $target = @('--resource-group', $Lab.Group, '--name', "$($Lab.Stack)-$node")
-        $null = Invoke-LabAz -Arguments (@('vm','deallocate') + $target)
-        $power = Get-LabStatus -Arguments (@('vm','get-instance-view') + $target +
-            @('--query', "instanceView.statuses[?starts_with(code, 'PowerState/')].code | [0]"))
-        if ($power -ne 'PowerState/deallocated') { throw "$node was not deallocated." }
-    }
-    $Lab.AgingDueUtc = [datetime]::UtcNow.AddHours(25)
-    Save-LabReport
-    Write-Host "Confirmed deallocation of all three VMs. Resuming DC01 at $($Lab.AgingDueUtc.ToString('o'))."
-    Start-Sleep -Seconds 90000
-    Start-LabAgingCheck
-}
-
-function Start-LabAgingCheck {
-    Assert-LabTarget
-    foreach ($node in 'SRV01','DC02','DC01') {
-        if ((Assert-LabStack -Machine $node) -ne 'Succeeded') { throw 'Unexpected lab after deallocation.' }
-        $power = Get-LabStatus -Arguments @('vm','get-instance-view','--resource-group',$Lab.Group,
-            '--name',"$($Lab.Stack)-$node",'--query',"instanceView.statuses[?starts_with(code, 'PowerState/')].code | [0]")
-        if ($power -ne 'PowerState/deallocated') { throw "$node was no longer deallocated." }
-    }
-    $null = Invoke-LabAz -Arguments @('vm','start','--resource-group',$Lab.Group,'--name',"$($Lab.Stack)-DC01")
-    Wait-LabAgent -Machine DC01
-    $null = Invoke-LabPhase -Machine DC01 -Phase AgingReady
-}
-
 function Invoke-LabRun {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingConvertToSecureStringWithPlainText', '', Justification = 'The generated one-run secret originates in memory and must be passed to the guest as a protected parameter.')]
     [CmdletBinding()]
@@ -87,6 +56,13 @@ function Invoke-LabRun {
     $Lab.ToolboxHash = (Get-FileHash "$PSScriptRoot/../../AdminToolbox.ps1" -Algorithm SHA256).Hash
     $Lab.BundleHash = $bundle.Hash
     $Lab.Credential = [pscredential]::new('TOOLBOX\suiteadmin', (ConvertTo-SecureString (New-LabSecret) -AsPlainText -Force))
+    # A new lab cannot supply records older than a day. Keep these two gaps in the report.
+    foreach ($case in $Lab.Plan.Cases | Where-Object Suite -EQ 'PartialAging') {
+        $Lab.Results.Add([pscustomobject]@{
+            Suite = $case.Suite; Machine = $case.Machine; Command = $case.Command
+            Status = 'Skipped'; Detail = $case.Reason
+        })
+    }
     $null = New-Item -ItemType Directory -Path $Lab.Path
     Write-Host "Lab stack $($Lab.Stack) in ryroeu. Results in $($Lab.Path)"
     Save-LabReport
@@ -137,7 +113,6 @@ function Invoke-LabRun {
         foreach ($vm in 'DC02', 'SRV01') { Invoke-LabSetupCheck -Machine $vm -Phase Join }
         if (-not $Lab.Plan.Partial) { Invoke-LabSetupCheck -Machine DC02 -Phase Promote }
 
-        $seeded = $false
         foreach ($suite in $Lab.Suites.Keys) {
             if ($suite -eq 'PartialDesktop') { continue }
             $vm = $Lab.Suites[$suite]
@@ -146,10 +121,6 @@ function Invoke-LabRun {
                     $null = Invoke-LabPhase -Machine $vm -Phase InstallHyperV
                     Restart-LabMachine -Machine $vm
                     $null = Invoke-LabPhase -Machine $vm -Phase HyperVReady
-                }
-                if ($suite -eq 'PartialAging') {
-                    if (-not $seeded) { throw 'No verified aging fixture. Refusing to wait or test unrelated records.' }
-                    Wait-LabAging
                 }
                 if ($suite -eq 'PartialDirectory') {
                     try {
@@ -160,7 +131,6 @@ function Invoke-LabRun {
                 }
                 else { $outputText = Invoke-LabPhase -Machine $vm -Phase $suite }
                 $packet = Read-LabPacket -OutputText $outputText -Suite $suite
-                if ($suite -eq 'SeedAging' -and -not $packet.Error) { $seeded = $true }
                 foreach ($row in $packet.Results) {
                     $Lab.Results.Add([pscustomobject]@{
                         Suite = $suite; Machine = $vm; Command = $row.Command; Status = $row.Status; Detail = $row.Detail
