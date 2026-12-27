@@ -1,0 +1,111 @@
+{
+  "commit": "dc99a978c91dce9af5f6db25de2a4bb834292619",
+  "date": "2026-12-27",
+  "platform": "Windows Server 2025",
+  "powerShell": "7.7.1",
+  "toolboxSHA256": "26251A319152EE6B2AF95B3F27EB83697F826E64087D262FFC8F51ECC45F35C3",
+  "functions": {
+    "Add-ServerManagementTool": {
+      "line": 3654,
+      "status": "working",
+      "note": "Installed the missing DHCP administration tools. The DHCP server role stayed absent."
+    },
+    "Add-UpdateToImage": {
+      "line": 4080,
+      "status": "working",
+      "note": "Applied KB5087051 to a Server 2025 evaluation image and confirmed the new .NET rollup after remounting it."
+    },
+    "Add-WindowsComponent": {
+      "line": 3596,
+      "status": "working",
+      "note": "Installed the previously absent Telnet client and verified its state in Server Manager."
+    },
+    "Connect-VpnProfile": {
+      "line": 1192,
+      "status": "working",
+      "note": "Connected to the private Windows IKEv2 endpoint. Verified an address from the test pool and an unchanged default route.",
+      "retry": true
+    },
+    "Get-CertificateTemplateRisk": {
+      "line": 5679,
+      "status": "working",
+      "note": "With -All, the report flagged an unresolved editor SID on an unpublished template. The default report omitted it. No certificates were issued from that template.",
+      "retry": true
+    },
+    "Get-LapsCoverage": {
+      "line": 5619,
+      "status": "working",
+      "note": "After an actual Windows LAPS backup, the managed status and future expiration agreed with Active Directory. No passwords were read.",
+      "retry": true
+    },
+    "Get-SqlInstance": {
+      "line": 10324,
+      "status": "working",
+      "note": "Matched a running SQL Server 2022 Express instance against its installed name, edition, version and patch level."
+    },
+    "Install-LatestPowerShell": {
+      "line": 4167,
+      "status": "working",
+      "note": "Installed PowerShell 7.7.1 using WinGet in a standard local desktop session. Launched the new executable and independently verified MSIX registration.",
+      "retry": true
+    },
+    "Install-ProductKey": {
+      "line": 10380,
+      "status": "working",
+      "note": "Reapplied the same public KMS client key to a licensed Server 2025 Datacenter VM and confirmed activation."
+    },
+    "New-UnattendedSetup": {
+      "line": 10481,
+      "status": "working",
+      "note": "Built and remounted a Server 2025 installation ISO. Verified the answer file, installation image and both boot loaders. The check did not run a full OS installation."
+    },
+    "Register-DnsName": {
+      "line": 9190,
+      "status": "working",
+      "note": "Confirmed a missing A record, requested registration and observed the correct member address on the DNS server."
+    },
+    "Remove-StoreApp": {
+      "line": 3520,
+      "status": "working",
+      "note": "Removed a registered Feedback Hub package for all users and checked the remaining registrations."
+    },
+    "Remove-WindowsComponent": {
+      "line": 3625,
+      "status": "working",
+      "note": "Removed the newly installed Telnet client and confirmed its payload remained available."
+    },
+    "Repair-WmiRepository": {
+      "line": 3721,
+      "status": "working",
+      "note": "Reset a healthy repository, verified consistency and ran a live OS query. Recovery from corruption remains untested."
+    },
+    "Reset-WindowsUpdateCache": {
+      "line": 4023,
+      "status": "working",
+      "note": "Cleared a suspended BITS job, verified the cache backups and confirmed that services returned to their prior state.",
+      "retry": true
+    },
+    "Restart-RemoteComputer": {
+      "line": 3788,
+      "status": "working",
+      "note": "Restarted a member using WinRM, waited for it to return and independently verified a later boot time."
+    },
+    "Restart-ToStartupOption": {
+      "line": 3738,
+      "status": "working",
+      "note": "Opened the Windows recovery menu in an isolated Hyper-V guest, selected Continue and verified that Windows booted again.",
+      "retry": true
+    },
+    "Set-ImageProductKey": {
+      "line": 10457,
+      "status": "working",
+      "note": "DISM accepted the public client key after an offline upgrade from Windows 11 Pro to Enterprise. The test did not boot or activate the image.",
+      "retry": true
+    },
+    "Unlock-DirectoryUser": {
+      "line": 6630,
+      "status": "working",
+      "note": "Used a dedicated lockout policy and confirmed that unlocking a locked test account cleared its directory lockout flag."
+    }
+  }
+}

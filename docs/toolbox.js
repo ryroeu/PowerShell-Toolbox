@@ -162,26 +162,28 @@
       make("li", "", make("strong", key, String(counts.get(key))), statuses[key])));
   }
 
-  function renderHistory(history, server, titles) {
+  function renderHistory(history, server, azure, titles) {
     // Historical records keep their pinned source lines. Links to main use the current catalog.
     const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
       command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
-      commit: data.commit, date, ...record,
+      commit: data.commit, date, platform: data.platform, ...record,
       line: data.commit === "main" ? titles.get(command)?.line ?? record.line : record.line
     }));
     const earlier = snapshot(history, "Dec 24–25, 2026");
     const serverRun = (data) => snapshot(data, new Date(data.date).toLocaleDateString("en-US",
       { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }));
     const tested = serverRun(server);
+    const followUp = serverRun(azure);
     const archive = serverRun(server.archive);
-    const latest = [...new Map([...earlier, ...tested].map((tool) => [tool.command, tool])).values()];
+    const latest = [...new Map([...earlier, ...tested, ...followUp].map((tool) => [tool.command, tool])).values()];
     const exceptions = (notes) => earlier.filter((tool) => notes[tool.command]).map((tool) => ({
       ...tool, note: notes[tool.command]
     }));
     const gaps = exceptions(server.gaps);
     const skipped = exceptions(server.skipped);
     const about = {
-      "": "The expanded server results link to the current source on main. Earlier Windows, Debian and macOS results link to the versions tested.",
+      "": "Each function shows its latest result. A system run covers the platform and options described in the test record.",
+      azure: "These 19 commands passed on " + azure.platform + " in Azure with PowerShell " + azure.powerShell + ". Source links open the tested version.",
       server: "Each row summarizes one command on " + server.platform + " with PowerShell " + server.powerShell + ". Source links open main. The expanded run used a working copy.",
       gaps: "These commands still lack a live check from the original server list. Nine were skipped. Leaving the domain was outside the plan. Status and date show the earlier record.",
       skipped: "The lab skipped these checks, including Azure DNS, which falls outside the original server list. Status and date show the earlier record.",
@@ -201,10 +203,10 @@
       const rows = own.map((tool) => make("tr", "",
         make("td", "", make("span", "name", tool.title), make("code", "", functionLink(tool, tool.commit))),
         make("td", "", make("span", "status " + tool.status, statuses[tool.status]), make("span", "record-date", tool.date)),
-        make("td", "", tool.note)));
+        make("td", "", (tool.retry ? "Passed on retry. " : "") + tool.note)));
       return make("div", "table-wrap", make("table", "", make("thead", "", head), make("tbody", "", ...rows)));
-    }, (tool) => tool.note + (tool.commit === history.commit ? "" : " " + server.platform), {
-      views: { server: tested, earlier, gaps, skipped, archive },
+    }, (tool) => [tool.note, tool.platform, tool.retry ? "Passed on retry" : ""].join(" "), {
+      views: { azure: followUp, server: tested, earlier, gaps, skipped, archive },
       onFilter(found, run) {
         $("status-about").textContent = about[run];
         renderTotals(found);
@@ -239,7 +241,7 @@
     return new Map();
   });
   if (!$("panel-status")) return;
-  Promise.all([read("status.json"), read("server-2025.json"), catalog])
-    .then(([history, server, titles]) => renderHistory(history, server, titles))
+  Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"), catalog])
+    .then(([history, server, azure, titles]) => renderHistory(history, server, azure, titles))
     .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));
 })();
