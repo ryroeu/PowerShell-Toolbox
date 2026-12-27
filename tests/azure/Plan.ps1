@@ -1,5 +1,6 @@
 function Get-LabPlan {
-    param([string]$SnippetRoot)
+    param([string]$SnippetRoot, [switch]$Partial)
+    if ($Partial -and $SnippetRoot) { throw 'Partial tests and standalone snippets use different lab configurations.' }
     $root = "$PSScriptRoot/../.."
     $tools = (Get-Content -LiteralPath "$root/docs/catalog.json" -Raw | ConvertFrom-Json).tools
     $history = (Get-Content -LiteralPath "$root/docs/status.json" -Raw | ConvertFrom-Json).functions
@@ -9,6 +10,14 @@ function Get-LabPlan {
         DirectoryReports = 'DC01'; DirectoryExtensions = 'DC01'; HyperV = 'SRV01'
     }
     $snippets = @()
+    if ($Partial) {
+        # DC02 remains a second member server for the private VPN endpoint.
+        $suites = [ordered]@{
+            PartialDesktop = 'SRV01'; PartialMember = 'SRV01'; PartialDirectory = 'DC01'; PartialVpn = 'SRV01'
+            PartialImages = 'SRV01'; PartialStartup = 'SRV01'; PartialSetup = 'SRV01'
+            PartialUpdate = 'SRV01'; PartialMaintenance = 'SRV01'; SeedAging = 'DC01'; PartialAging = 'DC01'
+        }
+    }
     if ($SnippetRoot) {
         $SnippetRoot = (Resolve-Path -LiteralPath $SnippetRoot -ErrorAction Stop).ProviderPath
         $snippets = @(Get-SnippetInventory -Root $SnippetRoot)
@@ -23,7 +32,9 @@ function Get-LabPlan {
     foreach ($vm in 'DC02', 'SRV01') {
         $cases.Add(@{ Suite = 'Join'; Machine = $vm; Command = 'Join-ComputerToDomain'; Planned = $true })
     }
-    $cases.Add(@{ Suite = 'Promote'; Machine = 'DC02'; Command = 'Install-DomainController'; Planned = $true })
+    if (-not $Partial) {
+        $cases.Add(@{ Suite = 'Promote'; Machine = 'DC02'; Command = 'Install-DomainController'; Planned = $true })
+    }
 
     # Parse declarations without loading any guest code. A conditional skip and its check are one case.
     foreach ($name in $suites.Keys) {
@@ -53,6 +64,7 @@ function Get-LabPlan {
     $rows = foreach ($tool in $tools) {
         $command = $tool.command
         $toolCases = @($cases | Where-Object Command -EQ $command)
+        if ($Partial -and -not ($toolCases | Where-Object Suite -ne Join)) { continue }
         $reason = ($toolCases.Reason | Where-Object { $_ }) -join ' | '
         if (-not $toolCases.Count) {
             $reason = switch ($tool.category) {
@@ -82,7 +94,11 @@ function Get-LabPlan {
             $item.Detail = $check[0].Reason
         }
     }
-    [pscustomobject]@{ Suites = $suites; Cases = $cases; Tools = $rows; Snippets = $snippets; SnippetRoot = $SnippetRoot }
+    if ($Partial -and ($rows.Count -ne 21 -or $rows.Command -match 'WiFi' -or
+        @($cases | Where-Object Suite -ne Join).Count -ne 21 -or $rows.Coverage -contains 'Skip')) {
+        throw 'Expected exactly 21 distinct non-Wi-Fi checks in the partial plan.'
+    }
+    [pscustomobject]@{ Suites = $suites; Cases = $cases; Tools = $rows; Snippets = $snippets; SnippetRoot = $SnippetRoot; Partial = [bool]$Partial }
 }
 
 function Read-LabPacket {
@@ -128,6 +144,7 @@ function Save-LabReport {
         Cleanup = $Lab.Cleanup; Errors = $Lab.Errors
         Results = @($Lab.Results | Where-Object Suite -NotLike '*Snippets'); Tools = $Lab.Plan.Tools
     }
+    if ($Lab.Plan.Partial) { $report.AgingDueUtc = $Lab.AgingDueUtc }
     if ($Lab.Plan.Snippets.Count) {
         $evidence = [ordered]@{
             LabId = $Lab.Id; UpdatedUtc = $report.UpdatedUtc; BundleSHA256 = $Lab.BundleHash

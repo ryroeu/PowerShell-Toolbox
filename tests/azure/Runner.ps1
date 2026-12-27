@@ -39,6 +39,44 @@ function Invoke-LabSetupCheck {
     }
 }
 
+function Invoke-LabPreparation {
+    param([string]$Machine, $Bundle)
+    Send-LabBundle -Machine $Machine -Bundle $Bundle
+    $phase = if ($Lab.Plan.Partial -and $Machine -eq 'DC02') { 'PrepareEndpoint' } else { 'Prepare' }
+    $null = Invoke-LabPhase -Machine $Machine -Phase $phase
+}
+
+function Wait-LabAging {
+    # Keep only disk state during the aging interval, with no lab password saved to disk.
+    $Lab.Credential = $null
+    foreach ($node in 'SRV01','DC02','DC01') {
+        if ((Assert-LabStack -Machine $node) -ne 'Succeeded') { throw 'Unexpected lab before deallocation.' }
+        $target = @('--resource-group', $Lab.Group, '--name', "$($Lab.Stack)-$node")
+        $null = Invoke-LabAz -Arguments (@('vm','deallocate') + $target)
+        $power = Get-LabStatus -Arguments (@('vm','get-instance-view') + $target +
+            @('--query', "instanceView.statuses[?starts_with(code, 'PowerState/')].code | [0]"))
+        if ($power -ne 'PowerState/deallocated') { throw "$node was not deallocated." }
+    }
+    $Lab.AgingDueUtc = [datetime]::UtcNow.AddHours(25)
+    Save-LabReport
+    Write-Host "Confirmed deallocation of all three VMs. Resuming DC01 at $($Lab.AgingDueUtc.ToString('o'))."
+    Start-Sleep -Seconds 90000
+    Start-LabAgingCheck
+}
+
+function Start-LabAgingCheck {
+    Assert-LabTarget
+    foreach ($node in 'SRV01','DC02','DC01') {
+        if ((Assert-LabStack -Machine $node) -ne 'Succeeded') { throw 'Unexpected lab after deallocation.' }
+        $power = Get-LabStatus -Arguments @('vm','get-instance-view','--resource-group',$Lab.Group,
+            '--name',"$($Lab.Stack)-$node",'--query',"instanceView.statuses[?starts_with(code, 'PowerState/')].code | [0]")
+        if ($power -ne 'PowerState/deallocated') { throw "$node was no longer deallocated." }
+    }
+    $null = Invoke-LabAz -Arguments @('vm','start','--resource-group',$Lab.Group,'--name',"$($Lab.Stack)-DC01")
+    Wait-LabAgent -Machine DC01
+    $null = Invoke-LabPhase -Machine DC01 -Phase AgingReady
+}
+
 function Invoke-LabRun {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingConvertToSecureStringWithPlainText', '', Justification = 'The generated one-run secret originates in memory and must be passed to the guest as a protected parameter.')]
     [CmdletBinding()]
@@ -57,13 +95,14 @@ function Invoke-LabRun {
         if ($ParallelSetup) {
             # Use separate runspaces only for independent preparation. Domain operations stay sequential.
             $transportPath = Join-Path $PSScriptRoot 'Transport.ps1'
+            $runnerPath = Join-Path $PSScriptRoot 'Runner.ps1'
             $failures = @($Lab.Machines | ForEach-Object -ThrottleLimit 3 -Parallel {
                 $ErrorActionPreference = 'Stop'
                 $Lab = $using:Lab
                 . $using:transportPath
+                . $using:runnerPath
                 try {
-                    Send-LabBundle -Machine $_ -Bundle $using:bundle
-                    $null = Invoke-LabPhase -Machine $_ -Phase Prepare
+                    Invoke-LabPreparation -Machine $_ -Bundle $using:bundle
                 }
                 catch { $_.Exception.Message }
             })
@@ -71,28 +110,57 @@ function Invoke-LabRun {
         }
         else {
             foreach ($vm in $Lab.Machines) {
-                Send-LabBundle -Machine $vm -Bundle $bundle
-                $null = Invoke-LabPhase -Machine $vm -Phase Prepare
+                Invoke-LabPreparation -Machine $vm -Bundle $bundle
             }
         }
         # AD DS can finish installing successfully while promotion still requires a reboot.
-        foreach ($node in 'DC01', 'DC02') { Restart-LabMachine -Machine $node }
+        Restart-LabMachine -Machine DC01
+        if (-not $Lab.Plan.Partial) { Restart-LabMachine -Machine DC02 }
         $null = Invoke-LabPhase -Machine DC01 -Phase Forest
         Restart-LabMachine -Machine DC01
         $null = Invoke-LabPhase -Machine DC01 -Phase Account
+        # MSIX deployment needs an interactive session. Finish the temporary local login
+        # and verify cleanup before sending the join credentials to this member.
+        if ($Lab.Plan.Partial) {
+            $null = Invoke-LabPhase -Machine SRV01 -Phase DesktopPrepare
+            Restart-LabMachine -Machine SRV01
+            $outputText = Invoke-LabPhase -Machine SRV01 -Phase PartialDesktop
+            $packet = Read-LabPacket -OutputText $outputText -Suite PartialDesktop
+            if ($packet.Error) { throw $packet.Error }
+            foreach ($row in $packet.Results) {
+                $Lab.Results.Add([pscustomobject]@{
+                    Suite = 'PartialDesktop'; Machine = 'SRV01'; Command = $row.Command; Status = $row.Status; Detail = $row.Detail
+                })
+            }
+            Save-LabReport
+        }
         foreach ($vm in 'DC02', 'SRV01') { Invoke-LabSetupCheck -Machine $vm -Phase Join }
-        Invoke-LabSetupCheck -Machine DC02 -Phase Promote
+        if (-not $Lab.Plan.Partial) { Invoke-LabSetupCheck -Machine DC02 -Phase Promote }
 
+        $seeded = $false
         foreach ($suite in $Lab.Suites.Keys) {
+            if ($suite -eq 'PartialDesktop') { continue }
             $vm = $Lab.Suites[$suite]
             try {
-                if ($suite -eq 'HyperV') {
+                if ($suite -in 'HyperV','PartialStartup') {
                     $null = Invoke-LabPhase -Machine $vm -Phase InstallHyperV
                     Restart-LabMachine -Machine $vm
                     $null = Invoke-LabPhase -Machine $vm -Phase HyperVReady
                 }
-                $outputText = Invoke-LabPhase -Machine $vm -Phase $suite
+                if ($suite -eq 'PartialAging') {
+                    if (-not $seeded) { throw 'No verified aging fixture. Refusing to wait or test unrelated records.' }
+                    Wait-LabAging
+                }
+                if ($suite -eq 'PartialDirectory') {
+                    try {
+                        $null = Invoke-LabPhase -Machine DC01 -Phase BeginSchema
+                        $outputText = Invoke-LabPhase -Machine $vm -Phase $suite
+                    }
+                    finally { $null = Invoke-LabPhase -Machine DC01 -Phase EndSchema }
+                }
+                else { $outputText = Invoke-LabPhase -Machine $vm -Phase $suite }
                 $packet = Read-LabPacket -OutputText $outputText -Suite $suite
+                if ($suite -eq 'SeedAging' -and -not $packet.Error) { $seeded = $true }
                 foreach ($row in $packet.Results) {
                     $Lab.Results.Add([pscustomobject]@{
                         Suite = $suite; Machine = $vm; Command = $row.Command; Status = $row.Status; Detail = $row.Detail

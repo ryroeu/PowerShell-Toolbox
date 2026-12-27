@@ -45,11 +45,26 @@ Describe 'Disposable Windows Server lab' {
                 'vm list-usage' {
                     @{ name = @{ value = 'cores' }; limit = 12; currentValue = 6 }
                     @{ name = @{ value = 'standardDav6Family' }; limit = $fake.FamilyLimit; currentValue = 2 }
+                    @{ name = @{ value = 'standardEBSv5Family' }; limit = $fake.HostLimit; currentValue = 0 }
                 }
                 'vm restart' {
                     if ($Arguments[5] -eq "$($Lab.Stack)-DC01") { $fake.Restarted = $true }
                 }
-                'vm get-instance-view' { return 'ProvisioningState/succeeded' }
+                'vm deallocate' {
+                    $fake.Deallocated.Add($Arguments[5])
+                    $fake.Events.Add("deallocate $($Arguments[5])")
+                }
+                'vm start' {
+                    if ($Arguments[5] -notin $fake.Deallocated) { throw 'VM was not deallocated.' }
+                    $fake.Events.Add("start $($Arguments[5])")
+                }
+                'vm get-instance-view' {
+                    if ($Arguments[-1] -like '*PowerState/*') {
+                        if ($Arguments[5] -in $fake.Deallocated -and -not $fake.PowerMismatch) { return 'PowerState/deallocated' }
+                        return 'PowerState/running'
+                    }
+                    return 'ProvisioningState/succeeded'
+                }
                 'rest --method' {
                     if ($Arguments[4] -like '*/deploymentStacks/*') { return $fake.Stack }
                     if ($Arguments[2] -eq 'get' -and $fake.LoseRead) {
@@ -59,6 +74,7 @@ Describe 'Disposable Windows Server lab' {
                     $step = $Arguments[4].Split('/')[-1].Split('?')[0]
                     if ($step -eq 'Forest' -and -not $fake.Restarted) { throw 'Forest creation requires the post-install reboot.' }
                     if ($Arguments[2] -eq 'put') {
+                        $fake.Events.Add($step)
                         $fake.Requests.Add($Body)
                         $tokens = $errors = $null
                         $null = [Management.Automation.Language.Parser]::ParseInput($Body.properties.source.script, [ref]$tokens, [ref]$errors)
@@ -68,7 +84,9 @@ Describe 'Disposable Windows Server lab' {
                     $view = @{ executionState = 'Succeeded'; exitCode = 0; output = 'LABOK' }
                     if ($step -eq $fake.FailStep) { $view.exitCode = 1 }
                     if ($Lab.Suites.Contains($step)) {
-                        $encoded = ConvertTo-LabPacket (New-TestPacket $step)
+                        $packet = New-TestPacket $step
+                        if ($step -eq 'SeedAging' -and $fake.InvalidSeed) { $packet.Error = 'Synthetic seed error' }
+                        $encoded = ConvertTo-LabPacket $packet
                         $view.output = "LABRESULT=$encoded" + [Environment]::NewLine + 'LABOK'
                     }
                     return @{ properties = @{ provisioningState = 'Succeeded'; instanceView = $view } }
@@ -99,8 +117,11 @@ Describe 'Disposable Windows Server lab' {
                 }
             }
             Operations = [Collections.Generic.List[string]]::new()
+            Events = [Collections.Generic.List[string]]::new()
+            Deallocated = [Collections.Generic.List[string]]::new()
             Requests = [Collections.Generic.List[object]]::new()
             FamilyLimit = 8
+            HostLimit = 2
             Exists = $false
         }
     }
@@ -134,6 +155,106 @@ Describe 'Disposable Windows Server lab' {
                 $commands.GetCommandName() | Should -Contain $name
             }
         }
+    }
+
+    It 'lists exactly the 21 non-Wi-Fi partial checks offline and rejects mixed modes' {
+        $commands = @(
+            'Connect-VpnProfile', 'Remove-StoreApp', 'Repair-WmiRepository', 'Restart-RemoteComputer',
+            'Restart-ToStartupOption', 'Reset-WindowsUpdateCache', 'Add-UpdateToImage', 'Install-LatestPowerShell',
+            'Get-SqlInstance', 'Install-ProductKey', 'Set-ImageProductKey', 'New-UnattendedSetup',
+            'Add-WindowsComponent', 'Remove-WindowsComponent', 'Add-ServerManagementTool', 'Get-LapsCoverage',
+            'Get-CertificateTemplateRisk', 'Unlock-DirectoryUser', 'Get-InactiveDirectoryComputer',
+            'Remove-StaleDnsRecord', 'Register-DnsName'
+        )
+        $partial = Get-LabPlan -Partial
+        $partial.Cases.Suite | Should -Not -Contain 'Promote'
+        $partial.Cases.Command -match 'WiFi' | Should -BeNullOrEmpty
+        $partial.Cases.Where({ $_.Suite -eq 'Join' }).Count | Should -Be 2
+        $list = & $entry -Partial -List
+        $list.Count | Should -Be 21
+        Compare-Object $commands $list.Command -CaseSensitive | Should -BeNullOrEmpty
+        $list.Status | Sort-Object -Unique | Should -Be 'NotRun'
+        $summary = & $entry -Partial
+        ($summary | Where-Object Name -EQ Planned).Count | Should -Be 21
+        { & $entry -Partial -SnippetRoot $TestDrive } | Should -Throw '*different lab configurations*'
+        { & $entry -Partial -Run:$false -SubscriptionId $subscription } | Should -Throw '*requires -Run*'
+        $fake.Operations.Count | Should -Be 0
+    }
+
+    It 'simulates the partial lab, limits schema access and resumes only DC01 after the aging interval' {
+        $Lab.Plan = Get-LabPlan -Partial
+        $Lab.Suites = $Lab.Plan.Suites
+        $null = Invoke-LabRun -Lab $Lab
+        $fake.Events | Should -Not -Contain 'Promote'
+        $fake.Deployment.partial.value | Should -BeTrue
+        $desktop = @($fake.Requests | Where-Object { $_.properties.source.script -match "phase = '(DesktopPrepare|PartialDesktop)'" })
+        $desktop.Count | Should -Be 2
+        $desktop.properties.protectedParameters | Should -BeNullOrEmpty
+        ($fake.Events -join ',') | Should -Match 'Account,DesktopPrepare,PartialDesktop,Join'
+        $update = @($fake.Requests | Where-Object { $_.properties.source.script -match "phase = 'PartialUpdate'" })
+        $update.Count | Should -Be 1
+        $update[0].properties.protectedParameters | Should -BeNullOrEmpty
+        $fake.Events | Should -Contain 'PrepareEndpoint'
+        ($fake.Events -join ',') | Should -Match 'BeginSchema,PartialDirectory,EndSchema'
+        $prefix = $Lab.Stack
+        ($fake.Events -join ',') | Should -Match "SeedAging,deallocate $prefix-SRV01,deallocate $prefix-DC02,deallocate $prefix-DC01,start $prefix-DC01,AgingReady,PartialAging$"
+        @($fake.Operations -eq 'vm start').Count | Should -Be 1
+        Should -Invoke Start-Sleep -Exactly -Times 1 -ParameterFilter { $Seconds -eq 90000 }
+        $fake.Requests[-1].properties.protectedParameters | Should -BeNullOrEmpty
+        $Lab.Credential | Should -BeNullOrEmpty
+        $report = Get-Content "$($Lab.Path)/report.json" -Raw | ConvertFrom-Json
+        $report.AgingDueUtc | Should -Not -BeNullOrEmpty
+        $report.Tools.Where({ $_.Status -eq 'Passed' }).Count | Should -Be 21
+        $report.Results.Count | Should -Be 23
+        $report.Cleanup | Should -Be 'Deleted'
+        $fake.Exists | Should -BeFalse
+    }
+
+    It 'stops before domain joins if the standalone desktop check cannot complete' {
+        $Lab.Plan = Get-LabPlan -Partial
+        $Lab.Suites = $Lab.Plan.Suites
+        $fake.FailStep = 'PartialDesktop'
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*PartialDesktop*'
+        $fake.Events | Should -Not -Contain 'Join'
+        $fake.Exists | Should -BeFalse
+        $Lab.Cleanup | Should -Be 'Deleted'
+    }
+
+    It 'revokes schema access on failure and refuses to wait for an invalid aging fixture' {
+        $Lab.Plan = Get-LabPlan -Partial
+        $Lab.Suites = $Lab.Plan.Suites
+        $fake.FailStep = 'PartialDirectory'
+        $fake.InvalidSeed = $true
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*Synthetic seed error*'
+        ($fake.Events -join ',') | Should -Match 'BeginSchema,PartialDirectory,EndSchema'
+        $fake.Operations | Should -Not -Contain 'vm deallocate'
+        $fake.Operations | Should -Not -Contain 'vm start'
+        Should -Invoke Start-Sleep -Exactly -Times 0 -ParameterFilter { $Seconds -ge 3600 }
+        $Lab.Results.Suite | Should -Not -Contain 'PartialAging'
+        $Lab.Plan.Tools.Where({ $_.Suites -eq 'PartialAging' -and $_.Status -eq 'NotRun' }).Count | Should -Be 2
+        $Lab.Cleanup | Should -Be 'Deleted'
+        $fake.Exists | Should -BeFalse
+    }
+
+    It 'tears down without waiting if a partial lab VM remains allocated' {
+        $Lab.Plan = Get-LabPlan -Partial
+        $Lab.Suites = $Lab.Plan.Suites
+        $fake.PowerMismatch = $true
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*not deallocated*'
+        Should -Invoke Start-Sleep -Exactly -Times 0 -ParameterFilter { $Seconds -ge 3600 }
+        $fake.Operations | Should -Not -Contain 'vm start'
+        $Lab.Cleanup | Should -Be 'Deleted'
+        $fake.Exists | Should -BeFalse
+    }
+
+    It 'refuses to start the controller if a member is running after the aging wait' {
+        $Lab.Plan = Get-LabPlan -Partial
+        $Lab.Suites = $Lab.Plan.Suites
+        $fake.Deallocated.Add("$($Lab.Stack)-DC01")
+        $fake.Deallocated.Add("$($Lab.Stack)-DC02")
+        { Start-LabAgingCheck } | Should -Throw '*SRV01 was no longer deallocated*'
+        $fake.Operations | Should -Not -Contain 'vm start'
+        $fake.Requests.Count | Should -Be 0
     }
 
     It 'rejects a guest script without an authorized lab identity' {
@@ -289,6 +410,24 @@ Describe 'Disposable Windows Server lab' {
         { Invoke-LabRun -Lab $Lab } | Should -Throw '*standardDav6Family*'
         $fake.Operations | Should -Not -Contain 'stack group create'
         $fake.Operations | Should -Not -Contain 'stack group delete'
+    }
+
+    It 'requires quota for the nested host only for the partial plan' {
+        $fake.HostLimit = 1
+        $Lab.Plan = Get-LabPlan -Partial
+        $Lab.Suites = $Lab.Plan.Suites
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*standardEBSv5Family*'
+        $fake.Operations | Should -Not -Contain 'stack group create'
+    }
+
+    It 'only allows the exact test image disk on a stack tagged for partial tests' {
+        $disk = @{ id = "$resourceBase/providers/Microsoft.Compute/disks/$($Lab.Stack)-offline"; status = 'managed' }
+        $fake.Stack.properties.resources += $disk
+        { Assert-LabStack } | Should -Throw '*Unexpected resource*'
+        $fake.Stack.tags.labMode = 'partial'
+        Assert-LabStack | Should -Be 'Succeeded'
+        $disk.id += '-other'
+        { Assert-LabStack } | Should -Throw '*Unexpected resource*'
     }
 
     It 'does not delete a stack that contains an unrelated resource or a resource outside ryroeu' {

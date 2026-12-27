@@ -9,6 +9,7 @@ param adminPasswords object
 @minLength(4)
 @maxLength(4)
 param shutdownUtc string
+param partial bool = false
 
 var location = 'germanywestcentral'
 var prefix = 'tbx-${labId}'
@@ -103,12 +104,32 @@ resource interfaces 'Microsoft.Network/networkInterfaces@2024-05-01' = [for mach
   }
 }]
 
+// An unbooted, private image for the DISM edition and product key check.
+resource offline 'Microsoft.Compute/disks@2024-03-02' = if (partial) {
+  name: '${prefix}-offline'
+  location: location
+  tags: tags
+  sku: { name: 'StandardSSD_LRS' }
+  properties: {
+    osType: 'Windows'
+    hyperVGeneration: 'V2'
+    networkAccessPolicy: 'DenyAll'
+    publicNetworkAccess: 'Disabled'
+    creationData: {
+      createOption: 'FromImage'
+      imageReference: {
+        id: '${subscription().id}/providers/Microsoft.Compute/locations/${location}/publishers/MicrosoftWindowsDesktop/artifacttypes/vmimage/offers/windows-11/skus/win11-24h2-pro/versions/26100.9711.261011'
+      }
+    }
+  }
+}
+
 resource servers 'Microsoft.Compute/virtualMachines@2025-11-01' = [for (machine, i) in machines: {
   name: '${prefix}-${machine.name}'
   location: location
   tags: tags
   properties: {
-    hardwareProfile: { vmSize: 'Standard_D2as_v6' }
+    hardwareProfile: { vmSize: partial && machine.name == 'SRV01' ? 'Standard_E2bs_v5' : 'Standard_D2as_v6' }
     osProfile: {
       computerName: machine.name
       adminUsername: adminName
@@ -125,7 +146,17 @@ resource servers 'Microsoft.Compute/virtualMachines@2025-11-01' = [for (machine,
       uefiSettings: { secureBootEnabled: true, vTpmEnabled: true }
     }
     storageProfile: {
-      diskControllerType: 'NVMe'
+      diskControllerType: partial && machine.name == 'SRV01' ? 'SCSI' : 'NVMe'
+      dataDisks: partial && machine.name == 'SRV01' ? [
+        {
+          name: offline!.name
+          lun: 0
+          createOption: 'Attach'
+          deleteOption: 'Detach'
+          caching: 'None'
+          managedDisk: { id: offline!.id }
+        }
+      ] : []
       imageReference: {
         publisher: 'MicrosoftWindowsServer'
         offer: 'WindowsServer'

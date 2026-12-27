@@ -22,15 +22,40 @@ $LabId = '__ID__'
 $SubscriptionId = '__SUB__'
 . "$root\Identity.ps1"
 Assert-LabGuest -ComputerName $machine
-if ($phase -in 'Prepare', 'Forest', 'Account', 'Ready', 'Peers', 'InstallHyperV', 'HyperVReady') {
+if ($phase -in 'Prepare', 'PrepareEndpoint', 'Forest', 'Account', 'Ready', 'Peers', 'InstallHyperV', 'HyperVReady',
+    'BeginSchema', 'EndSchema', 'AgingReady') {
     $credential = $null
     if ($Admin -or $Recovery) {
         $value = if ($Admin) { $Admin } else { $Recovery }
         $credential = [pscredential]::new('TOOLBOX\suiteadmin', (ConvertTo-SecureString $value -AsPlainText -Force))
     }
     $null = & "$root\Bootstrap.ps1" -Phase $phase -LabId $LabId -SubscriptionId $SubscriptionId -Machine $machine -Credential $credential
+    if ($phase -eq 'AgingReady') {
+        # SYSVOL and AD can be ready before DNS has loaded the domain-integrated zone.
+        $seed = Get-Content -LiteralPath "$root\age-$LabId.json" -Raw | ConvertFrom-Json
+        $server = "$machine.toolbox.test"
+        $deadline = [datetime]::UtcNow.AddMinutes(5)
+        do {
+            try {
+                $records = @(Get-DnsServerResourceRecord -ComputerName $server -ZoneName "age-$LabId.test" -RRType A -ErrorAction Stop)
+                if ($records.Count) { break }
+            }
+            catch { Write-Verbose 'Waiting for the lab DNS zone.' }
+            Start-Sleep -Seconds 10
+        } while ([datetime]::UtcNow -lt $deadline)
+        if ($seed.LabId -cne $LabId -or $records.Count -ne 1 -or $records[0].HostName -ne 'old' -or
+            -not $records[0].Timestamp -or $records[0].Timestamp.ToUniversalTime().Ticks -ne $seed.Registered) {
+            throw 'The original DNS record is unavailable or the test zone has changed.'
+        }
+    }
 }
-elseif ($phase -eq 'Join') {
+elseif ($phase -in 'DesktopPrepare','PartialDesktop') {
+    if ($machine -ne 'SRV01' -or $Admin -or $Recovery) { throw 'Unexpected desktop test parameters.' }
+    $output = & "$root\pwsh\pwsh.exe" -NoLogo -NoProfile -NonInteractive -File "$root\PartialDesktop.ps1" -Mode $phase -LabId $LabId -SubscriptionId $SubscriptionId
+    if ($LASTEXITCODE -ne 0) { throw 'Desktop test setup or cleanup failed.' }
+    $output | Where-Object { $_ -match '^LABRESULT=[A-Za-z0-9+/=]+$' }
+}
+elseif ($phase -in 'Join','PartialUpdate','PartialAging') {
     $inputJson = @{ admin = $Admin; recovery = $Recovery } | ConvertTo-Json -Compress
     $output = $inputJson | & "$root\pwsh\pwsh.exe" -NoLogo -NoProfile -NonInteractive -File "$root\Run.ps1" -Phase $phase -LabId $LabId -SubscriptionId $SubscriptionId -Machine $machine
     if ($LASTEXITCODE -ne 0) { throw 'Guest runner failed.' }
@@ -51,7 +76,8 @@ else {
     try {
         $argsText = '-NoLogo -NoProfile -NonInteractive -File "{0}\Worker.ps1" -PipeName {1} -LabId {2} -SubscriptionId {3} -Machine {4} -Phase {5}' -f $root, $name, $LabId, $SubscriptionId, $machine, $phase
         $action = New-ScheduledTaskAction -Execute "$root\pwsh\pwsh.exe" -Argument $argsText -WorkingDirectory $root
-        $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 23)
+        $minutes = if ($phase -in 'PartialImages','PartialStartup','PartialSetup') { 60 } else { 20 }
+        $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes ($minutes + 3))
         $null = Register-ScheduledTask -TaskName $name -Action $action -User $account -Password $Admin -Settings $settings -RunLevel Highest -ErrorAction Stop
         $registered = $true
         $connection = $pipe.WaitForConnectionAsync()
@@ -72,7 +98,7 @@ else {
         $writer.WriteLine((@{ admin = $Admin; recovery = $Recovery } | ConvertTo-Json -Compress))
         $writer.Flush()
         $read = $reader.ReadLineAsync()
-        if (-not $read.Wait(1200000)) { throw 'Lab worker timed out.' }
+        if (-not $read.Wait($minutes * 60000)) { throw 'Lab worker timed out.' }
         $reply = $read.Result
         if ($reply -match '^WORKERERROR=(.*)') { throw $Matches[1] }
         if ($phase -eq 'Promote' -and $reply -eq 'PROMOTED') { Write-Verbose 'DC02 is ready to restart.' }

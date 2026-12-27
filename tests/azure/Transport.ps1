@@ -41,6 +41,7 @@ function Assert-LabStack {
         "$base/Microsoft.Network/natGateways/$prefix-nat"
         "$base/Microsoft.Network/networkSecurityGroups/$prefix-private"
         "$base/Microsoft.Network/virtualNetworks/$prefix"
+        if ($stack.tags.labMode -ceq 'partial') { "$base/Microsoft.Compute/disks/$prefix-offline" }
         foreach ($vm in $Lab.Machines) {
             "$base/Microsoft.Network/networkInterfaces/$prefix-$vm-nic"
             "$base/Microsoft.Compute/virtualMachines/$prefix-$vm"
@@ -90,21 +91,31 @@ function New-LabInfrastructure {
     Assert-LabTarget
     if (-not (Test-LabAbsent)) { throw 'Cannot reuse existing resources or a deployment stack.' }
     $quotas = Invoke-LabAz -Arguments @('vm', 'list-usage', '--location', $Lab.Location)
-    foreach ($name in 'cores', 'standardDav6Family') {
+    $needed = @{ cores = 6; standardDav6Family = 6 }
+    $mode = 'server'
+    if ($Lab.Plan.Partial) {
+        $needed.standardDav6Family = 4
+        $needed.standardEBSv5Family = 2
+        $mode = 'partial'
+    }
+    foreach ($name in $needed.Keys) {
         $quota = @($quotas | Where-Object { $_.name.value -eq $name })
         if ($quota.Count -ne 1 -or $null -eq $quota[0].currentValue -or
-            ($quota[0].limit - $quota[0].currentValue) -lt 6) {
-            throw "Could not verify six available vCPUs in $name in $($Lab.Location)."
+            ($quota[0].limit - $quota[0].currentValue) -lt $needed[$name]) {
+            throw "Could not verify $($needed[$name]) available vCPUs in $name in $($Lab.Location)."
         }
     }
-    $expires = [datetime]::UtcNow.AddHours(23)
+    $shutdown = [datetime]::UtcNow.AddHours(23)
+    # The partial run leaves disks and networking in place for one full day after setup.
+    $expires = if ($Lab.Plan.Partial) { $shutdown.AddHours(25) } else { $shutdown }
     $passwords = @{}
     foreach ($vm in $Lab.Machines) { $passwords[$vm] = New-LabSecret }
     $parameters = @{
         labId = @{ value = $Lab.Id }
         adminName = @{ value = 'laboperator' }
         adminPasswords = @{ value = $passwords }
-        shutdownUtc = @{ value = $expires.ToString('HHmm') }
+        shutdownUtc = @{ value = $shutdown.ToString('HHmm') }
+        partial = @{ value = [bool]$Lab.Plan.Partial }
     }
     # Record the recovery target before the first write, even if the CLI never receives a response.
     $Lab.Cleanup = 'Pending'
@@ -113,7 +124,7 @@ function New-LabInfrastructure {
     $null = Invoke-LabAz -Arguments @('stack', 'group', 'create', '--name', $Lab.Stack, '--resource-group', $Lab.Group,
         '--template-file', (Join-Path $PSScriptRoot 'main.bicep'), '--parameters', '@-', '--deny-settings-mode', 'none',
         '--action-on-unmanage', 'deleteResources', '--yes', '--tags', "toolboxLabId=$($Lab.Id)",
-        'purpose=PowerShellToolboxTests', "expiresUtc=$($expires.ToString('o'))") -Body $parameters
+        'purpose=PowerShellToolboxTests', "labMode=$mode", "expiresUtc=$($expires.ToString('o'))") -Body $parameters
     if ((Assert-LabStack) -ne 'Succeeded') { throw 'Lab deployment did not succeed.' }
 }
 
@@ -139,14 +150,15 @@ function Invoke-LabRemote {
     Write-Host "[$Machine] $Step"
     $resource = "/subscriptions/$($Lab.Subscription)/resourceGroups/$($Lab.Group)/providers/Microsoft.Compute/virtualMachines/$($Lab.Stack)-$Machine/runCommands/$Step"
     $uri = "https://management.azure.com$resource" + '?api-version=2024-07-01'
-    $properties = @{ source = @{ script = $Script }; timeoutInSeconds = 1500; asyncExecution = $false }
+    $timeout = if ($Step -in 'PartialImages','PartialStartup','PartialSetup') { 3900 } else { 1500 }
+    $properties = @{ source = @{ script = $Script }; timeoutInSeconds = $timeout; asyncExecution = $false }
     if ($Inputs.Count) {
         $properties.protectedParameters = @(foreach ($key in $Inputs.Keys) { @{ name = $key; value = $Inputs[$key] } })
     }
     $null = Invoke-LabAz -Arguments @('rest', '--method', 'put', '--uri', $uri, '--body', '@-') -Body @{
         location = $Lab.Location; properties = $properties
     }
-    $deadline = [datetime]::UtcNow.AddMinutes(28)
+    $deadline = [datetime]::UtcNow.AddSeconds($timeout + 180)
     do {
         $command = Get-LabStatus -Arguments @('rest', '--method', 'get', '--uri', $uri, '--uri-parameters', '$expand=instanceView')
         $view = $command.properties.instanceView
@@ -178,6 +190,11 @@ function Restart-LabMachine {
     param([Parameter(Mandatory)][ValidateSet('DC01', 'DC02', 'SRV01')][string]$Machine)
     if ((Assert-LabStack -Machine $Machine) -ne 'Succeeded') { throw 'Expected a healthy deployment stack.' }
     $null = Invoke-LabAz -Arguments @('vm', 'restart', '--resource-group', $Lab.Group, '--name', "$($Lab.Stack)-$Machine")
+    Wait-LabAgent -Machine $Machine
+}
+
+function Wait-LabAgent {
+    param([Parameter(Mandatory)][ValidateSet('DC01', 'DC02', 'SRV01')][string]$Machine)
     $deadline = [datetime]::UtcNow.AddMinutes(10)
     do {
         Start-Sleep -Seconds 15
@@ -265,7 +282,7 @@ function Invoke-LabPhase {
     $wrapper = $wrapper.Replace('__ID__', $Lab.Id).Replace('__SUB__', $Lab.Subscription).Replace('__VM__', $Machine).Replace('__PHASE__', $Phase)
     $parameters = @{ Machine = $Machine; Step = "$Phase$Attempt"; Script = $wrapper; Inputs = @{} }
     if ($Phase -in 'Forest', 'Promote') { $parameters.Inputs.Recovery = New-LabSecret }
-    if ($Phase -in 'Account', 'Join', 'Promote' -or $Lab.Suites.Contains($Phase)) {
+    if ($Phase -in 'Account', 'Join', 'Promote' -or ($Lab.Suites.Contains($Phase) -and $Phase -notin 'PartialDesktop','PartialUpdate','PartialAging')) {
         $parameters.Inputs.Admin = $Lab.Credential.GetNetworkCredential().Password
     }
     Invoke-LabRemote @parameters

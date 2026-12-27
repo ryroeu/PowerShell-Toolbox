@@ -4,6 +4,8 @@
 param(
     [ValidateSet('Join', 'Promote', 'Directory', 'Controllers', 'Member', 'Network', 'Certificates', 'Audits',
         'DirectoryReports', 'DirectoryExtensions', 'HyperV',
+        'PartialMember', 'PartialDirectory', 'PartialVpn', 'PartialImages', 'PartialStartup', 'PartialSetup',
+        'PartialUpdate', 'PartialMaintenance', 'SeedAging', 'PartialAging',
         'ADSnippets', 'AuditSnippets', 'NetworkSnippets', 'MemberSnippets', 'ServerSnippets')]
     [string]$Phase,
     [string]$LabId, [string]$SubscriptionId, [string]$Machine
@@ -17,7 +19,12 @@ $DomainName = 'toolbox.test'
 $system = Get-CimInstance Win32_ComputerSystem
 # The VM agent sends protected inputs via the parent process. Don't pass them to child commands.
 $secrets = [Console]::ReadLine() | ConvertFrom-Json
-$LabCredential = [pscredential]::new('TOOLBOX\suiteadmin', (ConvertTo-SecureString $secrets.admin -AsPlainText -Force))
+$LabCredential = $null
+$agentSuite = $Phase -in 'PartialUpdate','PartialAging'
+if ($agentSuite -and ($secrets.admin -or $secrets.recovery)) { throw 'Unexpected agent credentials.' }
+if (-not $agentSuite) {
+    $LabCredential = [pscredential]::new('TOOLBOX\suiteadmin', (ConvertTo-SecureString $secrets.admin -AsPlainText -Force))
+}
 if ($Phase -eq 'Promote') { $recovery = ConvertTo-SecureString $secrets.recovery -AsPlainText -Force }
 $secrets = $null
 if (-not $Phase.EndsWith('Snippets')) { . "$PSScriptRoot\AdminToolbox.ps1" }
@@ -31,7 +38,14 @@ if ($Phase -eq 'Join') {
     return
 }
 
-if ($system.Domain -ne $DomainName -or [Security.Principal.WindowsIdentity]::GetCurrent().Name -ne $LabCredential.UserName) {
+if ($agentSuite) {
+    # BITS needs a logged-on identity. The lab admin expires before the aging suite.
+    $valid = if ($Phase -eq 'PartialAging') { $Machine -eq 'DC01' -and $system.DomainRole -eq 5 }
+        else { $Machine -eq 'SRV01' -and $system.DomainRole -eq 3 }
+    if (-not $valid -or $system.Domain -ne $DomainName -or
+        -not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { throw 'Unexpected agent worker.' }
+}
+elseif ($system.Domain -ne $DomainName -or [Security.Principal.WindowsIdentity]::GetCurrent().Name -ne $LabCredential.UserName) {
     throw 'Unexpected lab domain or test identity.'
 }
 if ($Phase -eq 'Promote') {
@@ -44,7 +58,10 @@ if ($Phase -eq 'Promote') {
 $LabResults = [Collections.Generic.List[object]]::new()
 $report = @{ LabId = $LabId; Machine = $Machine; Suite = $Phase; Results = $LabResults; Error = '' }
 try { $null = . "$PSScriptRoot\$Phase.ps1" }
-catch { $report.Error = $_.Exception.Message.Replace($LabCredential.GetNetworkCredential().Password, '[redacted]') }
+catch {
+    $report.Error = $_.Exception.Message
+    if ($LabCredential) { $report.Error = $report.Error.Replace($LabCredential.GetNetworkCredential().Password, '[redacted]') }
+}
 # Managed Run Command returns only the tail of stdout. Keep the whole envelope within 4 KB.
 $packet = ConvertTo-LabPacket $report
 if ($packet.Length -gt 3700) {

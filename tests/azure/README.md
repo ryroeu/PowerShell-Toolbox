@@ -34,6 +34,35 @@ The 10 remaining gaps cover lockout and credential scenarios, leaving or repairi
 
 A pass applies only to the exercised path. For example, the unlock check uses an already unlocked disabled user. The Toolbox feature checks repeat an existing installation and request removal of an absent Telnet client. DHCP checks use an isolated documentation range and a synthetic database lease. The suite sends no DHCP broadcasts. If lease seeding is unavailable, the lease report check records a skip.
 
+## Follow-up for the 21 partial tests
+
+The separate `-Partial` plan covers the 21 previously partial commands that can run without a Wi-Fi adapter. It leaves the original server plan unchanged. See the [Azure results by command](partial-results.md) or inspect the selection offline with
+
+```powershell
+./tests/azure/Invoke-ToolboxLab.ps1 -Partial -List | Format-Table Command, Suites, Coverage
+```
+
+For a **billable run**, follow the subscription and resource group checks under [Live run](#live-run) and use `./tests/azure/Invoke-ToolboxLab.ps1 -Partial -Run -SubscriptionId $subscriptionId`. Keep the runner connected through the 25-hour wait and final deletion. This mode cannot be combined with standalone snippets.
+
+This plan uses two Standard_D2as_v6 machines and one Standard_E2bs_v5 machine in Germany West Central. DC01 is the only domain controller. DC02 stays a member and serves as a private VPN endpoint. SRV01 uses the Intel host for nested Hyper-V and has one extra private Standard SSD made from a Windows 11 Pro image. The test only mounts that disk offline. The two domain joins are setup records, excluded from the 21-command total.
+
+| Checks | What the lab verifies |
+| --- | --- |
+| Four member checks | Install and remove a real feature, add previously absent RSAT tools and register a confirmed missing DNS record. |
+| Four directory checks | Unlock a locked test account, recognize a finding on an unpublished inert certificate template, restart SRV01 through WinRM and compare a Windows LAPS expiry with AD metadata. Only this suite receives temporary Schema Admins membership in the test forest. |
+| VPN | Establish a split tunnel between the two private members and verify its assigned address and the original default route. |
+| Three offline image checks | Service a copy of a Microsoft evaluation WIM, apply a public KMS client key after an offline edition change on the separate Windows 11 disk, and build and inspect a separate installation ISO. |
+| Advanced startup | Boot an isolated nested guest with no adapter, run the command at its desktop, read the recovery menu from the Hyper-V console and verify a return to Windows. |
+| Three installation checks | Reapply the same public KMS client key on an already licensed matching image, install packaged PowerShell using WinGet and discover SQL Server Express. |
+| Three maintenance checks | Use the VM agent to clear a suspended test download, remove a registered app under the test user and reset WMI on SRV01 as its final operation. |
+| Two age-based checks | Use the one-day thresholds with a previously signed-in member computer and an unrefreshed timestamped DNS record. Compare against new or static controls. |
+
+The WinGet check runs before domain join because MSIX installation requires a signed-in user. SRV01 creates a local standard user that expires in 30 minutes. Windows temporarily stores its generated password in Winlogon for one sign-in. The agent restores the previous sign-in settings before installing the package. It removes the task and user and checks cleanup before submitting join credentials.
+
+This mode also needs outbound access to Microsoft downloads for installation media, the ADK, an update package, WinGet and SQL Express. A missing prerequisite can produce a skip. Check each outcome in `coverage.csv`.
+
+The runner records the original member ID and DNS timestamp, verifies that all three VMs are deallocated, then waits 25 hours. Disks and networking remain billable. Only DC01 restarts. The follow-up runs locally under its VM agent after the temporary domain account expires. It verifies the original records and their ages before testing. The runner removes the stack after the follow-up. If interrupted, inspect the lab ID and follow [Evidence and recovery](#evidence-and-recovery).
+
 ## Include the standalone scripts
 
 Pass `-SnippetRoot ../powershell` to use the sibling checkout. Without that argument the runner only tests the Toolbox. Both modes use the same deployment and cleanup safeguards.
@@ -60,7 +89,7 @@ The standalone report distinguishes planned cases, explicit skips and files outs
 | Setting | Value |
 | --- | --- |
 | Subscription and existing resource group | Both must be named `ryroeu`. Supply the subscription GUID explicitly. |
-| Region and capacity | Germany West Central, three Standard_D2as_v6 VMs, six vCPUs and three Standard SSD OS disks |
+| Region and capacity | Germany West Central, six vCPUs. The default plan uses three Standard_D2as_v6 VMs. The [partial plan](#follow-up-for-the-21-partial-tests) changes one VM size and adds an offline disk. |
 | Operating system | Windows Server 2025 Datacenter Gen2 with a hash-checked PowerShell 7.7.1 x64 archive |
 | Security type | Trusted Launch with Secure Boot and vTPM for both controllers. SRV01 uses Standard security for nested Hyper-V. |
 | Forest | `toolbox.test`, DC01 at 10.77.0.4, DC02 at 10.77.0.5 and SRV01 at 10.77.0.6 |
