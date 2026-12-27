@@ -15,6 +15,8 @@
       2. Tool list         categories, search and the tools that match
       3. Inputs            builds the form for a tool and reads the values back
       4. Running tools     confirms, runs in the background, and shows and saves the result
+.PARAMETER AuditDirectory
+    Existing private directory for a JSON Lines log of app runs. Omits arguments, results and error text.
 .EXAMPLE
     ./AdminToolboxApp.ps1
 #>
@@ -22,14 +24,14 @@
 #Requires -Version 7.4
 
 [CmdletBinding()]
-param()
+param([string]$AuditDirectory)
 
 if (-not $IsWindows) { throw 'The app needs Windows. Use AdminToolbox.ps1 on Linux or macOS.' }
 if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') { throw 'The app needs a single-threaded session. Start PowerShell without -MTA.' }
 
 $script:ToolboxPath = Join-Path $PSScriptRoot 'AdminToolbox.ps1'
 if (-not (Test-Path -LiteralPath $script:ToolboxPath)) { throw "The app needs AdminToolbox.ps1 in the same folder: $PSScriptRoot" }
-. $script:ToolboxPath
+. $script:ToolboxPath -AuditDirectory $AuditDirectory
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
@@ -293,6 +295,10 @@ function Get-AppPathKind {
     param([object]$Parameter)
 
     if ($Parameter.Kind -notin 'Text', 'List' -or $Parameter.Name -notmatch '(Path|Folder)$' -or $Parameter.Name -in 'OUPath', 'TargetPath', 'CheckPath') { return }
+    if ($Parameter.Name -eq 'MembershipBackupPath') { return 'NewCsv' }
+    if ($Parameter.Name -eq 'TemplateVhdPath') { return 'File' }
+    if ($script:Tool.Command -eq 'Backup-GroupPolicy' -and $Parameter.Name -eq 'DestinationPath') { return 'Folder' }
+    if ($script:Tool.Command -eq 'Get-VirtualDiskHealth' -and $Parameter.Name -eq 'ScanPath') { return 'Folder' }
     if ($Parameter.Name -like '*Folder' -or $Parameter.Description -match '^Folder') { return 'Folder' }
     if ($Parameter.Description -match '\b(file|image|path of)\b' -and $Parameter.Description -notmatch '\bfolder\b') { 'File' }
 }
@@ -362,6 +368,11 @@ function New-AppInput {
         [Windows.Automation.AutomationProperties]::SetName($browse, "Browse for $($Parameter.Label)")
         [Windows.Controls.DockPanel]::SetDock($browse, 'Right')
         $browse.Add_Click({
+                if ($this.Tag.Kind -eq 'NewCsv') {
+                    $dialog = [Microsoft.Win32.SaveFileDialog]@{ Filter = 'CSV files (*.csv)|*.csv'; DefaultExt = '.csv'; OverwritePrompt = $false }
+                    if ($dialog.ShowDialog($script:Window)) { $this.Tag.Entry.Control.Text = $dialog.FileName }
+                    return
+                }
                 $isList = $this.Tag.Entry.Parameter.Kind -eq 'List'
                 $dialog = if ($this.Tag.Kind -eq 'Folder' -and ('Microsoft.Win32.OpenFolderDialog' -as [type])) { [Microsoft.Win32.OpenFolderDialog]::new() } else { [Microsoft.Win32.OpenFileDialog]::new() }
                 $dialog.Multiselect = $isList
@@ -438,6 +449,9 @@ function Read-AppForm {
         if ($entry.Panel.Visibility -ne 'Visible') { continue }
         try {
             $value = Get-AppInputValue $entry
+            if ($ShowError -and $entry.Parameter.Name -eq 'MembershipBackupPath' -and $value -and (Test-Path -LiteralPath $value)) {
+                throw 'Choose a new file. Membership backups cannot overwrite existing files.'
+            }
             if ($null -ne $value) { $argument[$entry.Parameter.Name] = $value }
         }
         catch {
@@ -584,7 +598,13 @@ function Start-AppTool {
     $output = [Management.Automation.PSDataCollection[psobject]]::new()
     $source = [Management.Automation.PSDataCollection[psobject]]::new()
     $source.Complete()
+    $runId = [guid]::NewGuid()
+    if (-not $Prepare) {
+        Write-ToolboxAudit $runId $script:Tool 'Windows app' 'Started' -WarningVariable auditWarnings
+        if ($auditWarnings) { Add-AppMessage "$auditWarnings" -Kind Warning }
+    }
     $script:Run = @{
+        Id = $runId
         Preparing = [bool]$Prepare
         Shell = $shell; Output = $output; Started = [datetime]::UtcNow; Seen = @{ Error = 0; Warning = 0; Information = 0 }; IsStopping = $false
         Handle    = $shell.BeginInvoke($source, $output)
@@ -623,6 +643,7 @@ function Update-AppRun {
 
     $script:Timer.Stop()
     $state = $script:Run.Shell.InvocationStateInfo
+    $runId = $script:Run.Id
     $preparing = $script:Run.Preparing
     $hadErrors = $script:Run.Shell.HadErrors -or $script:Run.Shell.Streams.Error.Count
     $output = @($script:Run.Output)
@@ -644,6 +665,8 @@ function Update-AppRun {
         'Stopped' { 'Stopped' }
         default { if ($hadErrors) { 'Finished with errors' } else { 'Finished' } }
     }
+    Write-ToolboxAudit $runId $script:Tool 'Windows app' $outcome $output.Count -WarningVariable auditWarnings
+    if ($auditWarnings) { Add-AppMessage "$auditWarnings" -Kind Warning }
     $script:ui.StatusText.Text = "$outcome after $time. " + $(if (-not $script:Result) { 'There is nothing to show.' }
         elseif ($script:Result[0] -isnot [string]) { "Results: $($script:Result.Count)" + $(if ($script:Result.Count -gt $script:MaximumRow) { ", showing the first $($script:MaximumRow). A saved file has them all." }) })
     if ($script:Result) { Show-AppResult }
@@ -785,6 +808,10 @@ function Save-AppResult {
 
 function Restart-AppAsAdministrator {
     $argumentList = '-NoProfile', '-ExecutionPolicy', (Get-ExecutionPolicy), '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`""
+    if ($script:ToolboxAuditFile) {
+        $directory = (Split-Path -Parent $script:ToolboxAuditFile).TrimEnd('\') + '\.'
+        $argumentList += '-AuditDirectory', "`"$directory`""
+    }
     try {
         Start-Process -FilePath 'pwsh.exe' -WorkingDirectory $script:WorkingDirectory -Verb RunAs -ArgumentList $argumentList -ErrorAction Stop
         $script:Window.Close()
@@ -902,7 +929,12 @@ try {
 }
 finally {
     $script:Timer.Stop()
-    if ($script:Run) { $null = $script:Run.Shell.BeginStop($null, $null) }
+    if ($script:Run) {
+        $null = $script:Run.Shell.BeginStop($null, $null)
+        if (-not $script:Run.Preparing) {
+            Write-ToolboxAudit $script:Run.Id $script:Tool 'Windows app' 'Window closed' $script:Run.Output.Count
+        }
+    }
     # CloseAsync would leave the thread of the session behind, and PowerShell would never exit.
     $script:Runspace.Dispose()
 }

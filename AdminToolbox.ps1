@@ -19,6 +19,8 @@
       5. Terminal menu     the only part that reads from or draws on the screen
 
     To add a tool, write its function in part 2 with .PARAMETER help and add one entry in part 3.
+.PARAMETER AuditDirectory
+    Existing private directory for a JSON Lines log of menu runs. Omits arguments, results and error text.
 .EXAMPLE
     ./AdminToolbox.ps1
 .EXAMPLE
@@ -29,7 +31,13 @@
 #Requires -Version 7.4
 
 [CmdletBinding()]
-param()
+param([string]$AuditDirectory)
+
+$script:ToolboxAuditFile = if ($AuditDirectory) {
+    $folder = Get-Item -LiteralPath $AuditDirectory -Force -ErrorAction Stop
+    if ($folder -isnot [IO.DirectoryInfo]) { throw 'Choose an existing folder for the audit log.' }
+    Join-Path $folder.FullName "toolbox-$([guid]::NewGuid().ToString('N')).jsonl"
+}
 
 #region 1. Shared helpers
 
@@ -2245,6 +2253,72 @@ function Get-EventLogSummary {
     }
 }
 
+function Get-ServerTriage {
+    <#
+    .SYNOPSIS
+        Checks disk space and groups recent critical events and errors by server, log, source and event ID.
+    .PARAMETER ComputerName
+        Servers to check. Leave blank for this computer.
+    .PARAMETER Credential
+        Account to use on the remote servers.
+    .PARAMETER ServerRole
+        Read System and Application, optionally adding domain controller or Hyper-V logs.
+    .PARAMETER Hours
+        How far back to look, in hours.
+    .PARAMETER WarningPercent
+        Flag drives with less free space than this percentage.
+    #>
+    [CmdletBinding()]
+    param(
+        [string[]]$ComputerName = @(''),
+        [pscredential]$Credential,
+        [ValidateSet('General', 'DomainController', 'HyperV')]
+        [string]$ServerRole = 'General',
+        [ValidateRange(1, 8760)]
+        [int]$Hours = 24,
+        [ValidateRange(1, 99)]
+        [int]$WarningPercent = 10
+    )
+
+    $logs = @('System', 'Application')
+    switch ($ServerRole) {
+        'DomainController' { $logs += 'Directory Service', 'DNS Server', 'DFS Replication' }
+        # Hyper-V channel names can use a slash or hyphen before Admin.
+        'HyperV' { $logs += 'Microsoft-Windows-Hyper-V-VMMS*Admin', 'Microsoft-Windows-Hyper-V-Worker*Admin' }
+    }
+    foreach ($computer in $ComputerName) {
+        $target = @{ ComputerName = $computer; Credential = $Credential; ErrorAction = 'Stop' }
+        $label = if (Test-LocalComputerName $computer) { [Environment]::MachineName } else { $computer }
+        # Keep the same columns even if the first check fails or a log has no matching events.
+        $row = {
+            param($Check, $Status, $Detail, $LogEntry, $Disk)
+            [pscustomobject]@{
+                ComputerName = $label; Check = $Check; Status = $Status
+                Count = if ($null -ne $LogEntry) { $LogEntry.Count } elseif ($Status -eq 'OK' -and -not $Disk) { 0 }
+                LastSeen = $LogEntry.LastSeen; Source = $LogEntry.Source
+                Id = $LogEntry.Id; FreeGB = $Disk.FreeGB; FreePercent = $Disk.FreePercent; Detail = $Detail
+            }
+        }
+        try {
+            Get-DiskSpaceReport @target -WarningPercent $WarningPercent | ForEach-Object {
+                & $row $_.Drive $(if ($_.Low) { 'Low space' } else { 'OK' }) "$($_.FreePercent)% free ($($_.FreeGB) GB)" $null $_
+            }
+        }
+        catch { & $row 'Disks' 'Unknown' $_.Exception.Message }
+        foreach ($log in $logs) {
+            try {
+                $events = @(Get-EventLogSummary @target -LogName $log -Hours $Hours -ErrorsOnly)
+                if (-not $events.Count) { & $row ($log.Replace('*', '-')) 'OK' "No errors or critical events in the last $Hours hours." }
+                foreach ($item in $events) {
+                    $level = if ($item.Level) { $item.Level } else { 'Critical or error' }
+                    & $row $item.Log $level $item.Message $item
+                }
+            }
+            catch { & $row $log 'Unknown' $_.Exception.Message }
+        }
+    }
+}
+
 function Export-EventLogFile {
     <#
     .SYNOPSIS
@@ -3239,6 +3313,72 @@ function Set-ComputerDescription {
         Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop | Set-CimInstance -Property @{ Description = $Text } -ErrorAction Stop
         [pscustomobject]@{ Description = (Get-CimInstance -ClassName Win32_OperatingSystem).Description }
     }
+}
+
+function Get-ServerSetupChecklist {
+    <#
+    .SYNOPSIS
+        Reviews first-boot settings on this Windows Server, including Server Core, and points to tools for each step.
+    .PARAMETER ExpectedName
+        Planned computer name. Leave blank to review the current name.
+    .PARAMETER ExpectedDomain
+        Planned domain DNS name. Leave blank to review the current domain or workgroup.
+    .PARAMETER ExpectedTimeZone
+        Windows time zone ID to check. Leave blank to review it.
+    .PARAMETER Feature
+        Exact role or feature names to check, such as DNS, AD-Domain-Services or Hyper-V.
+    #>
+    [CmdletBinding()]
+    param(
+        [string]$ExpectedName,
+        [string]$ExpectedDomain,
+        [string]$ExpectedTimeZone,
+        [string[]]$Feature
+    )
+
+    $report = {
+        param($Check, $Current, $Expected, $Tool)
+        $status = if ([string]::IsNullOrWhiteSpace($Current)) { 'Unknown' } elseif (-not $Expected) { 'Review' }
+            elseif ($Current -eq $Expected) { 'OK' } else { 'Action needed' }
+        [pscustomobject]@{ Check = $Check; Status = $status; Current = $Current; Expected = $Expected; Tool = $Tool }
+    }
+    $system = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop
+    & $report 'Computer name' $system.Name $ExpectedName 'Set-ComputerNetworkIdentity'
+    # Static assignments in Azure appear as DHCP in the guest. Always leave addressing for human review.
+    try {
+        $addresses = @(Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred -ErrorAction Stop |
+            Where-Object IPAddress -NotLike '127.*' | ForEach-Object { "$($_.InterfaceAlias) $($_.IPAddress)/$($_.PrefixLength) ($($_.PrefixOrigin))" })
+        & $report 'IPv4' ($addresses -join ', ') $null 'Set-ComputerNetworkIdentity'
+    }
+    catch { & $report 'IPv4' $null $null 'Get-IPAddressList'; Write-Warning $_.Exception.Message }
+    try {
+        $dns = @(Get-DnsServerSetting -ErrorAction Stop | ForEach-Object { "$($_.Adapter) $($_.DnsServer)" })
+        & $report 'DNS servers' ($dns -join ', ') $null 'Set-DnsServerSetting'
+    }
+    catch { & $report 'DNS servers' $null $null 'Get-DnsServerSetting'; Write-Warning $_.Exception.Message }
+    & $report 'Time zone' (Get-TimeZone).Id $ExpectedTimeZone 'Set-ComputerTimeZone'
+    try {
+        $listeners = @(Get-WinRmListener -ErrorAction Stop | Where-Object { "$($_.Enabled)" -eq 'True' })
+        & $report 'WinRM listener' $(if ($listeners) { 'Enabled' } else { 'None' }) 'Enabled' 'Enable-RemoteManagement'
+    }
+    catch { & $report 'WinRM listener' $null 'Enabled' 'Enable-RemoteManagement'; Write-Warning $_.Exception.Message }
+    try {
+        $features = @(Get-WindowsComponent -ErrorAction Stop)
+        $legacy = $features | Where-Object Name -EQ 'FS-SMB1'
+        $smb = switch ($legacy.State) {
+            'Installed' { 'On' }
+            'Available' { 'Off' }
+            'Removed'   { 'Off' }
+        }
+        & $report 'SMBv1 feature' $smb 'Off' 'Remove-WindowsComponent'
+        foreach ($name in $Feature | Select-Object -Unique) {
+            $item = $features | Where-Object Name -EQ $name
+            & $report $name $item.State 'Installed' 'Add-WindowsComponent'
+        }
+    }
+    catch { & $report 'Windows features' $null $null 'Get-WindowsComponent'; Write-Warning $_.Exception.Message }
+    $membership = if ($system.PartOfDomain) { $system.Domain } else { "Workgroup ($($system.Domain))" }
+    & $report 'Domain' $membership $ExpectedDomain 'Join-ComputerToDomain'
 }
 
 function Set-ComputerTimeZone {
@@ -6393,6 +6533,100 @@ function Get-DirectoryUserReport {
     $users | Sort-Object SamAccountName | Select-Object SamAccountName, DisplayName, Enabled, LockedOut, PasswordExpired, PasswordLastSet, PasswordNeverExpires, AccountExpirationDate, LastLogonDate, WhenCreated, DistinguishedName
 }
 
+function New-DirectoryUser {
+    <#
+    .SYNOPSIS
+        Creates an Active Directory user in an organizational unit, with a temporary password and optional group memberships.
+    .PARAMETER Name
+        Full name of the user. Also used as the display name.
+    .PARAMETER SamAccountName
+        Short sign-in name, up to 20 characters.
+    .PARAMETER Path
+        Organizational unit for the account, such as OU=Staff,DC=contoso,DC=com.
+    .PARAMETER UserPrincipalName
+        Optional sign-in name such as alex@contoso.com.
+    .PARAMETER Department
+        Department of the new user.
+    .PARAMETER Group
+        Approved security groups to join. Enter their short names or distinguished names.
+    .PARAMETER NewPassword
+        Temporary password. Leave blank to generate one and show it once. The user must change it at first sign-in.
+    .PARAMETER Enable
+        Allow sign-in after the password and all memberships are set. Otherwise the account stays disabled.
+    .PARAMETER Server
+        Domain controller or domain to use. Leave blank for your own domain.
+    .PARAMETER Credential
+        Account to use for Active Directory.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [ValidatePattern('^(?![. ]+$)[^"/\\\[\]:;|=,+*?<>\s]{1,20}$', ErrorMessage = 'Enter a short sign-in name of up to 20 characters without spaces or reserved characters.')]
+        [string]$SamAccountName,
+
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [ValidatePattern('^[^@\s]+@[^@\s]+$', ErrorMessage = 'Enter a sign-in name such as alex@contoso.com.')]
+        [string]$UserPrincipalName,
+
+        [string]$Department,
+
+        [string[]]$Group,
+
+        [securestring]$NewPassword,
+
+        [switch]$Enable,
+
+        [string]$Server,
+
+        [pscredential]$Credential
+    )
+
+    $connection = Get-DirectoryConnection -Server $Server -Credential $Credential -SingleController
+    $unit = Get-ADOrganizationalUnit @connection -Identity $Path
+    $filter = "(sAMAccountName=$(ConvertTo-LdapText $SamAccountName))"
+    if ($UserPrincipalName) { $filter = "(|$filter(userPrincipalName=$(ConvertTo-LdapText $UserPrincipalName)))" }
+    if (Get-ADObject @connection -LDAPFilter $filter) { throw 'The short sign-in name or user principal name is already in use.' }
+    $groups = foreach ($identity in $Group) {
+        $target = Get-ADGroup @connection -Identity $identity
+        if ($target.GroupCategory -ne 'Security') { throw "$identity is not a security group." }
+        $target
+    }
+
+    $options = @{ Name = $Name; DisplayName = $Name; SamAccountName = $SamAccountName; Path = $unit.DistinguishedName }
+    if ($UserPrincipalName) { $options.UserPrincipalName = $UserPrincipalName }
+    if ($Department) { $options.Department = $Department }
+    $generate = $null -eq $NewPassword
+    if ($generate) { $NewPassword = [Net.NetworkCredential]::new('', (New-RandomPassword -Length 20)).SecurePassword }
+    if (-not $NewPassword.Length) { throw 'The temporary password cannot be empty.' }
+
+    # Set the password separately. A failed password operation can still leave a newly created AD object.
+    $user = New-ADUser @connection @options -Enabled:$false -PassThru -Confirm:$false
+    $added = [Collections.Generic.List[string]]::new()
+    try {
+        Set-ADAccountPassword @connection -Identity $user.ObjectGUID -Reset -NewPassword $NewPassword -Confirm:$false
+        Set-ADUser @connection -Identity $user.ObjectGUID -ChangePasswordAtLogon $true -Confirm:$false
+        foreach ($target in $groups | Sort-Object ObjectGUID -Unique) {
+            Add-ADGroupMember @connection -Identity $target.ObjectGUID -Members $user.ObjectGUID -Confirm:$false
+            $added.Add($target.SamAccountName)
+        }
+        if ($Enable) { Enable-ADAccount @connection -Identity $user.ObjectGUID -Confirm:$false }
+    }
+    catch {
+        if ($generate) { $NewPassword.Dispose() }
+        throw "Created $($user.DistinguishedName) disabled. Setup failed after adding $($added.Count) group(s). Check the account and reset its password before use. $($_.Exception.Message)"
+    }
+    [pscustomobject]@{
+        User = $SamAccountName; DistinguishedName = $user.DistinguishedName; Enabled = [bool]$Enable
+        Groups = $added -join ', '; NewPassword = if ($generate) { $NewPassword } else { 'As entered' }
+    }
+}
+
 function Unlock-DirectoryUser {
     <#
     .SYNOPSIS
@@ -6726,7 +6960,7 @@ function Remove-StaleDirectoryUser {
 function Remove-DepartedUser {
     <#
     .SYNOPSIS
-        Removes the home folders, Exchange Server mailbox and account of a user who left.
+        Disables a departing user's account. Optionally back up memberships, disconnect the mailbox or delete folders and the account.
     .PARAMETER Identity
         Sign-in name of the user.
     .PARAMETER UserDataRoot
@@ -6735,6 +6969,8 @@ function Remove-DepartedUser {
         Disconnect the mailbox. Run the toolbox in the Exchange Management Shell for this.
     .PARAMETER RemoveAccount
         Delete the account. Without this, it is only disabled.
+    .PARAMETER MembershipBackupPath
+        New CSV file for the primary group and direct memberships visible on the selected controller. Excludes nested groups. Saved before changes.
     .PARAMETER Server
         Domain controller or domain to ask. Leave blank for your own domain.
     .PARAMETER Credential
@@ -6753,11 +6989,16 @@ function Remove-DepartedUser {
 
         [string]$Server,
 
-        [pscredential]$Credential
+        [pscredential]$Credential,
+
+        [ValidatePattern('\.csv$', ErrorMessage = 'Enter a new CSV file path.')]
+        [string]$MembershipBackupPath
     )
 
-    $connection = Get-DirectoryConnection -Server $Server -Credential $Credential
-    $user = Get-ADUser @connection -Identity $Identity
+    $connection = Get-DirectoryConnection -Server $Server -Credential $Credential -SingleController:([bool]$MembershipBackupPath)
+    $options = @{}
+    if ($MembershipBackupPath) { $options.Properties = 'memberOf', 'primaryGroupID' }
+    $user = Get-ADUser @connection @options -Identity $Identity
     if (-not $user.SamAccountName.Trim('. ')) { throw 'The sign-in name of this user cannot be used as a folder name.' }
     # Check everything before the first change.
     $folders = foreach ($root in $UserDataRoot) {
@@ -6772,15 +7013,36 @@ function Remove-DepartedUser {
     }
 
     $done = [Collections.Generic.List[string]]::new()
+    if ($MembershipBackupPath) {
+        $MembershipBackupPath = Resolve-FullPath $MembershipBackupPath
+        foreach ($folder in $folders) {
+            if ($MembershipBackupPath.StartsWith($folder + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+                throw 'Save the membership backup outside the folders that will be deleted.'
+            }
+        }
+        # The primary group does not appear in memberOf. Record immutable IDs as well as readable DNs.
+        if (-not $user.SID.AccountDomainSid -or -not $user.primaryGroupID) { throw 'Cannot determine the primary group.' }
+        $primary = "$($user.SID.AccountDomainSid)-$($user.primaryGroupID)"
+        $memberships = foreach ($groupId in @($primary) + @($user.memberOf | Where-Object { $_ })) {
+            $group = Get-ADGroup @connection -Identity $groupId
+            [pscustomobject]@{
+                User = $user.SamAccountName; UserGuid = $user.ObjectGUID; UserDn = $user.DistinguishedName
+                Group = $group.SamAccountName; GroupGuid = $group.ObjectGUID; GroupDn = $group.DistinguishedName
+                Membership = if ($groupId -eq $primary) { 'Primary' } else { 'Direct' }
+            }
+        }
+        $memberships | Export-Csv -LiteralPath $MembershipBackupPath -NoClobber -Encoding utf8BOM -ErrorAction Stop
+        $done.Add("Saved memberships to $MembershipBackupPath")
+    }
     try {
-        Disable-ADAccount @connection -Identity $user.DistinguishedName -Confirm:$false
+        Disable-ADAccount @connection -Identity $user.ObjectGUID -Confirm:$false
         $done.Add('Disabled the account')
         if ($DisableMailbox) { Disable-Mailbox -Identity $user.DistinguishedName -Confirm:$false -ErrorAction Stop; $done.Add('Disconnected the mailbox') }
         foreach ($folder in $folders) { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction Stop; $done.Add("Deleted $folder") }
-        if ($RemoveAccount) { Remove-ADUser @connection -Identity $user.DistinguishedName -Confirm:$false; $done.Add('Deleted the account') }
+        if ($RemoveAccount) { Remove-ADUser @connection -Identity $user.ObjectGUID -Confirm:$false; $done.Add('Deleted the account') }
     }
     catch { throw "$($_.Exception.Message) Finished before the error: $($done -join ', ')." }
-    [pscustomobject]@{ User = $user.SamAccountName; Steps = $done -join [Environment]::NewLine }
+    [pscustomobject]@{ User = $user.SamAccountName; Steps = $done -join [Environment]::NewLine; MembershipBackupPath = $MembershipBackupPath }
 }
 
 function Set-HomeFolder {
@@ -7542,6 +7804,66 @@ function Remove-DirectorySubnet {
 
 #region 2. Tools: AD computers
 
+function Get-InactiveDirectoryComputer {
+    <#
+    .SYNOPSIS
+        Finds computers with no recent sign-in, password change or account creation.
+    .DESCRIPTION
+        The replicated sign-in date can lag behind actual use. Review the evidence before retiring a computer.
+        The report excludes domain controllers and cluster virtual servers. Disabled accounts are included.
+    .PARAMETER Days
+        Minimum age in days of the most recent activity. The default is 90. Use 0 for an inventory.
+    .PARAMETER SearchBase
+        Only check computers below this organizational unit, such as OU=PCs,DC=contoso,DC=com.
+    .PARAMETER Server
+        Domain controller or domain to ask. Leave blank for your own domain.
+    .PARAMETER Credential
+        Account to use for Active Directory.
+    #>
+    [CmdletBinding()]
+    param(
+        [ValidateRange(0, 3650)]
+        [int]$Days = 90,
+
+        [string]$SearchBase,
+
+        [string]$Server,
+
+        [pscredential]$Credential
+    )
+
+    $connection = Get-DirectoryConnection -Server $Server -Credential $Credential
+    if ($SearchBase) { $connection.SearchBase = $SearchBase }
+    $now = [datetime]::UtcNow
+    $cutoff = $now.AddDays(-$Days)
+    $filter = '(objectCategory=computer)'
+    if ($Days) {
+        # Exclude recent activity on the server while retaining accounts with no recorded sign-in.
+        $limit = $cutoff.ToFileTimeUtc()
+        $filter = "(&$filter(!(lastLogonTimestamp>=$limit))(!(pwdLastSet>=$limit)))"
+    }
+    $properties = 'LastLogonDate', 'PasswordLastSet', 'WhenCreated', 'primaryGroupID', 'servicePrincipalName'
+    foreach ($computer in Get-ADComputer @connection -LDAPFilter $filter -Properties $properties | Sort-Object Name) {
+        if ($computer.primaryGroupID -in 516, 521 -or @($computer.servicePrincipalName) -like 'MSClusterVirtualServer/*') { continue }
+        if (-not $computer.WhenCreated) { Write-Warning "Skipping $($computer.Name) because its creation date is unknown."; continue }
+        $last = $computer.WhenCreated.ToUniversalTime()
+        foreach ($date in $computer.LastLogonDate, $computer.PasswordLastSet) {
+            if ($date -and $date.ToUniversalTime() -gt $last) { $last = $date.ToUniversalTime() }
+        }
+        if ($Days -and $last -gt $cutoff) { continue }
+        [pscustomobject]@{
+            ComputerName      = $computer.Name
+            Enabled           = $computer.Enabled
+            LastLogonDate     = $computer.LastLogonDate
+            PasswordLastSet   = $computer.PasswordLastSet
+            WhenCreated       = $computer.WhenCreated
+            DaysInactive      = [math]::Max(0, ($now - $last).Days)
+            Status            = if (-not $computer.LastLogonDate) { 'No logon recorded' } elseif ($Days) { 'Inactive' } else { 'Logon recorded' }
+            DistinguishedName = $computer.DistinguishedName
+        }
+    }
+}
+
 function Invoke-WindowsPowerShell {
     # Not in the menu. Runs commands that only exist in Windows PowerShell 5.1.
     param([scriptblock]$ScriptBlock, [object[]]$ArgumentList)
@@ -7747,6 +8069,115 @@ function Get-DomainControllerList {
 
     $connection = Get-DirectoryConnection -Server $Server -Credential $Credential
     Get-ADDomainController @connection -Filter * | Sort-Object HostName | Select-Object HostName, Site, IPv4Address, OperatingSystem, IsGlobalCatalog, IsReadOnly, @{ Name = 'Roles'; Expression = { $_.OperationMasterRoles -join ', ' } }
+}
+
+function Get-DomainControllerHealth {
+    <#
+    .SYNOPSIS
+        Checks DNS, service ports, replication, time and recent events for each domain controller.
+    .DESCRIPTION
+        Lists the FSMO roles on each controller. Compares its clock with this computer and checks the Windows
+        Time service. Remote time and event checks use PowerShell remoting. Unavailable checks show Unknown.
+    .PARAMETER Hours
+        Hours of critical events and errors to check in the System and Directory Service logs. The default is 24.
+    .PARAMETER Server
+        Domain controller or domain to ask for the list of controllers. Leave blank for your own domain.
+    .PARAMETER Credential
+        Account to use for Active Directory and remote checks.
+    #>
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1, 8760)]
+        [int]$Hours = 24,
+
+        [string]$Server,
+
+        [pscredential]$Credential
+    )
+
+    # Invoke-OnComputer reports connection problems as non-terminating errors. Catch each check here.
+    $ErrorActionPreference = 'Stop'
+    $controllers = @(Get-DomainControllerList -Server $Server -Credential $Credential)
+    if (-not $controllers.Count) { throw 'No domain controllers were found.' }
+    $replication = @{ Partition = '*'; ErrorAction = 'Stop' }
+    if ($Credential) { $replication.Credential = $Credential }
+    foreach ($controller in $controllers) {
+        $name = $controller.HostName
+        $details = [Collections.Generic.List[string]]::new()
+        $checks = [ordered]@{ DNS = 'Unknown'; Ports = 'Unknown'; Replication = 'Unknown'; Time = 'Unknown'; Events = 'Unknown' }
+        try {
+            $addresses = @(Resolve-DnsName -Name $name -DnsOnly -NoHostsFile -ErrorAction Stop | Where-Object IPAddress)
+            if ($addresses.Count) { $checks.DNS = 'OK' }
+            else { $checks.DNS = 'Failed'; $details.Add('DNS returned no addresses.') }
+        }
+        catch {
+            if ($_.FullyQualifiedErrorId -match 'DNS_ERROR_RCODE_NAME_ERROR|DNS_INFO_NO_RECORDS') { $checks.DNS = 'Failed' }
+            $details.Add("DNS lookup failed. $($_.Exception.Message)")
+        }
+
+        try {
+            # DNS hosting and LDAP over TLS are optional. Only check the global catalog where advertised.
+            $ports = 88, 135, 389, 445, 464
+            if ($controller.IsGlobalCatalog) { $ports += 3268 }
+            $results = @(Test-NetworkPort -Target $name -Port $ports -ErrorAction Stop)
+            $closed = @($results | Where-Object Reachable -EQ $false)
+            if ($closed.Count) { $checks.Ports = 'Failed'; $details.Add("Unreachable TCP ports $($closed.Port -join ', ').") }
+            elseif ($results.Count -eq $ports.Count) { $checks.Ports = 'OK' }
+            else { $details.Add('Some TCP port results are missing.') }
+        }
+        catch { $details.Add("Port check failed. $($_.Exception.Message)") }
+
+        try {
+            # Ask each controller separately so an inaccessible partner cannot hide results from the others.
+            $partners = @(Get-ADReplicationPartnerMetadata @replication -Target $name)
+            $failed = @($partners | Where-Object { ($null -ne $_.LastReplicationResult -and $_.LastReplicationResult -ne 0) -or $_.ConsecutiveReplicationFailures -gt 0 })
+            if ($failed.Count) {
+                $checks.Replication = 'Failed'
+                $details.Add("$($failed.Count) failed replication links. First failure at $($failed[0].Partner), code $($failed[0].LastReplicationResult).")
+            }
+            elseif (-not $partners.Count -and $controllers.Count -eq 1) { $checks.Replication = 'Not applicable' }
+            elseif (-not $partners.Count -or ($partners | Where-Object { $null -eq $_.LastReplicationResult -or -not $_.LastReplicationSuccess })) {
+                $details.Add('Replication history is incomplete.')
+            }
+            elseif ($partners | Where-Object { $_.LastReplicationSuccess -lt (Get-Date).AddDays(-1) }) {
+                $checks.Replication = 'Warning'
+                $details.Add('A replication link has not succeeded in 24 hours.')
+            }
+            else { $checks.Replication = 'OK' }
+        }
+        catch { $details.Add("Replication check failed. $($_.Exception.Message)") }
+
+        try {
+            $before = [datetime]::UtcNow
+            $clock = Invoke-OnComputer -ComputerName $name -Credential $Credential -ScriptBlock {
+                $service = Get-Service -Name W32Time -ErrorAction Stop
+                [pscustomobject]@{ Running = $service.Status -eq 'Running'; UtcTime = [datetime]::UtcNow }
+            }
+            if (-not $clock.UtcTime) { $details.Add('Could not read the remote clock.') }
+            elseif (-not $clock.Running) { $checks.Time = 'Failed'; $details.Add('Windows Time is stopped.') }
+            elseif ($clock.UtcTime -lt $before.AddMinutes(-1) -or $clock.UtcTime -gt [datetime]::UtcNow.AddMinutes(1)) {
+                $checks.Time = 'Warning'
+                $details.Add('Clock differs from this computer by over a minute.')
+            }
+            else { $checks.Time = 'OK' }
+        }
+        catch { $details.Add("Time check failed. $($_.Exception.Message)") }
+
+        try {
+            $events = @(Get-EventLogSummary -ComputerName $name -Credential $Credential -LogName 'System', 'Directory Service' -Hours $Hours -ErrorsOnly -ErrorAction Stop)
+            if ($events.Count) {
+                $checks.Events = 'Warning'
+                $total = ($events | Measure-Object Count -Sum).Sum
+                $details.Add("$total critical events or errors in $Hours hours. Most frequent was $($events[0].Source) $($events[0].Id).")
+            }
+            else { $checks.Events = 'OK' }
+        }
+        catch { $details.Add("Event check failed. $($_.Exception.Message)") }
+
+        $status = if ('Failed' -in $checks.Values) { 'Failed' } elseif ('Warning' -in $checks.Values) { 'Warning' } elseif ('Unknown' -in $checks.Values) { 'Unknown' } else { 'OK' }
+        $row = [ordered]@{ HostName = $name; Site = $controller.Site; Roles = $controller.Roles; Status = $status }
+        [pscustomobject]($row + $checks + @{ Details = $details -join ' ' })
+    }
 }
 
 function Get-FsmoRole {
@@ -8254,6 +8685,163 @@ function Export-GroupPolicyReport {
     if ($Server) { $options.Server = $Server }
     Get-GPOReport @options -ErrorAction Stop
     Get-Item -LiteralPath $file | Select-Object @{ Name = 'File'; Expression = { $_.FullName } }, @{ Name = 'SizeKB'; Expression = { [math]::Round($_.Length / 1KB, 1) } }
+}
+
+function Backup-GroupPolicy {
+    <#
+    .SYNOPSIS
+        Backs up one or all Group Policy Objects to a dated folder with a JSON list of results.
+    .PARAMETER DestinationPath
+        Parent folder for the backup, such as C:\Backups. Choose a location with restricted access.
+    .PARAMETER Name
+        Name of one Group Policy Object. Leave blank for all.
+    .PARAMETER Domain
+        Domain to read. Leave blank for your own domain.
+    .PARAMETER Server
+        Domain controller to ask.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$DestinationPath,
+
+        [string]$Name,
+
+        [string]$Domain,
+
+        [string]$Server
+    )
+
+    $options = @{ ErrorAction = 'Stop' }
+    if ($Domain) { $options.Domain = $Domain }
+    if ($Server) { $options.Server = $Server }
+    $policies = @(if ($Name) { Get-GPO @options -Name $Name } else { Get-GPO @options -All })
+    if (-not $policies.Count) { throw 'No Group Policy Objects were found.' }
+
+    $label = 'GPO-{0:yyyyMMdd-HHmmss}-{1}' -f (Get-Date), [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $folder = Join-Path (Resolve-FullPath $DestinationPath) $label
+    $null = New-Item -ItemType Directory -Path $folder -ErrorAction Stop
+    $manifest = Join-Path $folder 'manifest.json'
+    $results = foreach ($policy in $policies) {
+        $row = [ordered]@{
+            Name     = $policy.DisplayName
+            Domain   = $policy.DomainName
+            GpoId    = $policy.Id
+            BackupId = $null
+            Status   = 'Failed'
+            Folder   = $folder
+            Manifest = $manifest
+            Error    = $null
+        }
+        try {
+            $backup = Backup-GPO @options -Guid $policy.Id -Path $folder
+            if (-not $backup.Id -or $backup.GpoId -ne $policy.Id) { throw 'Group Policy did not confirm the requested backup.' }
+            $row.BackupId = $backup.Id
+            $row.Status = 'Backed up'
+        }
+        catch { $row.Error = $_.Exception.Message }
+        [pscustomobject]$row
+    }
+    ConvertTo-Json -InputObject @($results) | Set-Content -LiteralPath $manifest -Encoding utf8 -ErrorAction Stop
+    $results
+}
+
+function Compare-GroupPolicySettings {
+    <#
+    .SYNOPSIS
+        Lists differences between the computer and user settings in two Group Policy reports.
+    .DESCRIPTION
+        Compares reported configuration fields, including whether each section is enabled. Links, filtering,
+        inheritance and precedence are outside this comparison. Only state and boolean values are shown.
+    .PARAMETER ReferenceName
+        Name of the first Group Policy Object.
+    .PARAMETER DifferenceName
+        Name of the second Group Policy Object.
+    .PARAMETER Domain
+        Domain to read. Leave blank for your own domain.
+    .PARAMETER Server
+        Domain controller to ask.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'The comparison covers two sets of Group Policy settings.')]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$ReferenceName,
+
+        [Parameter(Mandatory)]
+        [string]$DifferenceName,
+
+        [string]$Domain,
+
+        [string]$Server
+    )
+
+    $options = @{ ReportType = 'Xml'; ErrorAction = 'Stop' }
+    if ($Domain) { $options.Domain = $Domain }
+    if ($Server) { $options.Server = $Server }
+
+    function Get-PolicyFieldMap {
+        param([string]$Name)
+
+        $text = Get-GPOReport @options -Name $Name
+        $report = [xml]::new()
+        $reader = [Xml.XmlReader]::Create([IO.StringReader]::new($text.TrimStart([char]0xFEFF)))
+        try { $report.Load($reader) }
+        catch { throw "Cannot parse the XML report for $Name." }
+        finally { $reader.Dispose() }
+        $sections = $report.SelectNodes("/*[local-name()='GPO']/*[local-name()='Computer' or local-name()='User']")
+        if (-not $sections.Count) { throw "No computer or user section in the report for $Name." }
+
+        # Match named settings independently of order and XML namespace prefixes. Keep repeated values in order.
+        $fields = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+        foreach ($section in $sections) {
+            $items = $section.SelectNodes("./*[local-name()='Enabled'] | ./*[local-name()='ExtensionData']/*[local-name()='Extension']/*")
+            foreach ($item in $items) {
+                $extension = if ($item.ParentNode -eq $section) { 'Configuration' }
+                else { $item.ParentNode.ParentNode.SelectSingleNode("./*[local-name()='Name']").InnerText }
+                $labels = $item.SelectNodes("./*[local-name()='Category' or local-name()='Name' or local-name()='KeyPath' or local-name()='ValueName'] | @name")
+                $setting = (@($item.LocalName) + @($labels | ForEach-Object { if ($_ -is [Xml.XmlAttribute]) { $_.Value } else { $_.InnerText } })) -join ' / '
+                foreach ($leaf in $item.SelectNodes('descendant-or-self::*[not(*)] | descendant-or-self::*/@*')) {
+                    if ($leaf.NamespaceURI -in 'http://www.w3.org/2000/xmlns/', 'http://www.w3.org/2001/XMLSchema-instance') { continue }
+                    if ($leaf.LocalName -in 'Explain', 'Supported', 'Comment', 'changed', 'uid') { continue }
+                    $field = $leaf.LocalName
+                    if ($leaf -is [Xml.XmlAttribute]) { $field = "@$field"; $parent = $leaf.OwnerElement; $value = $leaf.Value }
+                    else { $parent = $leaf.ParentNode; $value = $leaf.InnerText }
+                    while ($parent -ne $item -and $parent -ne $section -and $parent) {
+                        $field = "$($parent.LocalName)/$field"
+                        $parent = $parent.ParentNode
+                    }
+                    $key = $section.LocalName, $extension, $setting, $field -join [char]0
+                    if (-not $fields.ContainsKey($key)) { $fields[$key] = [Collections.Generic.List[string]]::new() }
+                    $fields[$key].Add($value)
+                }
+            }
+        }
+        $fields
+    }
+
+    $reference = Get-PolicyFieldMap $ReferenceName
+    $difference = Get-PolicyFieldMap $DifferenceName
+    $keys = [Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($key in @($reference.Keys) + @($difference.Keys)) { $null = $keys.Add($key) }
+    foreach ($key in $keys) {
+        $left = $reference[$key]
+        $right = $difference[$key]
+        if ($null -eq $left) { $change = 'Added' }
+        elseif ($null -eq $right) { $change = 'Removed' }
+        elseif (-not [string]::Equals(($left -join [char]0), ($right -join [char]0), [StringComparison]::Ordinal)) { $change = 'Changed' }
+        else { continue }
+        $scope, $extension, $setting, $field = $key.Split([char]0)
+        # Registry data and preference attributes can contain credentials. Never include raw values in a result.
+        $visible = $field -in 'Enabled', 'State', 'SettingBoolean' -and
+            -not (@($left) + @($right) | Where-Object { $null -ne $_ -and $_ -notin 'Enabled', 'Disabled', 'true', 'false' })
+        [pscustomobject]@{
+            Scope = $scope; Extension = $extension; Setting = $setting; Field = $field; Change = $change
+            ReferenceName = $ReferenceName; DifferenceName = $DifferenceName
+            ReferenceValue = if ($null -ne $left) { if ($visible) { $left -join ', ' } else { '[hidden]' } }
+            DifferenceValue = if ($null -ne $right) { if ($visible) { $right -join ', ' } else { '[hidden]' } }
+        }
+    }
 }
 
 function Reset-GroupPolicyCache {
@@ -9270,26 +9858,222 @@ function Get-VirtualMachineReport {
     }
 }
 
+function Get-VirtualCheckpointReport {
+    <#
+    .SYNOPSIS
+        Lists checkpoints, their age and parent, and the disks each checkpoint references.
+    .PARAMETER HyperVHost
+        Hyper-V server to use. Leave blank for this computer.
+    .PARAMETER VMName
+        Exact virtual machine names. Leave blank for every machine on the host.
+    .PARAMETER OlderThanDays
+        Show checkpoints at least this many days old. Zero shows all checkpoints.
+    .NOTES
+        ReferencedDiskBytes counts the disk files referenced by this checkpoint. Files can be shared.
+        This is not an estimate of space freed by removing the checkpoint.
+    #>
+    [CmdletBinding()]
+    param(
+        [string]$HyperVHost,
+
+        [string[]]$VMName,
+
+        [ValidateRange(0, 365000)]
+        [int]$OlderThanDays = 0
+    )
+
+    $server = Get-ServerSplat $HyperVHost
+    $now = [datetime]::UtcNow
+    $sizes = @{}
+    foreach ($machine in Get-VM @server) {
+        if ($VMName -and $machine.Name -notin $VMName) { continue }
+        foreach ($snapshot in Get-VMSnapshot -VM $machine -ErrorAction Stop) {
+            $age = $now - $snapshot.CreationTime.ToUniversalTime()
+            if ($OlderThanDays -and $age.TotalDays -lt $OlderThanDays) { continue }
+            $paths = @()
+            $bytes = 0L
+            $detail = $null
+            try {
+                $paths = @(Get-VMHardDiskDrive -VMSnapshot $snapshot -ErrorAction Stop |
+                    Where-Object Path | Select-Object -ExpandProperty Path -Unique)
+                foreach ($path in $paths) {
+                    if (-not $sizes.ContainsKey($path)) {
+                        $size = (Get-VHD @server -Path $path).FileSize
+                        if ($null -eq $size) { throw "File size unavailable for $path." }
+                        $sizes[$path] = $size
+                    }
+                    $bytes += $sizes[$path]
+                }
+            }
+            catch { $bytes = $null; $detail = $_.Exception.Message }
+            [pscustomobject]@{
+                HyperVHost = $machine.ComputerName; VMName = $machine.Name; Name = $snapshot.Name
+                CreationTime = $snapshot.CreationTime; AgeDays = $age.Days; ParentSnapshotName = $snapshot.ParentSnapshotName
+                ReferencedDiskBytes = $bytes; Disks = $paths -join '; '; Error = $detail
+            }
+        }
+    }
+}
+
+function Get-VirtualDiskHealth {
+    <#
+    .SYNOPSIS
+        Checks virtual disk chains and host capacity on this Hyper-V host. Optionally finds files without a known reference.
+    .PARAMETER ScanPath
+        Additional disk files or folders to scan recursively for VHD, VHDX, AVHD and AVHDX files.
+        Leave blank to inspect just local VM and checkpoint disks and their parents.
+    .PARAMETER WarningPercent
+        Mark volumes with less than this percentage of free space.
+    .PARAMETER ValidateDisk
+        Also run Test-VHD on each disk in this report. This can take time.
+    .NOTES
+        UnreferencedInScope means no reference was found on this host or in the scanned chains.
+        Unmatched differencing disks are Unknown because VM inventory can lag behind checkpoint creation.
+        Other hosts, offline guests and backups may use these files. Never delete files based on this report alone.
+        Growth is an estimate per disk from its virtual size and current file size. It excludes format overhead.
+    #>
+    [CmdletBinding()]
+    param(
+        [string[]]$ScanPath,
+
+        [ValidateRange(1, 99)]
+        [int]$WarningPercent = 10,
+
+        [switch]$ValidateDisk
+    )
+
+    # Finish discovery before classifying files. A parent can be shared by multiple machines or checkpoints.
+    $references = @{}
+    $pending = [Collections.Generic.Queue[string]]::new()
+    $remember = {
+        param([string]$Path, [string]$Reference)
+        if (-not $Path) { return } # Pass-through disk.
+        $key = [IO.Path]::GetFullPath($Path)
+        if (-not $references.ContainsKey($key)) {
+            $references[$key] = [Collections.Generic.List[string]]::new()
+            $pending.Enqueue($key)
+        }
+        if ($Reference) { $references[$key].Add($Reference) }
+    }
+    foreach ($machine in Get-VM -ErrorAction Stop) {
+        foreach ($drive in Get-VMHardDiskDrive -VM $machine -ErrorAction Stop) {
+            & $remember $drive.Path "VM $($machine.Name)"
+        }
+        foreach ($snapshot in Get-VMSnapshot -VM $machine -ErrorAction Stop) {
+            foreach ($drive in Get-VMHardDiskDrive -VMSnapshot $snapshot -ErrorAction Stop) {
+                & $remember $drive.Path "Checkpoint $($machine.Name) / $($snapshot.Name)"
+            }
+        }
+    }
+    foreach ($location in $ScanPath) {
+        $item = Get-Item -LiteralPath $location -Force -ErrorAction Stop
+        if ($item -is [IO.DirectoryInfo]) {
+            Get-ChildItem -LiteralPath $item.FullName -Recurse -File -Force -ErrorAction Stop |
+                Where-Object Extension -In '.vhd', '.vhdx', '.avhd', '.avhdx' |
+                ForEach-Object { & $remember $_.FullName }
+        }
+        elseif ($item -is [IO.FileInfo] -and $item.Extension -in '.vhd', '.vhdx', '.avhd', '.avhdx') {
+            & $remember $item.FullName
+        }
+        else { throw "Expected a virtual disk or folder at $location." }
+    }
+
+    $disks = @{}
+    $failures = @{}
+    while ($pending.Count) {
+        $path = $pending.Dequeue()
+        try {
+            $disk = Get-VHD -Path $path -ErrorAction Stop
+            if ($null -eq $disk -or ($disk.VhdType -eq 'Differencing' -and -not $disk.ParentPath)) {
+                throw "Missing disk or parent information for $path."
+            }
+            $disks[$path] = $disk
+            if ($disk.ParentPath) { & $remember $disk.ParentPath "Parent of $path" }
+        }
+        catch { $failures[$path] = $_.Exception.Message }
+    }
+    foreach ($path in $references.Keys | Sort-Object) {
+        $disk = $disks[$path]
+        $issues = [Collections.Generic.List[string]]::new()
+        $seen = @{}
+        $current = $path
+        while ($current) {
+            if ($failures[$current]) { $issues.Add($failures[$current]); break }
+            if ($seen[$current]) { $issues.Add("Parent loop at $current."); break }
+            $seen[$current] = $true
+            $parent = $disks[$current].ParentPath
+            $current = if ($parent) { [IO.Path]::GetFullPath($parent) }
+        }
+        $chainComplete = $issues.Count -eq 0
+        $reference = if ($references[$path].Count) { 'Referenced' }
+        elseif ($disk.Attached) { 'Attached' }
+        elseif ($disk.ParentPath -or [IO.Path]::GetExtension($path) -in '.avhd', '.avhdx') {
+            # Hyper-V can create a checkpoint file before publishing the new active drive path.
+            $issues.Add('No direct reference found for this differencing disk. Recheck after checkpoint operations finish.')
+            'Unknown'
+        }
+        elseif ($failures.Count -or -not $chainComplete) { 'Unknown' }
+        else { 'UnreferencedInScope' }
+
+        $free = $percent = $growth = $low = $exceeds = $null
+        if ($disk) {
+            $growth = if ($disk.VhdType -eq 'Fixed') { 0L } else { [math]::Max(0L, [int64]$disk.Size - [int64]$disk.FileSize) }
+            try {
+                $volume = Get-Volume -FilePath $path -ErrorAction Stop
+                if (-not $volume.Size -or $null -eq $volume.SizeRemaining) { throw "Host capacity unavailable for $path." }
+                $free = $volume.SizeRemaining
+                $percent = 100.0 * $free / $volume.Size
+                $low = $percent -lt $WarningPercent
+                $exceeds = $growth -gt $free
+            }
+            catch { $issues.Add($_.Exception.Message) }
+        }
+        $validation = 'Not tested'
+        if ($ValidateDisk) {
+            try {
+                $valid = Test-VHD -Path $path -ErrorAction Stop
+                if ($valid -isnot [bool]) { throw "Test-VHD returned no verdict for $path." }
+                $validation = if ($valid) { 'Passed' } else { 'Failed' }
+            }
+            catch { $validation = 'Unknown'; $issues.Add($_.Exception.Message) }
+        }
+        [pscustomobject]@{
+            Path = $path; Reference = $reference; References = $references[$path] -join '; '
+            Type = $disk.VhdType; ParentPath = $disk.ParentPath; ChainComplete = $chainComplete; Validation = $validation
+            FileBytes = $disk.FileSize; CapacityBytes = $disk.Size; PotentialGrowthBytes = $growth; HostFreeBytes = $free
+            HostFreePercent = if ($null -ne $percent) { [math]::Round($percent, 2) }
+            LowFreeSpace = $low; GrowthExceedsFree = $exceeds; Error = $issues -join '; '
+        }
+    }
+}
+
 function New-VirtualMachine {
     <#
     .SYNOPSIS
-        Creates a virtual machine for Windows with a new virtual disk, on this Hyper-V server.
+        Creates a Generation 2 Windows VM on this Hyper-V host with a blank disk or a private copy of a template.
     .PARAMETER VMName
         Name of the virtual machine.
     .PARAMETER VhdFolder
         Folder for the virtual disk.
     .PARAMETER DiskSizeGB
-        Largest size of the disk, in GB. The file grows as needed.
+        Largest size of a new dynamic disk in GB. Leave blank for the role default or when copying a template.
     .PARAMETER MemoryGB
-        Memory at the start, in GB.
+        Memory at startup in GB. Leave blank for the role default.
     .PARAMETER Processors
-        Number of virtual processors.
+        Number of virtual processors. Leave blank for the role default.
     .PARAMETER SwitchName
         Virtual switch for the network. Leave blank for no network.
     .PARAMETER IsoPath
-        ISO file to install from.
+        ISO file to install from onto a blank disk.
     .PARAMETER EnableTpm
-        Add a virtual TPM, which Windows 11 needs.
+        Add a virtual TPM. The Windows11 role enables it automatically.
+    .PARAMETER Role
+        Hardware presets only. Custom and MemberServer use 2 processors, 4 GB RAM and 80 GB disk.
+        DomainController uses 2/4/100, SQLServer 4/8/160 and Windows11 2/4/80 with TPM.
+        Explicit sizes override these defaults. All use Secure Boot and dynamic memory.
+    .PARAMETER TemplateVhdPath
+        Detached, standalone VHDX prepared with Sysprep for Generation 2. The copy keeps the template size.
+        Do not specify an ISO or disk size with a template.
     #>
     [CmdletBinding()]
     param(
@@ -9300,48 +10084,92 @@ function New-VirtualMachine {
         [string]$VhdFolder,
 
         [ValidateRange(20, 65536)]
-        [int]$DiskSizeGB = 80,
+        [int]$DiskSizeGB,
 
         [ValidateRange(1, 1024)]
-        [int]$MemoryGB = 4,
+        [int]$MemoryGB,
 
         [ValidateRange(1, 2048)]
-        [int]$Processors = 2,
+        [int]$Processors,
 
         [string]$SwitchName,
 
         [string]$IsoPath,
 
-        [switch]$EnableTpm
+        [switch]$EnableTpm,
+
+        [ValidateSet('Custom', 'DomainController', 'MemberServer', 'SQLServer', 'Windows11')]
+        [string]$Role = 'Custom',
+
+        [string]$TemplateVhdPath
     )
 
-    if (Get-VM | Where-Object Name -EQ $VMName) { throw "There is already a virtual machine named $VMName." }
+    if ($VMName -match '[<>:"/\\|?*\[\]\x00-\x1f]|[. ]$') { throw 'Enter a single VM name suitable for a Windows file name.' }
+    if ($TemplateVhdPath -and ($IsoPath -or $PSBoundParameters.ContainsKey('DiskSizeGB'))) {
+        throw 'A template cannot be combined with an ISO or a disk size.'
+    }
+    if (-not $Processors) { $Processors = if ($Role -eq 'SQLServer') { 4 } else { 2 } }
+    if (-not $MemoryGB) { $MemoryGB = if ($Role -eq 'SQLServer') { 8 } else { 4 } }
+    if (-not $DiskSizeGB) { $DiskSizeGB = switch ($Role) { SQLServer { 160 } DomainController { 100 } default { 80 } } }
+    if ($Role -eq 'Windows11') { $EnableTpm = $true }
+    if (Get-VM -ErrorAction Stop | Where-Object Name -EQ $VMName) { throw "There is already a virtual machine named $VMName." }
     if ($SwitchName) { $null = Get-VMSwitch -Name $SwitchName -ErrorAction Stop }
     if ($IsoPath -and -not (Test-Path -LiteralPath $IsoPath -PathType Leaf)) { throw "$IsoPath was not found." }
     $disk = Join-Path (Resolve-FullPath $VhdFolder) "$VMName.vhdx"
     if (Test-Path -LiteralPath $disk) { throw "$disk already exists." }
 
-    $null = New-Item -ItemType Directory -Path (Split-Path $disk) -Force -ErrorAction Stop
-    $null = New-VHD -Path $disk -SizeBytes ($DiskSizeGB * 1GB) -Dynamic -ErrorAction Stop
+    if ($TemplateVhdPath) {
+        $template = Resolve-FullPath $TemplateVhdPath
+        if ([IO.Path]::GetExtension($template) -ne '.vhdx' -or -not [IO.File]::Exists($template)) {
+            throw 'Select an existing VHDX template.'
+        }
+        $source = Get-VHD -Path $template -ErrorAction Stop
+        if ($source.VhdFormat -ne 'VHDX' -or $source.VhdType -notin 'Dynamic', 'Fixed' -or $source.ParentPath -or
+            $source.Attached -ne $false -or -not (Test-VHD -Path $template -ErrorAction Stop)) {
+            throw 'The template must be a valid, detached, standalone VHDX.'
+        }
+    }
+    $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($disk))
     $machine = $null
+    $createdDisk = $false
     try {
+        if ($TemplateVhdPath) {
+            # CreateNew cannot overwrite a destination that appeared since the preflight check.
+            $reader = [IO.File]::OpenRead($template)
+            try {
+                $writer = [IO.File]::Open($disk, 'CreateNew', 'Write', 'None')
+                $createdDisk = $true
+                try { $reader.CopyTo($writer) }
+                finally { $writer.Dispose() }
+            }
+            finally { $reader.Dispose() }
+        }
+        else {
+            $null = New-VHD -Path $disk -SizeBytes ($DiskSizeGB * 1GB) -Dynamic -ErrorAction Stop
+            $createdDisk = $true
+        }
         $options = @{ Name = $VMName; Generation = 2; MemoryStartupBytes = $MemoryGB * 1GB; VHDPath = $disk }
         if ($SwitchName) { $options.SwitchName = $SwitchName }
         $machine = New-VM @options -ErrorAction Stop
         Set-VM -VM $machine -ProcessorCount $Processors -DynamicMemory -MemoryMinimumBytes 1GB -MemoryMaximumBytes ([math]::Max($MemoryGB, 8) * 1GB) -AutomaticCheckpointsEnabled $false -ErrorAction Stop
-        if ($IsoPath) { Set-VMFirmware -VM $machine -FirstBootDevice (Add-VMDvdDrive -VM $machine -Path (Resolve-FullPath $IsoPath) -Passthru -ErrorAction Stop) -ErrorAction Stop }
+        $firmware = @{ VM = $machine; EnableSecureBoot = 'On' }
+        if ($IsoPath) { $firmware.FirstBootDevice = Add-VMDvdDrive -VM $machine -Path (Resolve-FullPath $IsoPath) -Passthru -ErrorAction Stop }
+        Set-VMFirmware @firmware -ErrorAction Stop
         if ($EnableTpm) {
             Set-VMKeyProtector -VM $machine -NewLocalKeyProtector -ErrorAction Stop
             Enable-VMTPM -VM $machine -ErrorAction Stop
         }
     }
     catch {
-        # Both were created above, so a second try starts clean.
-        if ($machine) { Remove-VM -VM $machine -Force }
-        Remove-Item -LiteralPath $disk -Force
+        # If deregistration fails, keep the disk attached. Never remove the source template.
+        if ($machine) { Remove-VM -VM $machine -Force -ErrorAction Stop }
+        if ($createdDisk) { Remove-Item -LiteralPath $disk -Force -ErrorAction Stop }
         throw
     }
-    [pscustomobject]@{ Name = $VMName; Disk = $disk; MemoryGB = $MemoryGB; Processors = $Processors; Switch = $SwitchName; Iso = $IsoPath; Tpm = [bool]$EnableTpm }
+    [pscustomobject]@{
+        Name = $VMName; Disk = $disk; MemoryGB = $MemoryGB; Processors = $Processors; Switch = $SwitchName; Iso = $IsoPath
+        Tpm = [bool]$EnableTpm; Role = $Role; Template = $TemplateVhdPath; SecureBoot = $true
+    }
 }
 
 function Add-VirtualNetworkAdapter {
@@ -11028,6 +11856,7 @@ $script:ToolboxModuleSource = @{
     DhcpServer                           = 'Install it with the tool "Add a Windows management tool (RSAT)", or use a DHCP server.'
     'Hyper-V'                            = 'Turn on the Hyper-V feature with the tool "Turn on a Windows feature".'
     ServerManager                        = 'It comes with Windows Server.'
+    Storage                              = 'Use the Storage module that comes with Windows.'
     BitLocker                            = 'Turn on the BitLocker feature with the tool "Turn on a Windows feature".'
 }
 $script:ToolboxCatalog = @(
@@ -11167,6 +11996,10 @@ $script:ToolboxCatalog = @(
         Platform = 'Windows', 'Linux', 'MacOS'; Risk = 'Disruptive'; Keywords = 'kill end process task'
         Warning = 'The programs close at once, and anything not saved in them is lost.'
     }
+    @{ Command = 'Get-ServerTriage'; Title = 'Server triage'; Category = 'Monitoring and event logs'; Group = 'Health'
+        Platform = 'Windows'; Columns = 'ComputerName', 'Check', 'Status', 'Count', 'LastSeen', 'Id', 'Detail'
+        Keywords = 'troubleshoot diagnostic disk space errors event log Hyper-V AD domain controller'
+    }
     @{ Command = 'Get-PendingReboot'; Title = 'Pending restarts'; Category = 'Monitoring and event logs'; Group = 'Health'
         Platform = 'Windows'; Keywords = 'reboot required'
     }
@@ -11261,6 +12094,10 @@ $script:ToolboxCatalog = @(
     @{ Command = 'Set-ComputerDescription'; Title = 'Set the computer description'; Category = 'System settings'; Group = 'General'
         Platform = 'Windows'; Admin = $true; Risk = 'Change'; Keywords = 'comment name'
         Warning = 'This replaces the current description.'
+    }
+    @{ Command = 'Get-ServerSetupChecklist'; Title = 'Windows Server setup checklist'; Category = 'System settings'; Group = 'General'
+        Platform = 'Windows'; Admin = $true; Module = 'ServerManager'
+        Keywords = 'first boot provisioning baseline Server Core DNS WinRM SMBv1 domain roles'
     }
     @{ Command = 'Set-HibernationState'; Title = 'Turn hibernation on or off'; Category = 'System settings'; Group = 'General'
         Platform = 'Windows'; Admin = $true; Risk = 'Change'; Keywords = 'hiberfil sleep power'
@@ -11529,6 +12366,10 @@ $script:ToolboxCatalog = @(
     @{ Command = 'Get-DirectoryUserReport'; Title = 'User report'; Category = 'AD users and groups'; Group = 'Users'
         Platform = 'Windows'; Module = 'ActiveDirectory'; Columns = 'SamAccountName', 'DisplayName', 'Enabled', 'LockedOut', 'PasswordExpired', 'LastLogonDate'; Keywords = 'disabled locked expired inactive stale export list'
     }
+    @{ Command = 'New-DirectoryUser'; Title = 'Create a user'; Category = 'AD users and groups'; Group = 'Users'
+        Platform = 'Windows'; Module = 'ActiveDirectory'; Risk = 'Change'; Keywords = 'onboarding account password group membership'
+        Warning = 'Review the groups carefully. They can grant administrator rights. A generated password is shown on screen. If a later step fails, the new account and earlier memberships remain.'
+    }
     @{ Command = 'Unlock-DirectoryUser'; Title = 'Unlock users'; Category = 'AD users and groups'; Group = 'Users'
         Platform = 'Windows'; Module = 'ActiveDirectory'; Risk = 'Change'; Keywords = 'lockout account'
         Warning = 'An attack that is still going on locks the accounts again. Use "Find the source of a lockout" to see where wrong passwords come from.'
@@ -11563,7 +12404,7 @@ $script:ToolboxCatalog = @(
         Warning = 'The users are deleted without another question for each one. Run the user report first. Without the AD Recycle Bin they cannot be fully restored.'
     }
     @{ Command = 'Remove-DepartedUser'; Title = 'Remove a user who left'; Category = 'AD users and groups'; Group = 'Clean up'
-        Platform = 'Windows'; Module = 'ActiveDirectory'; Risk = 'Disruptive'; Keywords = 'offboarding leaver deprovision mailbox home'
+        Platform = 'Windows'; Module = 'ActiveDirectory'; Risk = 'Disruptive'; Keywords = 'offboarding leaver deprovision mailbox home membership backup csv'
         Warning = 'The user''s folders are deleted for good, and the account is disabled or deleted. Make a backup first if someone may need the files.'
     }
     @{ Command = 'Get-GroupMemberReport'; Title = 'Group members'; Category = 'AD users and groups'; Group = 'Groups'
@@ -11578,6 +12419,9 @@ $script:ToolboxCatalog = @(
     }
     @{ Command = 'Get-FolderAccessMember'; Title = 'Who can open a folder'; Category = 'AD users and groups'; Group = 'Groups'
         Platform = 'Windows'; Module = 'ActiveDirectory'; Keywords = 'acl ntfs permissions effective share'
+    }
+    @{ Command = 'Get-InactiveDirectoryComputer'; Title = 'Find inactive computers'; Category = 'AD computers'; Group = 'Reports'
+        Platform = 'Windows'; Module = 'ActiveDirectory'; Columns = 'ComputerName', 'Enabled', 'Status', 'DaysInactive', 'LastLogonDate', 'PasswordLastSet'; Keywords = 'stale unused inactive sign-in accounts ou'
     }
     @{ Command = 'Join-ComputerToDomain'; Title = 'Join a domain'; Category = 'AD computers'; Group = 'Joining and leaving'
         Platform = 'Windows'; Admin = $true; Risk = 'Disruptive'; Keywords = 'add domain join migrate'
@@ -11649,6 +12493,9 @@ $script:ToolboxCatalog = @(
     @{ Command = 'Get-DomainControllerList'; Title = 'List domain controllers'; Category = 'AD domain controllers'; Group = 'Overview'
         Platform = 'Windows'; Module = 'ActiveDirectory'; Keywords = 'dc pdc global catalog'
     }
+    @{ Command = 'Get-DomainControllerHealth'; Title = 'Domain controller health'; Category = 'AD domain controllers'; Group = 'Overview'
+        Platform = 'Windows'; Module = 'ActiveDirectory'; Columns = 'HostName', 'Status', 'DNS', 'Ports', 'Replication', 'Time', 'Events'; Keywords = 'dc fsmo replication dns time clock events ports'
+    }
     @{ Command = 'Get-FsmoRole'; Title = 'Show the FSMO roles'; Category = 'AD domain controllers'; Group = 'Overview'
         Platform = 'Windows'; Module = 'ActiveDirectory'; Keywords = 'operations master pdc rid schema'
     }
@@ -11703,6 +12550,12 @@ $script:ToolboxCatalog = @(
     @{ Command = 'Export-GroupPolicyReport'; Title = 'Group Policy report'; Category = 'AD domain controllers'; Group = 'Group Policy'
         Platform = 'Windows'; Module = 'GroupPolicy'; Keywords = 'gpo html export settings'
     }
+    @{ Command = 'Backup-GroupPolicy'; Title = 'Back up Group Policy'; Category = 'AD domain controllers'; Group = 'Group Policy'
+        Platform = 'Windows'; Module = 'GroupPolicy'; Columns = 'Name', 'Status', 'Folder', 'Error'; Keywords = 'gpo backup export manifest'
+    }
+    @{ Command = 'Compare-GroupPolicySettings'; Title = 'Compare Group Policy settings'; Category = 'AD domain controllers'; Group = 'Group Policy'
+        Platform = 'Windows'; Module = 'GroupPolicy'; Columns = 'Scope', 'Extension', 'Setting', 'Field', 'Change', 'ReferenceValue', 'DifferenceValue'; Keywords = 'gpo xml differences comparison'
+    }
     @{ Command = 'Reset-GroupPolicyCache'; Title = 'Rebuild Group Policy settings'; Category = 'AD domain controllers'; Group = 'Group Policy'
         Platform = 'Windows'; Admin = $true; Risk = 'Disruptive'; Keywords = 'gpo folder redirection gpupdate registry'
         Warning = 'Settings in these keys that did not come from Group Policy are not downloaded again. You can bring them back by opening the .reg files in the backup folder.'
@@ -11754,8 +12607,14 @@ $script:ToolboxCatalog = @(
     @{ Command = 'Get-VirtualMachineReport'; Title = 'List virtual machines'; Category = 'Hyper-V'; Group = 'Virtual machines'
         Platform = 'Windows'; Admin = $true; Module = 'Hyper-V'; Keywords = 'vm state memory snapshot'
     }
+    @{ Command = 'Get-VirtualCheckpointReport'; Title = 'Review checkpoints by age'; Category = 'Hyper-V'; Group = 'Virtual machines'
+        Platform = 'Windows'; Admin = $true; Module = 'Hyper-V'; Keywords = 'vm snapshot checkpoint parent age disk size'
+    }
+    @{ Command = 'Get-VirtualDiskHealth'; Title = 'Check virtual disks and host space'; Category = 'Hyper-V'; Group = 'Virtual machines'
+        Platform = 'Windows'; Admin = $true; Module = @('Hyper-V', 'Storage'); Keywords = 'vm vhd vhdx avhdx chain capacity orphan unreferenced test-vhd'
+    }
     @{ Command = 'New-VirtualMachine'; Title = 'Create a virtual machine'; Category = 'Hyper-V'; Group = 'Virtual machines'
-        Platform = 'Windows'; Admin = $true; Module = 'Hyper-V'; Risk = 'Change'; Keywords = 'vm new vhdx server 2025 windows 11'
+        Platform = 'Windows'; Admin = $true; Module = 'Hyper-V'; Risk = 'Change'; Keywords = 'vm new vhdx server 2025 windows 11 template golden image role preset'
         Warning = 'The virtual machine is created but not started.'
     }
     @{ Command = 'Add-VirtualNetworkAdapter'; Title = 'Add a network adapter'; Category = 'Hyper-V'; Group = 'Virtual machines'
@@ -12101,6 +12960,23 @@ function Get-ToolboxCommandText {
     (@($Command) + $parts | Where-Object { $_ }) -join ' '
 }
 
+function Write-ToolboxAudit {
+    # Log only fixed metadata. Never pass command text, arguments, errors or result objects here.
+    [CmdletBinding()]
+    param([guid]$RunId, $Tool, [string]$Interface, [string]$State, [int]$ResultCount)
+    if (-not $script:ToolboxAuditFile) { return }
+    $record = [ordered]@{
+        TimeUtc = [datetime]::UtcNow.ToString('o'); RunId = $RunId; Interface = $Interface
+        Computer = [Environment]::MachineName; User = [Environment]::UserName
+        Command = $Tool.Command; Risk = $Tool.Risk; State = $State; ResultCount = $ResultCount
+    }
+    try {
+        $line = ConvertTo-Json -InputObject $record -Compress -ErrorAction Stop
+        [IO.File]::AppendAllText($script:ToolboxAuditFile, $line + [Environment]::NewLine)
+    }
+    catch { Write-Warning 'The toolbox could not write the audit log. Check the directory and permissions.' }
+}
+
 function Get-ToolboxRunPlan {
     # Use one snapshot for the final command preview, confirmation and execution.
     [CmdletBinding()]
@@ -12386,6 +13262,9 @@ function Invoke-ToolboxMenuTool {
     $command = $Tool.Command
     $rows = [Collections.Generic.List[object]]::new()
     $failures = [Collections.Generic.List[string]]::new()
+    $runId = [guid]::NewGuid()
+    Write-ToolboxAudit $runId $Tool 'Terminal' 'Started'
+    $state = 'Stopped'
     try {
         & $command @argument 2>&1 | ForEach-Object {
             if ($_ -is [Management.Automation.ErrorRecord]) {
@@ -12394,11 +13273,14 @@ function Invoke-ToolboxMenuTool {
             }
             else { $rows.Add($_) }
         }
+        $state = if ($failures.Count) { 'Finished with errors' } else { 'Finished' }
     }
     catch {
+        $state = 'Failed'
         $failures.Add($_.Exception.Message)
         Write-Host "Failed: $($_.Exception.Message)" -ForegroundColor Red
     }
+    finally { Write-ToolboxAudit $runId $Tool 'Terminal' $state $rows.Count }
     $result = $rows.ToArray()
     if ($failures.Count) { Write-Host "Finished with errors ($($failures.Count)). Any results below may be incomplete." -ForegroundColor Yellow }
     if ($result.Count) {

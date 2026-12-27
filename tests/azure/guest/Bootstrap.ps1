@@ -1,7 +1,7 @@
 # Windows PowerShell 5.1. Called only by the managed command wrapper.
 [CmdletBinding()]
 param(
-    [ValidateSet('Prepare', 'Forest', 'Account', 'Ready', 'Peers')][string]$Phase,
+    [ValidateSet('Prepare', 'Forest', 'Account', 'Ready', 'Peers', 'InstallHyperV', 'HyperVReady')][string]$Phase,
     [string]$LabId, [string]$SubscriptionId, [string]$Machine, [pscredential]$Credential
 )
 
@@ -83,6 +83,16 @@ switch ($Phase) {
     Ready {
         if ($Machine -eq 'DC01' -or $system.Domain -ne $domain -or $system.DomainRole -ne 3 -or
             -not (Test-ComputerSecureChannel -Server "DC01.$domain")) { throw 'Domain join verification failed.' }
+    }
+    InstallHyperV {
+        if ($Machine -ne 'SRV01' -or $system.Domain -ne $domain -or $system.DomainRole -ne 3) { throw 'Refusing Hyper-V installation.' }
+        $role = Install-WindowsFeature -Name Hyper-V -IncludeManagementTools
+        if (-not $role.Success) { throw 'Hyper-V installation failed on SRV01.' }
+    }
+    HyperVReady {
+        if ($Machine -ne 'SRV01' -or $system.Domain -ne $domain -or $system.DomainRole -ne 3) { throw 'Unexpected Hyper-V host.' }
+        (Get-Service -Name vmms).WaitForStatus('Running', [timespan]::FromMinutes(3))
+        if (-not (Get-VMHost -ErrorAction Stop) -or @(Get-VM -ErrorAction Stop).Count) { throw 'Expected an empty Hyper-V host.' }
     }
     Peers {
         if ($Machine -notin 'DC01', 'DC02' -or $system.Domain -ne $domain -or $system.DomainRole -lt 4) {

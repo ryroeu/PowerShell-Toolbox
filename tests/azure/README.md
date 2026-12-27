@@ -14,9 +14,9 @@ The [offline Pester tests](../AzureLab.Tests.ps1) exercise the runner against a 
 
 ## Coverage
 
-There are 73 distinct Toolbox commands in the live plan. Two join cases and two Group Policy export cases exercise different machines. The report covers the full catalog, including tools with no planned check.
+There are 90 planned checks for 86 distinct Toolbox commands. Domain joins, Group Policy reports, offboarding and server triage each have two cases. The report covers the full catalog, including tools with no planned check.
 
-The published [historical status](../../docs/status.json) marks 69 Windows Server tools as untested or simulated. `ServerGap` selects those tools, excluding Azure DNS and SQL Server. This plan covers 55 of them, plus 18 additional tools.
+The published [historical status](../../docs/status.json) marks 69 Windows Server tools as untested or simulated. `ServerGap` selects those tools, excluding Azure DNS and SQL Server. This plan covers 59 of them, plus 27 additional tools.
 
 | Historical gaps | Planned | Total |
 | --- | ---: | ---: |
@@ -27,10 +27,10 @@ The published [historical status](../../docs/status.json) marks 69 Windows Serve
 | Directory security audits | 4 | 4 |
 | Certificate enrollment | 1 | 1 |
 | Windows DNS and DHCP | 10 | 10 |
-| Hyper-V | 0 | 4 |
-| **Total** | **55** | **69** |
+| Hyper-V | 4 | 4 |
+| **Total** | **59** | **69** |
 
-The 14 remaining gaps cover lockout and credential scenarios, leaving or repairing the domain, FSMO transfer and seizure, Kerberos key rotation, schema upgrades, database maintenance, policy cache reset and four Hyper-V tools. The three SQL Server tools need an instance with a test database and backup history. No test provisions a tenant, an Azure DNS zone, SQL Server or nested VMs.
+The 10 remaining gaps cover lockout and credential scenarios, leaving or repairing the domain, FSMO transfer and seizure, Kerberos key rotation, schema upgrades, database maintenance and policy cache reset. The three SQL Server tools need an instance with a test database and backup history. No test provisions a tenant, an Azure DNS zone or SQL Server.
 
 A pass applies only to the exercised path. For example, the unlock check uses an already unlocked disabled user. The Toolbox feature checks repeat an existing installation and request removal of an absent Telnet client. DHCP checks use an isolated documentation range and a synthetic database lease. The suite sends no DHCP broadcasts. If lease seeding is unavailable, the lease report check records a skip.
 
@@ -62,6 +62,7 @@ The standalone report distinguishes planned cases, explicit skips and files outs
 | Subscription and existing resource group | Both must be named `ryroeu`. Supply the subscription GUID explicitly. |
 | Region and capacity | Germany West Central, three Standard_D2as_v6 VMs, six vCPUs and three Standard SSD OS disks |
 | Operating system | Windows Server 2025 Datacenter Gen2 with a hash-checked PowerShell 7.7.1 x64 archive |
+| Security type | Trusted Launch with Secure Boot and vTPM for both controllers. SRV01 uses Standard security for nested Hyper-V. |
 | Forest | `toolbox.test`, DC01 at 10.77.0.4, DC02 at 10.77.0.5 and SRV01 at 10.77.0.6 |
 | Network | Separate VNet and subnet, outbound NAT with one Standard public IP, no public IP on a VM and no inbound Internet rule allowing access |
 | Lifetime | Teardown starts when the run finishes or fails. Daily VM shutdown is scheduled about 23 hours after the start. |
@@ -82,7 +83,9 @@ Keep the terminal open. The runner prints the unique stack name and report folde
 2. Setup prepares all three machines in parallel, restarts both future controllers after installing the AD DS role, builds a forest on DC01, joins DC02 and SRV01 with the toolbox and promotes DC02. The promotion test uses a preinstalled role. A successful setup check requires verification after reboot.
 3. The controller checks verify replication and test the password policy preset. They capture the original policy and verify its restoration, including on failure. The directory suite can enable the forest Recycle Bin and creates synthetic users, groups, OUs, sites and subnets.
 4. SRV01 tests member operations, WinRM and file transfers. The network suite creates a temporary DNS zone and installs DHCP. The certificate suite installs a disposable enterprise CA and waits for RPC and directory publication. Both enrollment checks request a Machine certificate for SRV01 using default permissions. The audits inspect the WebServer template separately. Enrollment for custom WebServer names remains untested.
-5. With `-SnippetRoot`, the runner continues with the standalone audit, directory, server, network and member suites in that order. The member suite can install the File Server component from the local payload on SRV01 without restarting it.
+5. On DC01 the runner verifies controller health, GPO backup data, the computer age filter, creation of a disabled user, a pre-deletion membership CSV and differences between two unlinked policies.
+6. The runner installs Hyper-V on SRV01, reboots it and checks for a running management service and an empty host. It creates a private switch and two powered-off VMs with synthetic disks. It checks virtual hardware, a copied disk, checkpoints, disk chains and role-specific event logs. After a checkpoint, the disk check waits up to 60 seconds for Hyper-V to publish the active drive path, then compares the report with the native parent path. These checks do not boot a guest OS or verify a Sysprep installation.
+7. With `-SnippetRoot`, the runner continues with the standalone audit, directory, server, network and member suites in that order. The member suite can install the File Server component from the local payload on SRV01 without restarting it.
 
 ## Evidence and recovery
 

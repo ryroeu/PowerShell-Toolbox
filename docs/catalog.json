@@ -1,5 +1,5 @@
 {
-  "commit": "b5fab933f4297f61aac3fec3e5b5314804126b39",
+  "commit": "main",
   "tools": [
     {
       "command": "Get-MacAddress",
@@ -16,7 +16,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 201
+      "line": 209
     },
     {
       "command": "Get-IPConfiguration",
@@ -32,7 +32,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 688
+      "line": 696
     },
     {
       "command": "Get-NetworkDevice",
@@ -48,7 +48,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1390
+      "line": 1398
     },
     {
       "command": "Get-NetBandwidth",
@@ -64,7 +64,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 246
+      "line": 254
     },
     {
       "command": "Set-ComputerNetworkIdentity",
@@ -82,7 +82,7 @@
       "warning": "This replaces all IPv4 addresses of the adapter, including extra ones, and changes the DNS servers and name of this computer. A wrong value can cut it off the network, including any remote session you are using.",
       "admin": true,
       "module": [],
-      "line": 506
+      "line": 514
     },
     {
       "command": "Get-NetworkSummary",
@@ -100,7 +100,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 881
+      "line": 889
     },
     {
       "command": "Get-IPAddressList",
@@ -118,7 +118,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 842
+      "line": 850
     },
     {
       "command": "Clear-DhcpLease",
@@ -134,7 +134,7 @@
       "warning": "This computer loses its network connection until you renew the address. A remote session will drop.",
       "admin": true,
       "module": [],
-      "line": 448
+      "line": 456
     },
     {
       "command": "Update-DhcpLease",
@@ -150,7 +150,7 @@
       "warning": "The network connection can drop briefly, and the address can change.",
       "admin": true,
       "module": [],
-      "line": 468
+      "line": 476
     },
     {
       "command": "Clear-ArpCache",
@@ -166,7 +166,7 @@
       "warning": "Windows learns the entries again by itself. Permanent entries are not relearned if you choose to include them.",
       "admin": true,
       "module": [],
-      "line": 333
+      "line": 341
     },
     {
       "command": "Set-ArpRetryCount",
@@ -182,7 +182,7 @@
       "warning": "This changes the registry and takes effect after a restart. 0 turns off the duplicate address check.",
       "admin": true,
       "module": [],
-      "line": 404
+      "line": 412
     },
     {
       "command": "Start-TcpListener",
@@ -200,7 +200,7 @@
       "warning": "This opens a port until you stop it. On 0.0.0.0, any computer that can reach this one can send text to it.",
       "admin": false,
       "module": [],
-      "line": 699
+      "line": 707
     },
     {
       "command": "Send-TcpMessage",
@@ -218,7 +218,7 @@
       "warning": "This sends your text, unencrypted, to the server and port above.",
       "admin": false,
       "module": [],
-      "line": 775
+      "line": 783
     },
     {
       "command": "Get-GeoLocation",
@@ -236,7 +236,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 813
+      "line": 821
     },
     {
       "command": "Test-NetworkPort",
@@ -254,7 +254,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 991
+      "line": 999
     },
     {
       "command": "Test-WebService",
@@ -272,7 +272,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1027
+      "line": 1035
     },
     {
       "command": "Find-NetworkHost",
@@ -290,7 +290,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 929
+      "line": 937
     },
     {
       "command": "Connect-VpnProfile",
@@ -308,7 +308,7 @@
       "warning": "Your network route can change, which can drop a remote session.",
       "admin": false,
       "module": [],
-      "line": 1184
+      "line": 1192
     },
     {
       "command": "Get-DnsServerSetting",
@@ -326,7 +326,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1066
+      "line": 1074
     },
     {
       "command": "Set-DnsServerSetting",
@@ -344,7 +344,7 @@
       "warning": "With a wrong address, this computer can no longer find other computers or websites by name.",
       "admin": true,
       "module": [],
-      "line": 1106
+      "line": 1114
     },
     {
       "command": "Clear-DnsCache",
@@ -362,7 +362,7 @@
       "warning": "Names are looked up again the next time they are needed.",
       "admin": true,
       "module": [],
-      "line": 1153
+      "line": 1161
     },
     {
       "command": "Get-WiFiEvent",
@@ -378,7 +378,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 1231
+      "line": 1239
     },
     {
       "command": "Get-WiFiProfile",
@@ -394,7 +394,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1315
+      "line": 1323
     },
     {
       "command": "Get-WiFiDetail",
@@ -410,7 +410,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1304
+      "line": 1312
     },
     {
       "command": "New-WiFiReport",
@@ -426,7 +426,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 1326
+      "line": 1334
     },
     {
       "command": "Get-NetworkCertificate",
@@ -442,7 +442,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1354
+      "line": 1362
     },
     {
       "command": "Get-CurrentUserInfo",
@@ -458,7 +458,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1375
+      "line": 1383
     },
     {
       "command": "Get-ComputerInventory",
@@ -474,7 +474,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1421
+      "line": 1429
     },
     {
       "command": "Get-HardwareSummary",
@@ -492,7 +492,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1609
+      "line": 1617
     },
     {
       "command": "Get-UptimeReport",
@@ -510,7 +510,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1738
+      "line": 1746
     },
     {
       "command": "Get-BiosInfo",
@@ -526,7 +526,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1476
+      "line": 1484
     },
     {
       "command": "Get-MotherboardInfo",
@@ -542,7 +542,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1510
+      "line": 1518
     },
     {
       "command": "Get-DiskLayout",
@@ -560,7 +560,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1674
+      "line": 1682
     },
     {
       "command": "Get-DriverInventory",
@@ -576,7 +576,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1564
+      "line": 1572
     },
     {
       "command": "Get-InstalledProgram",
@@ -592,7 +592,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1580
+      "line": 1588
     },
     {
       "command": "Get-ServiceStatus",
@@ -610,7 +610,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1773
+      "line": 1781
     },
     {
       "command": "Start-ServiceAndWait",
@@ -626,7 +626,7 @@
       "warning": "This starts the services above.",
       "admin": true,
       "module": [],
-      "line": 1825
+      "line": 1833
     },
     {
       "command": "Stop-ServiceAndWait",
@@ -642,7 +642,7 @@
       "warning": "Whatever uses these services stops working. Stopping a network or remote access service can cut you off.",
       "admin": true,
       "module": [],
-      "line": 1865
+      "line": 1873
     },
     {
       "command": "Get-ServiceAccountUsage",
@@ -658,7 +658,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 1924
+      "line": 1932
     },
     {
       "command": "Get-ProcessUsage",
@@ -676,7 +676,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 1996
+      "line": 2004
     },
     {
       "command": "Stop-RunningProcess",
@@ -694,7 +694,23 @@
       "warning": "The programs close at once, and anything not saved in them is lost.",
       "admin": false,
       "module": [],
-      "line": 2044
+      "line": 2052
+    },
+    {
+      "command": "Get-ServerTriage",
+      "title": "Server triage",
+      "about": "Checks disk space and groups recent critical events and errors by server, log, source and event ID.",
+      "keywords": "troubleshoot diagnostic disk space errors event log Hyper-V AD domain controller",
+      "category": "Monitoring and event logs",
+      "group": "Health",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [],
+      "line": 2256
     },
     {
       "command": "Get-PendingReboot",
@@ -710,7 +726,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2086
+      "line": 2094
     },
     {
       "command": "Get-DiskSpaceReport",
@@ -726,7 +742,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2350
+      "line": 2424
     },
     {
       "command": "Get-StabilityScore",
@@ -742,7 +758,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2152
+      "line": 2160
     },
     {
       "command": "Get-DiskCheckResult",
@@ -758,7 +774,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2173
+      "line": 2181
     },
     {
       "command": "Get-EventLogSummary",
@@ -774,7 +790,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2199
+      "line": 2207
     },
     {
       "command": "Export-EventLogFile",
@@ -790,7 +806,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 2248
+      "line": 2322
     },
     {
       "command": "Clear-EventLogArchive",
@@ -806,7 +822,7 @@
       "warning": "The logs are emptied after they are saved. Monitoring tools that read them can no longer see the older events.",
       "admin": true,
       "module": [],
-      "line": 2277
+      "line": 2351
     },
     {
       "command": "Send-DiskSpaceAlert",
@@ -822,7 +838,7 @@
       "warning": "This sends an email if a drive is nearly full. Without encryption, the mail server password is readable on the network.",
       "admin": false,
       "module": [],
-      "line": 2386
+      "line": 2460
     },
     {
       "command": "Send-SmtpMessage",
@@ -840,7 +856,7 @@
       "warning": "This sends the message to every address above. Without encryption, the mail server password is readable on the network.",
       "admin": false,
       "module": [],
-      "line": 2443
+      "line": 2517
     },
     {
       "command": "Get-FileInventory",
@@ -858,7 +874,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2529
+      "line": 2603
     },
     {
       "command": "Find-DuplicateFile",
@@ -876,7 +892,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2562
+      "line": 2636
     },
     {
       "command": "Compare-CsvFile",
@@ -894,7 +910,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2601
+      "line": 2675
     },
     {
       "command": "Edit-TextInFile",
@@ -912,7 +928,7 @@
       "warning": "This changes the file. A copy of the original is saved next to it.",
       "admin": false,
       "module": [],
-      "line": 2686
+      "line": 2760
     },
     {
       "command": "Rename-FileText",
@@ -930,7 +946,7 @@
       "warning": "Programs and shortcuts that use the old names will not find the files.",
       "admin": false,
       "module": [],
-      "line": 2745
+      "line": 2819
     },
     {
       "command": "Rename-FileSequence",
@@ -948,7 +964,7 @@
       "warning": "Programs and shortcuts that use the old names will not find the files. Save the result to keep a list of the old names.",
       "admin": false,
       "module": [],
-      "line": 2805
+      "line": 2879
     },
     {
       "command": "Rename-FileExtension",
@@ -966,7 +982,7 @@
       "warning": "The files open with a different program afterwards.",
       "admin": false,
       "module": [],
-      "line": 2775
+      "line": 2849
     },
     {
       "command": "Set-AdministratorOwnership",
@@ -982,7 +998,7 @@
       "warning": "The previous owner is not saved. On system or profile folders, this can stop Windows or a program from working.",
       "admin": true,
       "module": [],
-      "line": 2869
+      "line": 2943
     },
     {
       "command": "Remove-TemporaryFile",
@@ -1000,7 +1016,7 @@
       "warning": "The files are deleted for good, not moved to the recycle bin.",
       "admin": true,
       "module": [],
-      "line": 2907
+      "line": 2981
     },
     {
       "command": "Get-SignedInUser",
@@ -1016,7 +1032,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2954
+      "line": 3028
     },
     {
       "command": "Get-LocalAccount",
@@ -1032,7 +1048,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 2989
+      "line": 3063
     },
     {
       "command": "Enable-LocalAccount",
@@ -1048,7 +1064,7 @@
       "warning": "The account can sign in afterwards. The built-in Administrator account is a common target for attacks, so give it a strong password.",
       "admin": true,
       "module": [],
-      "line": 3021
+      "line": 3095
     },
     {
       "command": "Disable-LocalAccount",
@@ -1064,7 +1080,7 @@
       "warning": "The account can no longer sign in. Make sure another administrator account works.",
       "admin": true,
       "module": [],
-      "line": 3045
+      "line": 3119
     },
     {
       "command": "Get-UserProfileList",
@@ -1080,7 +1096,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 3064
+      "line": 3138
     },
     {
       "command": "Remove-UserProfile",
@@ -1096,7 +1112,7 @@
       "warning": "This deletes the user's desktop, documents, settings and all other files in the profile. It cannot be undone.",
       "admin": true,
       "module": [],
-      "line": 3095
+      "line": 3169
     },
     {
       "command": "Repair-ShellFolder",
@@ -1112,7 +1128,7 @@
       "warning": "Files are not moved. The change takes effect after you sign out and in again. If Group Policy redirects the folders, it sets them back.",
       "admin": false,
       "module": [],
-      "line": 3128
+      "line": 3202
     },
     {
       "command": "Get-RegistryValue",
@@ -1128,7 +1144,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 3169
+      "line": 3243
     },
     {
       "command": "Set-ComputerDescription",
@@ -1144,7 +1160,25 @@
       "warning": "This replaces the current description.",
       "admin": true,
       "module": [],
-      "line": 3217
+      "line": 3291
+    },
+    {
+      "command": "Get-ServerSetupChecklist",
+      "title": "Windows Server setup checklist",
+      "about": "Reviews first-boot settings on this Windows Server, including Server Core, and points to tools for each step.",
+      "keywords": "first boot provisioning baseline Server Core DNS WinRM SMBv1 domain roles",
+      "category": "System settings",
+      "group": "General",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": true,
+      "module": [
+        "ServerManager"
+      ],
+      "line": 3318
     },
     {
       "command": "Set-HibernationState",
@@ -1160,7 +1194,7 @@
       "warning": "Without hibernation, a laptop with an empty battery loses unsaved work, and fast startup is off.",
       "admin": true,
       "module": [],
-      "line": 3324
+      "line": 3464
     },
     {
       "command": "Expand-DiskPartition",
@@ -1176,7 +1210,7 @@
       "warning": "This changes the partition table. Make sure there is a backup.",
       "admin": true,
       "module": [],
-      "line": 3342
+      "line": 3482
     },
     {
       "command": "Get-TimeSource",
@@ -1192,7 +1226,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 3276
+      "line": 3416
     },
     {
       "command": "Set-TimeSource",
@@ -1208,7 +1242,7 @@
       "warning": "Computers in a domain normally get their time from the domain. Only change this on the domain controller that leads the time, or on a computer outside a domain.",
       "admin": true,
       "module": [],
-      "line": 3296
+      "line": 3436
     },
     {
       "command": "Set-ComputerTimeZone",
@@ -1224,7 +1258,7 @@
       "warning": "Scheduled tasks and logs follow the new time zone at once.",
       "admin": true,
       "module": [],
-      "line": 3244
+      "line": 3384
     },
     {
       "command": "Get-WindowsComponent",
@@ -1240,7 +1274,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 3429
+      "line": 3569
     },
     {
       "command": "Add-WindowsComponent",
@@ -1256,7 +1290,7 @@
       "warning": "Some features only work after a restart.",
       "admin": true,
       "module": [],
-      "line": 3456
+      "line": 3596
     },
     {
       "command": "Remove-WindowsComponent",
@@ -1272,7 +1306,7 @@
       "warning": "Whatever uses the feature stops working. Some features only disappear after a restart.",
       "admin": true,
       "module": [],
-      "line": 3485
+      "line": 3625
     },
     {
       "command": "Add-ServerManagementTool",
@@ -1288,7 +1322,7 @@
       "warning": "Windows downloads the tools from Microsoft, which can take several minutes.",
       "admin": true,
       "module": [],
-      "line": 3514
+      "line": 3654
     },
     {
       "command": "Get-StoreApp",
@@ -1304,7 +1338,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 3366
+      "line": 3506
     },
     {
       "command": "Remove-StoreApp",
@@ -1320,7 +1354,7 @@
       "warning": "The data that users saved in the app is deleted.",
       "admin": true,
       "module": [],
-      "line": 3380
+      "line": 3520
     },
     {
       "command": "Test-WmiRepository",
@@ -1336,7 +1370,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 3568
+      "line": 3708
     },
     {
       "command": "Repair-WmiRepository",
@@ -1352,7 +1386,7 @@
       "warning": "Only do this if the check found damage. After a reset, programs that added their own data to WMI must be repaired or reinstalled.",
       "admin": true,
       "module": [],
-      "line": 3581
+      "line": 3721
     },
     {
       "command": "Restart-RemoteComputer",
@@ -1368,7 +1402,7 @@
       "warning": "Programs are closed and unsaved work is lost.",
       "admin": false,
       "module": [],
-      "line": 3648
+      "line": 3788
     },
     {
       "command": "Restart-LongRunningComputer",
@@ -1386,7 +1420,7 @@
       "warning": "This computer restarts, and unsaved work is lost.",
       "admin": true,
       "module": [],
-      "line": 3617
+      "line": 3757
     },
     {
       "command": "Restart-ToStartupOption",
@@ -1402,7 +1436,7 @@
       "warning": "This computer restarts and then waits for someone at the screen. Do not use it on a computer you can only reach over the network.",
       "admin": true,
       "module": [],
-      "line": 3598
+      "line": 3738
     },
     {
       "command": "Get-InstalledUpdate",
@@ -1418,7 +1452,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 3719
+      "line": 3859
     },
     {
       "command": "Get-AvailableUpdate",
@@ -1434,7 +1468,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 3771
+      "line": 3911
     },
     {
       "command": "Install-AvailableUpdate",
@@ -1450,7 +1484,7 @@
       "warning": "This accepts the license terms of the updates. It can take long, and some updates only finish after a restart.",
       "admin": true,
       "module": [],
-      "line": 3794
+      "line": 3934
     },
     {
       "command": "Set-AutomaticUpdate",
@@ -1466,7 +1500,7 @@
       "warning": "With automatic updates off, this computer gets no security fixes until someone installs them.",
       "admin": true,
       "module": [],
-      "line": 3852
+      "line": 3992
     },
     {
       "command": "Reset-WindowsUpdateCache",
@@ -1482,7 +1516,7 @@
       "warning": "Windows downloads pending updates again, and the update history in Settings starts empty.",
       "admin": true,
       "module": [],
-      "line": 3883
+      "line": 4023
     },
     {
       "command": "Add-UpdateToImage",
@@ -1498,7 +1532,7 @@
       "warning": "This changes the image file. Keep a copy of the original. A virtual machine that uses the disk must be off.",
       "admin": true,
       "module": [],
-      "line": 3940
+      "line": 4080
     },
     {
       "command": "Get-PowerShellInfo",
@@ -1516,7 +1550,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 4008
+      "line": 4148
     },
     {
       "command": "Install-LatestPowerShell",
@@ -1532,7 +1566,7 @@
       "warning": "This accepts the license terms of PowerShell and WinGet. The installer can close other PowerShell windows.",
       "admin": true,
       "module": [],
-      "line": 4027
+      "line": 4167
     },
     {
       "command": "Set-ScriptExecutionPolicy",
@@ -1548,7 +1582,7 @@
       "warning": "Bypass lets any script run without a warning.",
       "admin": false,
       "module": [],
-      "line": 4180
+      "line": 4320
     },
     {
       "command": "Add-PowerShellContextMenu",
@@ -1564,7 +1598,7 @@
       "warning": "This adds a menu item for every user of this computer.",
       "admin": true,
       "module": [],
-      "line": 4203
+      "line": 4343
     },
     {
       "command": "Get-InstalledModuleList",
@@ -1584,7 +1618,7 @@
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
       ],
-      "line": 4047
+      "line": 4187
     },
     {
       "command": "Install-GalleryModule",
@@ -1604,7 +1638,7 @@
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
       ],
-      "line": 4068
+      "line": 4208
     },
     {
       "command": "Remove-OldModuleVersion",
@@ -1624,7 +1658,7 @@
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
       ],
-      "line": 4101
+      "line": 4241
     },
     {
       "command": "Add-ModuleFolder",
@@ -1640,7 +1674,7 @@
       "warning": "PowerShell loads modules from this folder automatically, so only administrators should be able to write to it.",
       "admin": false,
       "module": [],
-      "line": 4132
+      "line": 4272
     },
     {
       "command": "Set-RepositoryTrust",
@@ -1660,7 +1694,7 @@
       "module": [
         "Microsoft.PowerShell.PSResourceGet"
       ],
-      "line": 4160
+      "line": 4300
     },
     {
       "command": "Get-WinRmListener",
@@ -1676,7 +1710,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 4226
+      "line": 4366
     },
     {
       "command": "Enable-RemoteManagement",
@@ -1692,7 +1726,7 @@
       "warning": "Administrators can then control this computer over the network.",
       "admin": true,
       "module": [],
-      "line": 4260
+      "line": 4400
     },
     {
       "command": "Set-TrustedHostList",
@@ -1708,7 +1742,7 @@
       "warning": "PowerShell cannot check the identity of trusted hosts, so do not use * outside a test network.",
       "admin": true,
       "module": [],
-      "line": 4273
+      "line": 4413
     },
     {
       "command": "Set-CredentialDelegation",
@@ -1724,7 +1758,7 @@
       "warning": "With CredSSP, your password is sent to the remote computer. If that computer is attacked, so is your account.",
       "admin": true,
       "module": [],
-      "line": 4297
+      "line": 4437
     },
     {
       "command": "Enable-RemoteDesktop",
@@ -1740,7 +1774,7 @@
       "warning": "Remote Desktop is a common target for attacks. Do not make it reachable from the internet.",
       "admin": true,
       "module": [],
-      "line": 4353
+      "line": 4493
     },
     {
       "command": "Disable-RemoteDesktop",
@@ -1756,7 +1790,7 @@
       "warning": "If you use Remote Desktop to work on the computer, you lose access.",
       "admin": true,
       "module": [],
-      "line": 4372
+      "line": 4512
     },
     {
       "command": "Install-OpenSsh",
@@ -1772,7 +1806,7 @@
       "warning": "The server lets every user of this computer sign in over the network with their password.",
       "admin": true,
       "module": [],
-      "line": 4391
+      "line": 4531
     },
     {
       "command": "Copy-FileToComputer",
@@ -1788,7 +1822,7 @@
       "warning": "Files with the same name on the other computers are replaced.",
       "admin": false,
       "module": [],
-      "line": 4419
+      "line": 4559
     },
     {
       "command": "Clear-ComputerCache",
@@ -1804,7 +1838,7 @@
       "warning": "The files are deleted for good. The recycle bin option empties the bins of all users.",
       "admin": true,
       "module": [],
-      "line": 4469
+      "line": 4609
     },
     {
       "command": "Get-ExploitedVulnerability",
@@ -1822,7 +1856,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 4642
+      "line": 4782
     },
     {
       "command": "Get-BitLockerReport",
@@ -1838,7 +1872,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 4519
+      "line": 4659
     },
     {
       "command": "Get-SecureBootCertificateStatus",
@@ -1854,7 +1888,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 4589
+      "line": 4729
     },
     {
       "command": "Get-SecurityLoggingStatus",
@@ -1870,7 +1904,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 4790
+      "line": 4930
     },
     {
       "command": "Get-ListeningPort",
@@ -1886,7 +1920,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 4896
+      "line": 5036
     },
     {
       "command": "Get-ShareRisk",
@@ -1902,7 +1936,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 5017
+      "line": 5157
     },
     {
       "command": "Get-ServicePermissionRisk",
@@ -1918,7 +1952,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 5081
+      "line": 5221
     },
     {
       "command": "Get-NtlmUsage",
@@ -1934,7 +1968,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 5218
+      "line": 5358
     },
     {
       "command": "Get-PrivilegedAccountRisk",
@@ -1952,7 +1986,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 5289
+      "line": 5429
     },
     {
       "command": "Get-KerberosRc4Risk",
@@ -1970,7 +2004,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 5372
+      "line": 5512
     },
     {
       "command": "Get-LapsCoverage",
@@ -1988,7 +2022,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 5479
+      "line": 5619
     },
     {
       "command": "Get-CertificateTemplateRisk",
@@ -2006,7 +2040,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 5539
+      "line": 5679
     },
     {
       "command": "Find-ExposedSecret",
@@ -2024,7 +2058,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 5917
+      "line": 6057
     },
     {
       "command": "Find-RiskyPowerShellCode",
@@ -2042,7 +2076,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 5649
+      "line": 5789
     },
     {
       "command": "Find-WorkflowRisk",
@@ -2060,7 +2094,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 5776
+      "line": 5916
     },
     {
       "command": "Get-SecurityBaseline",
@@ -2076,7 +2110,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 6102
+      "line": 6242
     },
     {
       "command": "Enable-FirewallProfile",
@@ -2092,7 +2126,7 @@
       "warning": "Connections without a firewall rule are blocked. Make sure there is a rule for the way you reach this computer.",
       "admin": true,
       "module": [],
-      "line": 6130
+      "line": 6270
     },
     {
       "command": "Disable-FirewallProfile",
@@ -2108,7 +2142,7 @@
       "warning": "Every open port of this computer can be reached from the network. Turn the firewall on again after your test.",
       "admin": true,
       "module": [],
-      "line": 6147
+      "line": 6287
     },
     {
       "command": "Disable-DriveEncryption",
@@ -2126,7 +2160,7 @@
       "module": [
         "BitLocker"
       ],
-      "line": 6213
+      "line": 6353
     },
     {
       "command": "Set-UacPrompt",
@@ -2142,7 +2176,7 @@
       "warning": "With NeverAsk, programs get administrator rights without a question.",
       "admin": true,
       "module": [],
-      "line": 6165
+      "line": 6305
     },
     {
       "command": "Disable-Uac",
@@ -2158,7 +2192,7 @@
       "warning": "Every program that an administrator starts gets full rights, and Microsoft Store apps can stop working.",
       "admin": true,
       "module": [],
-      "line": 6201
+      "line": 6341
     },
     {
       "command": "Set-CredSspProtection",
@@ -2174,7 +2208,7 @@
       "warning": "Vulnerable lets an attacker on the network take over Remote Desktop sign-ins. Use it only for as long as you need to update the other computer.",
       "admin": true,
       "module": [],
-      "line": 6240
+      "line": 6380
     },
     {
       "command": "Set-RemoteDesktopIdleLimit",
@@ -2190,7 +2224,7 @@
       "warning": "Programs in a disconnected session keep running. A setting from Group Policy replaces this one.",
       "admin": true,
       "module": [],
-      "line": 6261
+      "line": 6401
     },
     {
       "command": "Add-PermissionAudit",
@@ -2206,7 +2240,7 @@
       "warning": "This also turns on file system auditing for the whole computer, which can add many events to the Security log.",
       "admin": true,
       "module": [],
-      "line": 6280
+      "line": 6420
     },
     {
       "command": "Get-CertificateReport",
@@ -2224,7 +2258,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 8932
+      "line": 9520
     },
     {
       "command": "Test-EndpointCertificate",
@@ -2242,7 +2276,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 8959
+      "line": 9547
     },
     {
       "command": "Remove-ExpiredCertificate",
@@ -2260,7 +2294,7 @@
       "warning": "Linux links lead to the actual certificate file, even outside the selected folder. Deletion can prevent decryption or verification of old signatures. Review expired certificates first.",
       "admin": false,
       "module": [],
-      "line": 9044
+      "line": 9632
     },
     {
       "command": "Import-CertificateFile",
@@ -2276,7 +2310,7 @@
       "warning": "Only add certificates that you trust. A wrong certificate in the Root store lets others imitate any web site.",
       "admin": true,
       "module": [],
-      "line": 9071
+      "line": 9659
     },
     {
       "command": "Export-CertificateFile",
@@ -2292,7 +2326,7 @@
       "warning": "Anyone with this file and its password can use the certificate.",
       "admin": true,
       "module": [],
-      "line": 9103
+      "line": 9691
     },
     {
       "command": "New-TestCertificate",
@@ -2308,7 +2342,7 @@
       "warning": "Other computers do not trust this certificate and show a warning.",
       "admin": true,
       "module": [],
-      "line": 9140
+      "line": 9728
     },
     {
       "command": "Request-DomainCertificate",
@@ -2324,7 +2358,7 @@
       "warning": "With the status Pending, an administrator of the authority must approve the request first.",
       "admin": true,
       "module": [],
-      "line": 9171
+      "line": 9759
     },
     {
       "command": "Set-RemoteDesktopCertificate",
@@ -2340,7 +2374,7 @@
       "warning": "Clients show a certificate warning at the next connection, because the certificate is new.",
       "admin": true,
       "module": [],
-      "line": 9209
+      "line": 9797
     },
     {
       "command": "Find-DirectoryUser",
@@ -2358,7 +2392,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6316
+      "line": 6456
     },
     {
       "command": "Get-DirectoryUserReport",
@@ -2376,7 +2410,25 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6345
+      "line": 6485
+    },
+    {
+      "command": "New-DirectoryUser",
+      "title": "Create a user",
+      "about": "Creates an Active Directory user in an organizational unit, with a temporary password and optional group memberships.",
+      "keywords": "onboarding account password group membership",
+      "category": "AD users and groups",
+      "group": "Users",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Change",
+      "warning": "Review the groups carefully. They can grant administrator rights. A generated password is shown on screen. If a later step fails, the new account and earlier memberships remain.",
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 6536
     },
     {
       "command": "Unlock-DirectoryUser",
@@ -2394,7 +2446,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6396
+      "line": 6630
     },
     {
       "command": "Get-LockoutSource",
@@ -2412,7 +2464,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6426
+      "line": 6660
     },
     {
       "command": "Reset-DirectoryPassword",
@@ -2430,7 +2482,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6542
+      "line": 6776
     },
     {
       "command": "Reset-PasswordExpiry",
@@ -2448,7 +2500,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6593
+      "line": 6827
     },
     {
       "command": "Set-HomeFolder",
@@ -2466,7 +2518,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6786
+      "line": 7048
     },
     {
       "command": "Find-DuplicateAddress",
@@ -2484,7 +2536,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6826
+      "line": 7088
     },
     {
       "command": "Test-DirectoryCredential",
@@ -2502,7 +2554,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6869
+      "line": 7131
     },
     {
       "command": "Move-StaleDirectoryUser",
@@ -2520,7 +2572,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6642
+      "line": 6876
     },
     {
       "command": "Remove-StaleDirectoryUser",
@@ -2538,13 +2590,13 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6687
+      "line": 6921
     },
     {
       "command": "Remove-DepartedUser",
       "title": "Remove a user who left",
-      "about": "Removes the home folders, Exchange Server mailbox and account of a user who left.",
-      "keywords": "offboarding leaver deprovision mailbox home",
+      "about": "Disables a departing user's account. Optionally back up memberships, disconnect the mailbox or delete folders and the account.",
+      "keywords": "offboarding leaver deprovision mailbox home membership backup csv",
       "category": "AD users and groups",
       "group": "Clean up",
       "platform": [
@@ -2556,7 +2608,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6726
+      "line": 6960
     },
     {
       "command": "Get-GroupMemberReport",
@@ -2574,7 +2626,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6904
+      "line": 7166
     },
     {
       "command": "Copy-GroupMembership",
@@ -2592,7 +2644,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6936
+      "line": 7198
     },
     {
       "command": "Get-GroupObjectPermission",
@@ -2610,7 +2662,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 6974
+      "line": 7236
     },
     {
       "command": "Get-FolderAccessMember",
@@ -2628,7 +2680,25 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7009
+      "line": 7271
+    },
+    {
+      "command": "Get-InactiveDirectoryComputer",
+      "title": "Find inactive computers",
+      "about": "Finds computers with no recent sign-in, password change or account creation.",
+      "keywords": "stale unused inactive sign-in accounts ou",
+      "category": "AD computers",
+      "group": "Reports",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 7807
     },
     {
       "command": "Join-ComputerToDomain",
@@ -2644,7 +2714,7 @@
       "warning": "Make sure you know the password of a local administrator, in case the join fails halfway. The change takes effect after a restart.",
       "admin": true,
       "module": [],
-      "line": 7554
+      "line": 7876
     },
     {
       "command": "Join-ComputerToWorkgroup",
@@ -2660,7 +2730,7 @@
       "warning": "Domain users can no longer sign in to this computer. Make sure you know the password of a local administrator.",
       "admin": true,
       "module": [],
-      "line": 7611
+      "line": 7933
     },
     {
       "command": "Test-DomainTrust",
@@ -2676,7 +2746,7 @@
       "warning": null,
       "admin": true,
       "module": [],
-      "line": 7652
+      "line": 7974
     },
     {
       "command": "Repair-DomainTrust",
@@ -2692,7 +2762,7 @@
       "warning": "This resets the password of the computer account in the domain.",
       "admin": true,
       "module": [],
-      "line": 7671
+      "line": 7993
     },
     {
       "command": "Test-RemoteSignIn",
@@ -2708,7 +2778,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 7694
+      "line": 8016
     },
     {
       "command": "Get-DeletedObject",
@@ -2726,7 +2796,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7056
+      "line": 7318
     },
     {
       "command": "Restore-DeletedObject",
@@ -2744,7 +2814,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7088
+      "line": 7350
     },
     {
       "command": "New-OrganizationalUnit",
@@ -2762,7 +2832,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7118
+      "line": 7380
     },
     {
       "command": "Remove-OrganizationalUnit",
@@ -2780,7 +2850,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7158
+      "line": 7420
     },
     {
       "command": "Move-DirectoryObject",
@@ -2798,7 +2868,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7202
+      "line": 7464
     },
     {
       "command": "Get-DirectorySite",
@@ -2816,7 +2886,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7237
+      "line": 7499
     },
     {
       "command": "New-DirectorySite",
@@ -2834,7 +2904,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7264
+      "line": 7526
     },
     {
       "command": "Set-DirectorySite",
@@ -2852,7 +2922,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7302
+      "line": 7564
     },
     {
       "command": "Get-SiteLink",
@@ -2870,7 +2940,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7347
+      "line": 7609
     },
     {
       "command": "Set-SiteLink",
@@ -2888,7 +2958,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7368
+      "line": 7630
     },
     {
       "command": "New-DirectorySubnet",
@@ -2906,7 +2976,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7429
+      "line": 7691
     },
     {
       "command": "Set-DirectorySubnet",
@@ -2924,7 +2994,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7471
+      "line": 7733
     },
     {
       "command": "Remove-DirectorySubnet",
@@ -2942,7 +3012,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7514
+      "line": 7776
     },
     {
       "command": "Get-DomainControllerList",
@@ -2960,7 +3030,25 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7732
+      "line": 8054
+    },
+    {
+      "command": "Get-DomainControllerHealth",
+      "title": "Domain controller health",
+      "about": "Checks DNS, service ports, replication, time and recent events for each domain controller.",
+      "keywords": "dc fsmo replication dns time clock events ports",
+      "category": "AD domain controllers",
+      "group": "Overview",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "ActiveDirectory"
+      ],
+      "line": 8074
     },
     {
       "command": "Get-FsmoRole",
@@ -2978,7 +3066,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7752
+      "line": 8183
     },
     {
       "command": "Test-DomainControllerPort",
@@ -2994,7 +3082,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 7928
+      "line": 8359
     },
     {
       "command": "Move-FsmoRole",
@@ -3012,7 +3100,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7774
+      "line": 8205
     },
     {
       "command": "Invoke-FsmoSeizure",
@@ -3030,7 +3118,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7807
+      "line": 8238
     },
     {
       "command": "Get-ReplicationStatus",
@@ -3048,7 +3136,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7840
+      "line": 8271
     },
     {
       "command": "Get-ReplicationDetail",
@@ -3064,7 +3152,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 7871
+      "line": 8302
     },
     {
       "command": "Start-Replication",
@@ -3080,7 +3168,7 @@
       "warning": "This includes other sites, so it can fill slow links for a while. Mistakes such as deleted objects spread faster too.",
       "admin": false,
       "module": [],
-      "line": 7906
+      "line": 8337
     },
     {
       "command": "Get-DomainPasswordPolicy",
@@ -3098,7 +3186,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7947
+      "line": 8378
     },
     {
       "command": "Set-DomainPasswordPolicy",
@@ -3116,7 +3204,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 7975
+      "line": 8406
     },
     {
       "command": "Reset-KerberosKey",
@@ -3134,7 +3222,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 8053
+      "line": 8484
     },
     {
       "command": "Enable-DirectoryRecycleBin",
@@ -3152,7 +3240,7 @@
       "module": [
         "ActiveDirectory"
       ],
-      "line": 8081
+      "line": 8512
     },
     {
       "command": "Install-DomainController",
@@ -3170,7 +3258,7 @@
       "module": [
         "ServerManager"
       ],
-      "line": 8105
+      "line": 8536
     },
     {
       "command": "Update-DirectorySchema",
@@ -3186,7 +3274,7 @@
       "warning": "Schema changes cannot be undone. Make sure replication works, and back up a domain controller first. Needs a member of Schema Admins and Enterprise Admins.",
       "admin": true,
       "module": [],
-      "line": 8161
+      "line": 8592
     },
     {
       "command": "Test-DirectoryDatabase",
@@ -3202,7 +3290,7 @@
       "warning": "Active Directory stops on this server during the check. Make sure another domain controller is running.",
       "admin": true,
       "module": [],
-      "line": 8189
+      "line": 8620
     },
     {
       "command": "Export-GroupPolicyReport",
@@ -3220,7 +3308,43 @@
       "module": [
         "GroupPolicy"
       ],
-      "line": 8225
+      "line": 8656
+    },
+    {
+      "command": "Backup-GroupPolicy",
+      "title": "Back up Group Policy",
+      "about": "Backs up one or all Group Policy Objects to a dated folder with a JSON list of results.",
+      "keywords": "gpo backup export manifest",
+      "category": "AD domain controllers",
+      "group": "Group Policy",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "GroupPolicy"
+      ],
+      "line": 8690
+    },
+    {
+      "command": "Compare-GroupPolicySettings",
+      "title": "Compare Group Policy settings",
+      "about": "Lists differences between the computer and user settings in two Group Policy reports.",
+      "keywords": "gpo xml differences comparison",
+      "category": "AD domain controllers",
+      "group": "Group Policy",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "GroupPolicy"
+      ],
+      "line": 8749
     },
     {
       "command": "Reset-GroupPolicyCache",
@@ -3236,7 +3360,7 @@
       "warning": "Settings in these keys that did not come from Group Policy are not downloaded again. You can bring them back by opening the .reg files in the backup folder.",
       "admin": true,
       "module": [],
-      "line": 8259
+      "line": 8847
     },
     {
       "command": "Get-DnsZoneRecord",
@@ -3254,7 +3378,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8361
+      "line": 8949
     },
     {
       "command": "Set-DnsRoundRobin",
@@ -3272,7 +3396,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8392
+      "line": 8980
     },
     {
       "command": "Import-DnsRoundRobin",
@@ -3290,7 +3414,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8445
+      "line": 9033
     },
     {
       "command": "Remove-StaleDnsRecord",
@@ -3308,7 +3432,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8521
+      "line": 9109
     },
     {
       "command": "Remove-DomainControllerDnsRecord",
@@ -3326,7 +3450,7 @@
       "module": [
         "DnsServer"
       ],
-      "line": 8561
+      "line": 9149
     },
     {
       "command": "Register-DnsName",
@@ -3342,7 +3466,7 @@
       "warning": "The DNS server replaces the old addresses of this computer.",
       "admin": true,
       "module": [],
-      "line": 8602
+      "line": 9190
     },
     {
       "command": "Set-AzureCaaRecord",
@@ -3362,7 +3486,7 @@
       "module": [
         "Az.Dns"
       ],
-      "line": 8615
+      "line": 9203
     },
     {
       "command": "Get-DhcpScopeReport",
@@ -3380,7 +3504,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8658
+      "line": 9246
     },
     {
       "command": "Get-DhcpLeaseReport",
@@ -3398,7 +3522,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8678
+      "line": 9266
     },
     {
       "command": "Export-DhcpConfiguration",
@@ -3416,7 +3540,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8701
+      "line": 9289
     },
     {
       "command": "New-DhcpScope",
@@ -3434,7 +3558,7 @@
       "module": [
         "DhcpServer"
       ],
-      "line": 8731
+      "line": 9319
     },
     {
       "command": "Install-DhcpRole",
@@ -3452,7 +3576,7 @@
       "module": [
         "ServerManager"
       ],
-      "line": 8837
+      "line": 9425
     },
     {
       "command": "Get-VirtualMachineReport",
@@ -3470,13 +3594,50 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9252
+      "line": 9840
+    },
+    {
+      "command": "Get-VirtualCheckpointReport",
+      "title": "Review checkpoints by age",
+      "about": "Lists checkpoints, their age and parent, and the disks each checkpoint references.",
+      "keywords": "vm snapshot checkpoint parent age disk size",
+      "category": "Hyper-V",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": true,
+      "module": [
+        "Hyper-V"
+      ],
+      "line": 9861
+    },
+    {
+      "command": "Get-VirtualDiskHealth",
+      "title": "Check virtual disks and host space",
+      "about": "Checks virtual disk chains and host capacity on this Hyper-V host. Optionally finds files without a known reference.",
+      "keywords": "vm vhd vhdx avhdx chain capacity orphan unreferenced test-vhd",
+      "category": "Hyper-V",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": true,
+      "module": [
+        "Hyper-V",
+        "Storage"
+      ],
+      "line": 9918
     },
     {
       "command": "New-VirtualMachine",
       "title": "Create a virtual machine",
-      "about": "Creates a virtual machine for Windows with a new virtual disk, on this Hyper-V server.",
-      "keywords": "vm new vhdx server 2025 windows 11",
+      "about": "Creates a Generation 2 Windows VM on this Hyper-V host with a blank disk or a private copy of a template.",
+      "keywords": "vm new vhdx server 2025 windows 11 template golden image role preset",
       "category": "Hyper-V",
       "group": "Virtual machines",
       "platform": [
@@ -3488,7 +3649,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9273
+      "line": 10050
     },
     {
       "command": "Add-VirtualNetworkAdapter",
@@ -3506,7 +3667,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9347
+      "line": 10175
     },
     {
       "command": "New-VirtualCheckpoint",
@@ -3524,7 +3685,7 @@
       "module": [
         "Hyper-V"
       ],
-      "line": 9378
+      "line": 10206
     },
     {
       "command": "Get-SqlDatabaseReport",
@@ -3544,7 +3705,7 @@
       "module": [
         "SqlServer"
       ],
-      "line": 9423
+      "line": 10251
     },
     {
       "command": "Get-SqlBackupReport",
@@ -3564,7 +3725,7 @@
       "module": [
         "SqlServer"
       ],
-      "line": 9454
+      "line": 10282
     },
     {
       "command": "Get-SqlInstance",
@@ -3580,7 +3741,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 9496
+      "line": 10324
     },
     {
       "command": "Get-WindowsActivation",
@@ -3596,7 +3757,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 9527
+      "line": 10355
     },
     {
       "command": "Install-ProductKey",
@@ -3612,7 +3773,7 @@
       "warning": "The new key replaces the old one. Write down the old key if you may need it.",
       "admin": true,
       "module": [],
-      "line": 9552
+      "line": 10380
     },
     {
       "command": "Install-KmsClientKey",
@@ -3628,7 +3789,7 @@
       "warning": "This replaces the current product key. Only use it if your organization has a KMS server, because Windows is not activated without one.",
       "admin": true,
       "module": [],
-      "line": 9593
+      "line": 10421
     },
     {
       "command": "Set-ImageProductKey",
@@ -3644,7 +3805,7 @@
       "warning": "This changes the mounted image, not the Windows on this computer.",
       "admin": true,
       "module": [],
-      "line": 9629
+      "line": 10457
     },
     {
       "command": "New-UnattendedSetup",
@@ -3660,7 +3821,7 @@
       "warning": "An installation with this file erases the first disk of the computer without asking.",
       "admin": false,
       "module": [],
-      "line": 9653
+      "line": 10481
     },
     {
       "command": "Get-AppPermissionRisk",
@@ -3680,7 +3841,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10019
+      "line": 10847
     },
     {
       "command": "Get-AppSecretExpiry",
@@ -3700,7 +3861,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10112
+      "line": 10940
     },
     {
       "command": "Get-MfaReport",
@@ -3720,7 +3881,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10179
+      "line": 11007
     },
     {
       "command": "Get-LicenseReport",
@@ -3740,7 +3901,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10223
+      "line": 11051
     },
     {
       "command": "Add-UserLicense",
@@ -3760,7 +3921,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10237
+      "line": 11065
     },
     {
       "command": "Remove-UserLicense",
@@ -3780,7 +3941,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10266
+      "line": 11094
     },
     {
       "command": "Rename-CloudUser",
@@ -3800,7 +3961,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10295
+      "line": 11123
     },
     {
       "command": "Import-CloudUserName",
@@ -3820,7 +3981,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10326
+      "line": 11154
     },
     {
       "command": "Get-DeletedCloudUser",
@@ -3840,7 +4001,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10364
+      "line": 11192
     },
     {
       "command": "Restore-CloudUser",
@@ -3860,7 +4021,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10384
+      "line": 11212
     },
     {
       "command": "Remove-DeletedCloudUser",
@@ -3880,7 +4041,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10414
+      "line": 11242
     },
     {
       "command": "Send-CloudMail",
@@ -3900,7 +4061,7 @@
       "module": [
         "Microsoft.Graph.Authentication"
       ],
-      "line": 10448
+      "line": 11276
     },
     {
       "command": "Get-MailboxAuditStatus",
@@ -3920,7 +4081,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10504
+      "line": 11332
     },
     {
       "command": "Enable-MailboxAudit",
@@ -3940,7 +4101,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10516
+      "line": 11344
     },
     {
       "command": "Get-InboxRuleEvent",
@@ -3960,7 +4121,7 @@
       "module": [
         "ExchangeOnlineManagement"
       ],
-      "line": 10529
+      "line": 11357
     },
     {
       "command": "Get-Microsoft365Endpoint",
@@ -3978,7 +4139,7 @@
       "warning": null,
       "admin": false,
       "module": [],
-      "line": 10562
+      "line": 11390
     },
     {
       "command": "Uninstall-Office",
@@ -3994,7 +4155,7 @@
       "warning": "This removes every Office product, also Visio and Project. Documents stay.",
       "admin": true,
       "module": [],
-      "line": 10597
+      "line": 11425
     },
     {
       "command": "Remove-OfficeLeftover",
@@ -4010,7 +4171,7 @@
       "warning": "This also deletes Office settings and unsaved recovered files of the current user. Restart the computer afterwards.",
       "admin": true,
       "module": [],
-      "line": 10633
+      "line": 11461
     },
     {
       "command": "Disconnect-CloudService",
@@ -4028,7 +4189,7 @@
       "warning": "This signs out active Graph, Exchange Online and Azure sessions and forgets SharePoint connections in this toolbox.",
       "admin": false,
       "module": [],
-      "line": 10659
+      "line": 11487
     },
     {
       "command": "Get-SharePointSite",
@@ -4048,7 +4209,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10715
+      "line": 11543
     },
     {
       "command": "Set-SharePointSiteLock",
@@ -4068,7 +4229,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10758
+      "line": 11586
     },
     {
       "command": "Get-SharePointUser",
@@ -4088,7 +4249,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10792
+      "line": 11620
     },
     {
       "command": "Get-SharePointGroupMember",
@@ -4108,7 +4269,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10819
+      "line": 11647
     },
     {
       "command": "Get-SharePointDeletedItem",
@@ -4128,7 +4289,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10848
+      "line": 11676
     },
     {
       "command": "Restore-SharePointItem",
@@ -4148,7 +4309,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10871
+      "line": 11699
     },
     {
       "command": "Clear-SharePointRecycleBin",
@@ -4168,7 +4329,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10910
+      "line": 11738
     },
     {
       "command": "Get-DeletedSharePointSite",
@@ -4188,7 +4349,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10949
+      "line": 11777
     },
     {
       "command": "Remove-DeletedSharePointSite",
@@ -4208,7 +4369,7 @@
       "module": [
         "PnP.PowerShell"
       ],
-      "line": 10971
+      "line": 11799
     }
   ]
 }

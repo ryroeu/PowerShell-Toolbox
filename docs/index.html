@@ -181,7 +181,7 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px
   <div class="intro">
     <div class="contain intro-inner">
       <h1>PowerShell Toolbox</h1>
-      <p class="description">Explore <span id="tool-total">243</span> PowerShell tools for system administration, Active Directory and Microsoft 365. Use the terminal on Windows, Linux or macOS, or open the Windows app.</p>
+      <p class="description">Explore <span id="tool-total">252</span> PowerShell tools for system administration, Active Directory and Microsoft 365. Use the terminal on Windows, Linux or macOS, or open the Windows app.</p>
     </div>
   </div>
   <div class="tabs">
@@ -228,8 +228,8 @@ Get-Help Get-UptimeReport -Full</code></pre>
       <div class="table-wrap overview-table"><table aria-label="Toolbox risk levels">
         <thead><tr><th scope="col">Risk</th><th scope="col" class="num">Tools</th><th scope="col">Menu and app behavior</th></tr></thead>
         <tbody>
-          <tr><td><a href="#functions?risk=Read">Read</a></td><td class="num" data-risk="Read">110</td><td>Runs immediately. Some tools save reports or backups. Opting in to Microsoft Update registers the service without a prompt.</td></tr>
-          <tr><td><a class="Change" href="#functions?risk=Change">Change</a></td><td class="num" data-risk="Change">87</td><td>Shows a warning. Answer <code>y</code> in the terminal or select <strong>Go ahead</strong> in the app to continue.</td></tr>
+          <tr><td><a href="#functions?risk=Read">Read</a></td><td class="num" data-risk="Read">118</td><td>Runs immediately. Some tools save reports or backups. Opting in to Microsoft Update registers the service without a prompt.</td></tr>
+          <tr><td><a class="Change" href="#functions?risk=Change">Change</a></td><td class="num" data-risk="Change">88</td><td>Shows a warning. Answer <code>y</code> in the terminal or select <strong>Go ahead</strong> in the app to continue.</td></tr>
           <tr><td><a class="Disruptive" href="#functions?risk=Disruptive">Disruptive</a></td><td class="num" data-risk="Disruptive">46</td><td>Requires you to type <code>RUN</code> in capitals. These tools can delete data, lock users out or interrupt connectivity.</td></tr>
         </tbody>
       </table></div>
@@ -237,6 +237,8 @@ Get-Help Get-UptimeReport -Full</code></pre>
       <div class="prose">
         <h3>Settings worth checking</h3>
         <ul>
+          <li><strong>Audit logging.</strong> Launch either interface with <code>-AuditDirectory</code> and a private folder to record tool names, times and outcomes. The JSON Lines log excludes parameters, output and error text. Direct function calls bypass logging.</li>
+          <li><strong>Server tools.</strong> See the <a href="https://github.com/ryroeu/PowerShell-Toolbox#windows-server-workflows">Windows Server examples</a> for AD health, policy backups, virtual disk checks and server triage.</li>
           <li><strong>Domain passwords.</strong> The preset requires complexity, a minimum of 12 characters and a password age of 1–180 days. It remembers nine passwords. Five failed attempts in 20 minutes lock the account for 30 minutes. Reversible password storage is off by default.</li>
           <li><strong>Microsoft Graph.</strong> Check the tenant, account and targets before confirming a change. Bulk user deletion is limited to the IDs you reviewed.</li>
           <li><strong>Text editing.</strong> The tool saves a backup and asks before converting other encodings to UTF-8. If it proposes Windows-1252 for an unmarked file and that looks wrong, cancel and specify <code>SourceEncoding</code>.</li>
@@ -254,12 +256,12 @@ Get-Help Get-UptimeReport -Full</code></pre>
 
       <div class="prose">
         <h2>Platforms</h2>
-        <p>The catalog lists <span id="platform-counts">243 tools for Windows, 71 for Linux and 70 for macOS</span>. Both interfaces explain why a tool is unavailable in your session. Some Windows tools require a specific edition, server role or domain. Check <a href="#status">test history</a> for the platforms and options exercised.</p>
-        <p>On Windows Server 2025, <a href="#status?run=server">73 Toolbox commands passed their planned checks</a>. See the <a href="#status?run=gaps">14 remaining server gaps</a> before planning domain recovery or Hyper-V work.</p>
+        <p>The catalog lists <span id="platform-counts">252 tools for Windows, 71 for Linux and 70 for macOS</span>. Both interfaces explain why a tool is unavailable in your session. Some Windows tools require a specific edition, server role or domain. Check <a href="#status">test history</a> for the platforms and options exercised.</p>
+        <p>The Windows Server 2025 lab ran <a href="#status?run=server">90 checks across 86 commands</a>. Review the <a href="#status?run=server&amp;text=Get-VirtualDiskHealth">virtual disk result</a> and <a href="#status?run=gaps">10 remaining gaps</a> before planning Hyper-V or domain recovery work.</p>
 
         <h2>Permissions</h2>
         <ul>
-          <li><strong>Administrator access.</strong> <span id="admin-count">87</span> tools require an elevated session on Windows. Of these, <span id="root-count">5</span> also run on Linux and macOS, where they require root.</li>
+          <li><strong>Administrator access.</strong> <span id="admin-count">90</span> tools require an elevated session on Windows. Of these, <span id="root-count">5</span> also run on Linux and macOS, where they require root.</li>
           <li><strong>Remote computers.</strong> Many remote tasks require PowerShell remoting and an account with rights on each target.</li>
           <li><strong>Active Directory.</strong> The account you use needs permission for the operation in the target domain.</li>
           <li><strong>Microsoft 365 and Azure.</strong> Tools can reuse an existing session or ask you to sign in. Check the active account and organization.</li>
@@ -275,11 +277,12 @@ Get-Help Get-UptimeReport -Full</code></pre>
         <thead><tr><th scope="col">Module</th><th scope="col">Used for</th><th scope="col">How to get it</th></tr></thead>
         <tbody>
           <tr><td><code>ActiveDirectory</code></td><td>Active Directory and security audits</td><td>Remote Server Administration Tools (RSAT), or a domain controller</td></tr>
-          <tr><td><code>GroupPolicy</code></td><td>Group Policy report</td><td>RSAT, or a domain controller</td></tr>
+          <tr><td><code>GroupPolicy</code></td><td>Group Policy backups, comparisons and reports</td><td>RSAT, or a domain controller</td></tr>
           <tr><td><code>DnsServer</code></td><td>DNS server tools</td><td>RSAT, or a DNS server</td></tr>
           <tr><td><code>DhcpServer</code></td><td>DHCP server tools</td><td>RSAT, or a DHCP server</td></tr>
           <tr><td><code>ServerManager</code></td><td>Server roles, features and management tools, including AD DS and DHCP</td><td>Comes with Windows Server</td></tr>
           <tr><td><code>Hyper-V</code></td><td>Hyper-V tools</td><td>Windows feature</td></tr>
+          <tr><td><code>Storage</code></td><td>Host capacity for virtual disk checks</td><td>Comes with Windows</td></tr>
           <tr><td><code>BitLocker</code></td><td>Turning off BitLocker</td><td>Windows feature</td></tr>
           <tr><td><code>Microsoft.Graph.Authentication</code></td><td>Microsoft 365 and Entra</td><td>PowerShell Gallery</td></tr>
           <tr><td><code>ExchangeOnlineManagement</code></td><td>Exchange Online mailboxes</td><td>PowerShell Gallery</td></tr>
@@ -310,12 +313,15 @@ Get-Help Get-UptimeReport -Full</code></pre>
     <section class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden>
       <div class="prose">
         <h2>Windows Server 2025</h2>
-        <p>On December 27, 2026, <a href="#status?run=server">all 73 planned commands</a> passed their checks on Windows Server 2025 Datacenter with PowerShell 7.7.1. Of 69 server functions previously simulated or untested, 55 now have live results. <a href="#status?run=gaps">See the 14 remaining gaps</a>.</p>
-        <p><a href="#status?run=server&amp;status=partial">Eight checks were partial</a>. For example, the unlock check used an already-unlocked account. <a href="#status?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
+        <p>On December 27, 2026, the expanded lab ran <a href="#status?run=server">90 checks across 86 commands</a> on Windows Server 2025 Datacenter with PowerShell 7.7.1. <strong>89 checks passed on the first run.</strong> The <a href="#status?run=server&amp;text=Get-VirtualDiskHealth">Hyper-V disk chain check</a> passed on a second host after the test was updated to wait for Hyper-V to report the new disk path.</p>
+        <p>Of 69 previously untested or simulated server commands, 59 now have live results. <a href="#status?run=gaps">Ten gaps remain</a>. The lab recorded <a href="#status?run=skipped">10 explicit skips</a> separately from the 90 checks.</p>
+        <p><a href="#status?run=server&amp;status=partial">Nine commands had limited tests</a>. For example, the inactive computer check used a newly created account. The Hyper-V tests used powered-off VMs without a guest OS. <a href="#status?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
         <details>
           <summary>Lab setup and automated checks</summary>
-          <p>After fixes to ServerManager discovery, Repadmin reports and certificate authority setup, the <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/b5fab933f4297f61aac3fec3e5b5314804126b39/tests/azure/README.md">lab</a> ran 75 checks across 73 commands in a fresh domain. Domain joins and Group Policy exports each ran on two machines. All 119 selected standalone scripts passed in a separate suite.</p>
-          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/52071986449">December 27 GitHub Actions run</a> passed 101 Pester tests on Windows, 97 on Linux and 94 on macOS, with no failures. These regression tests use temporary files and simulated services. Some require a particular platform or a second checkout.</p>
+          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/README.md">expanded lab</a> used two domain controllers and a member server with nested Hyper-V. Domain joins, Group Policy reports, offboarding and server triage each had two cases. The results below count each command once.</p>
+          <p>A separate check on the second controller verified the revised setup checklist and triage output. It also loaded 11 Windows app forms, ran the checklist in the background and verified the audit log. Opening a form did not exercise the underlying command.</p>
+          <p>The <a href="#status?run=archive">earlier server run</a> passed all 75 checks across 73 commands at the <a href="https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39">earlier revision</a>. All 119 selected standalone scripts passed in a separate suite.</p>
+          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/52071986449">earlier December 27 GitHub Actions run</a> passed 101 Pester tests on Windows, 97 on Linux and 94 on macOS, with no failures. These regression tests use temporary files and simulated services. Some require a particular platform or a second checkout.</p>
         </details>
         <h2 id="status-results" tabindex="-1">Results by function</h2>
         <p id="status-about"></p>
@@ -327,6 +333,8 @@ Get-Help Get-UptimeReport -Full</code></pre>
           <option value="">Latest by function</option>
           <option value="server">Windows Server 2025</option>
           <option value="gaps">Remaining server gaps</option>
+          <option value="skipped">Skipped server checks</option>
+          <option value="archive">Earlier server run</option>
           <option value="earlier">December 24–25, 2026</option>
         </select></label>
         <label>Category<select data-filter="category"><option value="">All categories</option></select></label>
@@ -473,7 +481,7 @@ Get-Help Get-UptimeReport -Full</code></pre>
       onFilter?.(found, value.run);
       clear.disabled = !inputs.some((input) => input.value);
       $(name + "-count").textContent = found.length ? plural(found.length, "function") +
-        (clear.disabled ? "" : " of " + tools.length) : "No functions match. Try another word or clear the filters.";
+        (found.length === rows.length ? "" : " of " + rows.length) : "No functions match. Try another word or clear the filters.";
       $(name + "-list").replaceChildren(...categories.flatMap((category) => {
         const own = found.filter((tool) => tool.category === category);
         if (!own.length) return [];
@@ -543,22 +551,29 @@ Get-Help Get-UptimeReport -Full</code></pre>
   }
 
   function renderHistory(history, server, titles) {
-    // Keep each note and source link tied to the revision that was checked.
+    // Historical records keep their pinned source lines. Links to main use the current catalog.
     const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
       command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
-      commit: data.commit, date, ...record
+      commit: data.commit, date, ...record,
+      line: data.commit === "main" ? titles.get(command)?.line ?? record.line : record.line
     }));
     const earlier = snapshot(history, "Dec 24–25, 2026");
-    const tested = snapshot(server, new Date(server.date).toLocaleDateString("en-US",
+    const serverRun = (data) => snapshot(data, new Date(data.date).toLocaleDateString("en-US",
       { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }));
+    const tested = serverRun(server);
+    const archive = serverRun(server.archive);
     const latest = [...new Map([...earlier, ...tested].map((tool) => [tool.command, tool])).values()];
-    const gaps = earlier.filter((tool) => server.gaps[tool.command]).map((tool) => ({
-      ...tool, note: server.gaps[tool.command]
+    const exceptions = (notes) => earlier.filter((tool) => notes[tool.command]).map((tool) => ({
+      ...tool, note: notes[tool.command]
     }));
+    const gaps = exceptions(server.gaps);
+    const skipped = exceptions(server.skipped);
     const about = {
-      "": "Each function links to the version last checked. Choose a test record to compare the server results with earlier Windows 11, Debian and macOS checks.",
-      server: "Each command passed its check on " + server.platform + " with PowerShell " + server.powerShell + ". A partial test covered a limited case, such as a feature that was already installed.",
-      gaps: "These functions still lack a live server check. Each entry explains why the lab skipped it and shows the earlier test status.",
+      "": "The expanded server results link to the current source on main. Earlier Windows, Debian and macOS results link to the versions tested.",
+      server: "Each row summarizes one command on " + server.platform + " with PowerShell " + server.powerShell + ". Source links open main. The expanded run used a working copy.",
+      gaps: "These commands still lack a live check from the original server list. Nine were skipped. Leaving the domain was outside the plan. Status and date show the earlier record.",
+      skipped: "The lab skipped these checks, including Azure DNS, which falls outside the original server list. Status and date show the earlier record.",
+      archive: "The earlier Windows Server 2025 run passed 75 checks across 73 commands. Each link opens that tested revision.",
       earlier: history.about
     };
     const used = Object.keys(statuses).filter((status) => latest.some((tool) => tool.status === status) ||
@@ -576,8 +591,8 @@ Get-Help Get-UptimeReport -Full</code></pre>
         make("td", "", make("span", "status " + tool.status, statuses[tool.status]), make("span", "record-date", tool.date)),
         make("td", "", tool.note)));
       return make("div", "table-wrap", make("table", "", make("thead", "", head), make("tbody", "", ...rows)));
-    }, (tool) => tool.note + (tool.commit === server.commit ? " " + server.platform : ""), {
-      views: { server: tested, earlier, gaps },
+    }, (tool) => tool.note + (tool.commit === history.commit ? "" : " " + server.platform), {
+      views: { server: tested, earlier, gaps, skipped, archive },
       onFilter(found, run) {
         $("status-about").textContent = about[run];
         renderTotals(found);

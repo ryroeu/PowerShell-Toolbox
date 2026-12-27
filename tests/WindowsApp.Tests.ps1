@@ -56,6 +56,18 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             Show-AppTool ($script:Tools | Where-Object Command -EQ 'Join-ComputerToWorkgroup')
             $observations.WorkgroupCredential = [string](Get-SmokeInput Credential).Panel.Visibility
 
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'New-DirectoryUser')
+            $observations.PasswordControl = (Get-SmokeInput NewPassword).Control.GetType().Name
+            $observations.EnableByDefault = (Get-SmokeInput Enable).Control.IsChecked
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Remove-DepartedUser')
+            $observations.MembershipPicker = Get-AppPathKind (Get-SmokeInput MembershipBackupPath).Parameter
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Backup-GroupPolicy')
+            $observations.PolicyPicker = Get-AppPathKind (Get-SmokeInput DestinationPath).Parameter
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'New-VirtualMachine')
+            $observations.TemplatePicker = Get-AppPathKind (Get-SmokeInput TemplateVhdPath).Parameter
+            $observations.Role = (Get-SmokeInput Role).Control.SelectedItem
+            $observations.DiskDefault = (Get-SmokeInput DiskSizeGB).Control.Text
+
             Show-AppTool ($script:Tools | Where-Object Command -EQ 'Restart-RemoteComputer')
             'first.invalid' | Set-Content -LiteralPath 'targets.txt'
             (Get-SmokeInput ComputerName).Control.Text = '@targets.txt'
@@ -89,6 +101,7 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             $result = $shell.AddScript($source).Invoke()
             if ($shell.HadErrors) { throw ($shell.Streams.Error -join [Environment]::NewLine) }
             $observed = $result[-1]
+            if (-not $observed.WorkerPath) { throw 'The Windows app probe returned no worker path.' }
         }
         finally {
             $shell.Dispose()
@@ -123,6 +136,16 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
         $observed.After | Should -Not -Match 'first\.invalid'
         $observed.After | Should -Match 'second\.invalid'
         $observed.Pending | Should -Be 'second.invalid'
+    }
+
+    It 'keeps new accounts disabled and distinguishes new backups from source images' {
+        $observed.PasswordControl | Should -Be 'PasswordBox'
+        $observed.EnableByDefault | Should -BeFalse
+        $observed.MembershipPicker | Should -Be 'NewCsv'
+        $observed.PolicyPicker | Should -Be 'Folder'
+        $observed.TemplatePicker | Should -Be 'File'
+        $observed.Role | Should -Be 'Custom'
+        $observed.DiskDefault | Should -BeNullOrEmpty
     }
 
     It 'waits for confirmation and never dispatches when cancelled, even after typing RUN' {

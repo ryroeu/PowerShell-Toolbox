@@ -103,7 +103,7 @@ resource interfaces 'Microsoft.Network/networkInterfaces@2024-05-01' = [for mach
   }
 }]
 
-resource servers 'Microsoft.Compute/virtualMachines@2024-07-01' = [for (machine, i) in machines: {
+resource servers 'Microsoft.Compute/virtualMachines@2025-11-01' = [for (machine, i) in machines: {
   name: '${prefix}-${machine.name}'
   location: location
   tags: tags
@@ -117,7 +117,10 @@ resource servers 'Microsoft.Compute/virtualMachines@2024-07-01' = [for (machine,
       adminPassword: adminPasswords[machine.name]
       windowsConfiguration: { provisionVMAgent: true }
     }
-    securityProfile: {
+    // Only the member runs nested Hyper-V. Keep Secure Boot and vTPM on both controllers.
+    securityProfile: machine.name == 'SRV01' ? {
+      securityType: 'Standard'
+    } : {
       securityType: 'TrustedLaunch'
       uefiSettings: { secureBootEnabled: true, vTpmEnabled: true }
     }

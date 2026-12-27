@@ -3,6 +3,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Join', 'Promote', 'Directory', 'Controllers', 'Member', 'Network', 'Certificates', 'Audits',
+        'DirectoryReports', 'DirectoryExtensions', 'HyperV',
         'ADSnippets', 'AuditSnippets', 'NetworkSnippets', 'MemberSnippets', 'ServerSnippets')]
     [string]$Phase,
     [string]$LabId, [string]$SubscriptionId, [string]$Machine

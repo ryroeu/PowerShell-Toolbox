@@ -19,6 +19,26 @@
         if ($addresses.Count -ne 1 -or $addresses[0] -ne $expectedAddress) { throw "$server did not resolve to the lab address." }
     }
 
+    Invoke-LabCheck -Command 'Get-ServerSetupChecklist' -Detail 'Checked SRV01 name, domain, DNS, address, time zone, WinRM and GPMC.' -Test {
+        $rows = @(Get-ServerSetupChecklist -ExpectedName SRV01 -ExpectedDomain $DomainName -Feature GPMC -ExpectedTimeZone (Get-TimeZone).Id)
+        foreach ($check in 'Computer name', 'Time zone', 'Domain', 'GPMC', 'WinRM listener') {
+            Assert-Lab (@($rows | Where-Object { $_.Check -eq $check -and $_.Status -eq 'OK' }).Count -eq 1) "Failed setup check $check."
+        }
+        Assert-Lab (($rows | Where-Object Check -EQ 'IPv4').Current -like '*10.77.0.6/*') 'Member address missing.'
+        Assert-Lab (($rows | Where-Object Check -EQ 'DNS servers').Current -like '*10.77.0.4*') 'Member DNS server missing.'
+    }
+
+    Invoke-LabCheck -Command 'Get-ServerTriage' -Detail 'Checked the system drive and five event logs remotely on both controllers.' -Test {
+        $rows = @(Get-ServerTriage -ComputerName $memberPeers -Credential $LabCredential -ServerRole DomainController -Hours 1)
+        foreach ($server in $memberPeers) {
+            $items = @($rows | Where-Object ComputerName -EQ $server)
+            foreach ($check in 'System', 'Application', 'Directory Service', 'DNS Server', 'DFS Replication', 'C:') {
+                Assert-Lab ($check -in $items.Check) "Missing triage results on $server for $check."
+            }
+            Assert-Lab ('Unknown' -notin $items.Status) "Incomplete triage for $server."
+        }
+    }
+
     Invoke-LabCheck -Command 'Test-DomainTrust' -Test {
         foreach ($server in $memberPeers) {
             $trust = Test-DomainTrust -DomainController $server

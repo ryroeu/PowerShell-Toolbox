@@ -107,11 +107,11 @@ Describe 'Disposable Windows Server lab' {
 
     It 'defaults to a local plan and rejects ambiguous activation' {
         $summary = & $entry
-        ($summary | Where-Object Name -EQ Planned).Count | Should -Be 73
+        ($summary | Where-Object Name -EQ Planned).Count | Should -Be 86
         $list = & $entry -List
         $list.Count | Should -Be $plan.Tools.Count
         $list.Where({ $_.ServerGap }).Count | Should -Be 69
-        $list.Where({ $_.ServerGap -and $_.Coverage -eq 'Planned' }).Count | Should -Be 55
+        $list.Where({ $_.ServerGap -and $_.Coverage -eq 'Planned' }).Count | Should -Be 59
         $list.Status | Sort-Object -Unique | Should -Be 'NotRun'
         { & $entry -Run:$false -SubscriptionId $subscription } | Should -Throw '*requires -Run*'
         { & $entry -RemoveLabId 'another-group' -SubscriptionId $subscription } | Should -Throw
@@ -173,7 +173,7 @@ Describe 'Disposable Windows Server lab' {
         @($passwords | Sort-Object -Unique).Count | Should -Be 3
         $output = Get-Content "$($Lab.Path)/report.json" -Raw
         $report = $output | ConvertFrom-Json
-        @($report.Tools | Where-Object Status -EQ Passed).Count | Should -Be 73
+        @($report.Tools | Where-Object Status -EQ Passed).Count | Should -Be 86
         @($report.Tools | Where-Object Status -EQ Skipped).Count | Should -Be 10
         $report.Results.Count | Should -Be $Lab.Plan.Cases.Count
         @(Import-Csv "$($Lab.Path)/coverage.csv").Count | Should -Be $plan.Tools.Count
@@ -242,6 +242,19 @@ Describe 'Disposable Windows Server lab' {
         $Lab.Results.Count | Should -Be 1
         $Lab.Results[0].Status | Should -Be 'Failed'
         $Lab.Cleanup | Should -Be 'Deleted'
+    }
+
+    It 'keeps the existing test evidence and tears down if the nested host never becomes ready' {
+        $fake.FailStep = 'HyperVReady'
+        { Invoke-LabRun -Lab $Lab } | Should -Throw '*HyperVReady*'
+        $Lab.Cleanup | Should -Be 'Deleted'
+        $Lab.Results.Suite | Should -Not -Contain 'HyperV'
+        $Lab.Results.Command | Should -Contain 'Backup-GroupPolicy'
+        ($Lab.Plan.Tools | Where-Object Command -EQ 'Get-ServerTriage').Status | Should -Be 'Incomplete'
+        ($Lab.Plan.Tools | Where-Object Command -EQ 'Get-VirtualDiskHealth').Status | Should -Be 'NotRun'
+        $scripts = @($fake.Requests.properties.source.script | Where-Object { $_ -match "phase = '(InstallHyperV|HyperVReady)'" })
+        $scripts.Count | Should -Be 2
+        foreach ($scriptText in $scripts) { $scriptText | Should -Match "machine = 'SRV01'" }
     }
 
     It 'cleans up after a lost deployment response and refuses deletion if ownership tags change' {

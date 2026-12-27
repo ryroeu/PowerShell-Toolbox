@@ -2,7 +2,7 @@
 
 [Get started](https://ryroeu.github.io/PowerShell-Toolbox/) · [Browse the tools](https://ryroeu.github.io/PowerShell-Toolbox/#functions) · [Test history](https://ryroeu.github.io/PowerShell-Toolbox/#status) · [Windows Server results](#windows-server-2025)
 
-The toolbox offers 243 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
+The toolbox offers 252 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
 There are two ways to use it, with the same tools in both:
 
@@ -69,13 +69,38 @@ Every tool has one of three risk levels:
 
 | Level | Tools | In the terminal menu | In the app |
 | --- | --- | --- | --- |
-| Read | 110 | Runs straight away. | Runs straight away. |
-| Change | 87 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
+| Read | 118 | Runs straight away. | Runs straight away. |
+| Change | 88 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
 | Disruptive | 46 | Marked `!`. Shows a warning and asks you to type `RUN` in capitals. | Marked "disruptive". **Go ahead** only works after you type `RUN` in capitals. |
 
 Disruptive tools can delete data, lock people out or cut a connection. Read the warning first, because many of these changes cannot be undone.
 
 Read tools may save reports or backups. The optional Microsoft Update registration also runs without a prompt and persists after the scan. The command preview substitutes prompts for passwords, API keys and Windows product keys.
+
+### Optional audit log
+
+Start either interface with `-AuditDirectory` and an existing folder you control, for example `./AdminToolbox.ps1 -AuditDirectory C:\Admin\Logs`. Each session writes a JSON Lines file. Match start and finish records by `RunId`. Records include the time, local user, machine, interface, tool, risk, execution state and row count. The log omits arguments, results and error messages. Direct function calls bypass this log. A finished command can still have failures in individual rows.
+
+## Windows Server workflows
+
+Search the terminal or app by command name. These examples also work after dot-sourcing the toolbox.
+
+| Task | Where to start |
+| --- | --- |
+| Review a fresh server | `Get-ServerSetupChecklist -ExpectedDomain example.org -Feature DNS,Hyper-V` compares the local settings and suggests tools for each step. Review the IP and DNS assignments manually. The checklist makes no changes. |
+| Investigate errors | `Get-ServerTriage -ComputerName DC01,DC02 -ServerRole DomainController -Hours 6` groups recent errors and critical events beside drive space. Use `HyperV` for VM logs or `General` for System and Application only. |
+| Check AD health | `Get-DomainControllerHealth` shows role owners, name resolution, service ports, replication, the Windows Time service, clock differences and recent errors. The last two checks use remoting. Inspect `Details` for incomplete checks. |
+| Find unused computers | `Get-InactiveDirectoryComputer -Days 90 -SearchBase 'OU=PCs,DC=example,DC=org'` considers account creation, password changes and replicated sign-in dates. It excludes controllers and cluster virtual servers. Confirm actual use before retiring a computer. |
+| Back up policy | `Backup-GroupPolicy -DestinationPath C:\Admin\Backups` creates a dated folder and a JSON manifest. Add `-Name` for a single policy. Check each status and protect the folder. |
+| Compare policies | `Compare-GroupPolicySettings -ReferenceName Baseline -DifferenceName Pilot` compares reported settings. Only states and boolean values are shown. Link order, filtering and effective policy are outside the comparison. |
+| Inspect checkpoints | `Get-VirtualCheckpointReport -OlderThanDays 7` lists age, parent and referenced disk bytes. Disks can be shared. The byte count does not predict space reclaimed by deletion. |
+| Inspect virtual disks | Run `Get-VirtualDiskHealth -ScanPath D:\VMs -ValidateDisk` on the host. The scan follows parent chains and compares potential growth per disk with volume free space. `UnreferencedInScope` only describes this scan. Unmatched differencing disks show as `Unknown`. Recheck after checkpoint operations finish. Other hosts or backups may depend on the files. |
+
+For changes, use the menu or app to review the command first.
+
+- **Create a user** with `New-DirectoryUser`. Select the OU and explicitly approved security groups. The account stays disabled unless you choose `-Enable`. A generated temporary password appears in the interactive result and is redacted in toolbox exports.
+- **Save memberships before offboarding** with `Remove-DepartedUser -MembershipBackupPath`. Supply a new CSV path outside any folders being deleted. This records the primary group and direct memberships visible on the chosen controller. It does not back up user data or restore the account.
+- **Create a VM** with `New-VirtualMachine`. Select a hardware preset and optionally supply a detached, generalized Gen 2 VHDX via `-TemplateVhdPath`. The toolbox copies the disk and leaves the VM off. Use an ISO or specify a disk size only when creating a blank disk. Presets do not install software or server roles.
 
 ## Operating details
 
@@ -112,7 +137,7 @@ Rename-CloudUser @parameters
 
 | Platform | Tools |
 | --- | --- |
-| Windows | 243 |
+| Windows | 252 |
 | Linux | 71 |
 | macOS | 70 |
 
@@ -127,22 +152,22 @@ The last column counts the tools also listed for Linux. macOS has the same ones,
 | Networking | 27 | IP addresses, port and website tests, network scan, DNS, DHCP, VPN, Wi-Fi | 14 |
 | System inventory | 8 | Hardware, BIOS, disks, drivers, installed programs, uptime | 3 |
 | Services and processes | 6 | Start and stop services, find service accounts, close programs | 3 |
-| Monitoring and event logs | 9 | Pending restarts, disk space, event logs, email alerts | 1 |
+| Monitoring and event logs | 10 | Pending restarts, disk space, event logs, email alerts | 1 |
 | Files and folders | 9 | Find duplicates, compare CSV files, rename in bulk, delete temporary files | 8 |
 | Users and profiles | 7 | Local accounts, signed-in users, user profiles | 0 |
-| System settings | 18 | Registry values, time, Windows features, RSAT, Store apps, restarts | 1 |
+| System settings | 19 | Registry values, time, Windows features, RSAT, Store apps, restarts | 1 |
 | Windows Update | 6 | Find and install updates, repair Windows Update, update an offline image | 0 |
 | PowerShell modules | 9 | Install and clean up modules, update PowerShell, execution policy | 5 |
 | Remote management | 9 | PowerShell remoting, Remote Desktop, SSH, copy files to computers | 0 |
 | Security audits | 15 | Missing fixes, BitLocker, open ports, Kerberos, LAPS, secrets in files | 4 |
 | Security settings | 9 | Firewall, BitLocker, User Account Control, CredSSP | 0 |
 | Certificates | 8 | List, check, import, export, request and delete certificates | 3 |
-| AD users and groups | 16 | User reports, unlock, password reset, unused accounts, group members | 0 |
-| AD computers | 5 | Join or leave a domain, check and repair the domain trust | 0 |
+| AD users and groups | 17 | User reports, unlock, password reset, unused accounts, group members | 0 |
+| AD computers | 6 | Join or leave a domain, check and repair the domain trust | 0 |
 | AD structure | 13 | Organizational units, deleted objects, sites and subnets | 0 |
-| AD domain controllers | 17 | FSMO roles, replication, password policy, KRBTGT, Group Policy | 0 |
+| AD domain controllers | 20 | FSMO roles, replication, password policy, KRBTGT, Group Policy | 0 |
 | DNS and DHCP servers | 12 | DNS records, DHCP scopes and leases, Azure DNS | 1 |
-| Hyper-V | 4 | List and create virtual machines, network adapters, checkpoints | 0 |
+| Hyper-V | 6 | List and create virtual machines, network adapters, checkpoints | 0 |
 | SQL Server | 3 | Databases, last backups, installed versions | 2 |
 | Deployment and licensing | 5 | Windows activation, product keys, unattended installation | 0 |
 | Microsoft 365 and Entra | 19 | Licenses, deleted users, app permissions, multifactor sign-in, mailbox auditing | 17 |
@@ -154,12 +179,13 @@ Most tools need no extra module. These do:
 
 | Module | Used for | How to get it |
 | --- | --- | --- |
-| `ActiveDirectory` | 42 tools in the AD categories and Security audits | "Add a Windows management tool (RSAT)", or use a domain controller |
-| `GroupPolicy` | Group Policy report | "Add a Windows management tool (RSAT)", or use a domain controller |
+| `ActiveDirectory` | 45 tools in the AD categories and Security audits | "Add a Windows management tool (RSAT)", or use a domain controller |
+| `GroupPolicy` | Group Policy backups, comparisons and reports | "Add a Windows management tool (RSAT)", or use a domain controller |
 | `DnsServer` | DNS server tools | "Add a Windows management tool (RSAT)", or use a DNS server |
 | `DhcpServer` | DHCP server tools | "Add a Windows management tool (RSAT)", or use a DHCP server |
 | `ServerManager` | Windows Server roles, features and management tools, including AD DS and DHCP | Comes with Windows Server |
 | `Hyper-V` | Hyper-V tools | "Turn on a Windows feature" |
+| `Storage` | Host volume capacity for virtual disk checks | Comes with Windows |
 | `BitLocker` | Turning off BitLocker | "Turn on a Windows feature" |
 | `Microsoft.Graph.Authentication` | 12 Microsoft 365 and Entra tools | "Install a PowerShell module" |
 | `ExchangeOnlineManagement` | 3 mailbox tools | "Install a PowerShell module" |
@@ -172,8 +198,8 @@ The names in quotes are tools in the toolbox, so you can search for them there. 
 
 ## Permissions
 
-- **Administrator:** 87 tools need an administrator session on Windows. Five of them also run on Linux and macOS, where they need root.
-- **Remote computers:** 44 tools can work on other computers. Many of them need PowerShell remoting to be on there and an account that is allowed to use it. "Turn on PowerShell remoting" sets it up on the computer you run it on.
+- **Administrator:** 90 tools need an administrator session on Windows. Five of them also run on Linux and macOS, where they need root.
+- **Remote computers:** 45 tools can work on other computers. Many of them need PowerShell remoting to be on there and an account that is allowed to use it. "Turn on PowerShell remoting" sets it up on the computer you run it on.
 - **Active Directory:** your account, or one you enter, needs rights for the task. Moving the schema role needs Schema Admins. Moving the naming role and authorizing a DHCP server need Enterprise Admins. Preparing the forest for a newer Windows Server needs both groups.
 - **Google location lookup:** "Find this computer's location" needs your own Google API key with the Geolocation API turned on.
 - **SharePoint:** each tool asks for the client ID of your own app registration for PnP PowerShell in Entra.
@@ -215,16 +241,17 @@ For category-by-category editing, run `./scripts/Sync-ToolboxSource.ps1 Expand`.
 
 ### Windows Server 2025
 
-On December 27, 2026, **all [73 planned Toolbox commands](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=server) passed their checks** on Windows Server 2025 Datacenter with PowerShell 7.7.1. The [tested revision](https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39) ran in a fresh domain after fixes to ServerManager discovery, Repadmin reports and certificate authority setup. Domain joins and Group Policy exports each ran on two machines, for 75 checks in total.
+On December 27, 2026, the expanded Windows Server 2025 Datacenter lab ran [90 checks across 86 Toolbox commands](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=server) using PowerShell 7.7.1. **89 checks passed on the first run.** The virtual disk check passed on a second host after the test was updated to wait for Hyper-V to publish the new active disk path. The lab recorded 10 explicit skips separately. The [test records](docs/server-2025.json) preserve the initial result and identify the tested scripts by SHA-256.
 
 | What the lab verified | Result |
 | --- | --- |
-| Previously simulated or untested server commands | 55 of 69 now have a live check. [14 remain unverified](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=gaps), including domain recovery, schema changes and Hyper-V. |
-| Active Directory and Group Policy | The second controller received a new organizational unit. Both policy exports contained the expected policies. The lab applied all nine password policy settings and verified their restoration. |
+| Previously simulated or untested server commands | 59 of 69 now have a live check. [10 remain unverified](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=gaps), including domain recovery and schema changes. |
+| Active Directory and Group Policy | Two controllers replicated a new organizational unit. The lab checked controller health, backed up policies, compared two unlinked policies and exported a test user's group memberships before deletion. |
+| Hyper-V | The lab created two powered-off VMs, checked hardware presets and a private copy of a template, added a network adapter and inspected a new checkpoint. The disks contained no guest OS. |
 | DNS, DHCP and remote administration | The lab checked record changes, a DHCP scope and a synthetic lease. A file copied between servers matched the original SHA-256 hash. |
 | Certificate enrollment | The member received a `Machine` certificate for one DNS name. The lab verified the private key and certificate chain. Enrollment with `WebServer` or multiple DNS names remains unverified. |
 
-Eight checks covered only part of the operation. For example, the unlock check used an already-unlocked account. The [per-command notes](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=server&status=partial) explain those limits. The [earlier results](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=earlier) remain available for comparison.
+Nine commands had [limited coverage](https://ryroeu.github.io/PowerShell-Toolbox/#status?run=server&status=partial). For example, the inactive computer test checked a new computer account and controller exclusions. It did not use an account that had actually been idle for 90 days. The [earlier 73-command run](https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39) passed all 75 planned checks.
 
 The [integration lab guide](tests/azure/README.md) explains how to inspect the plan offline and run the billable Azure lab. A separate run of the [119 selected standalone scripts](tests/azure/snippets.sha256) in the same domain also passed. Those scripts are counted separately from the Toolbox.
 

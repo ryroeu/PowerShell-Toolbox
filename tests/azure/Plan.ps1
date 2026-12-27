@@ -6,6 +6,7 @@ function Get-LabPlan {
     $suites = [ordered]@{
         Controllers = 'DC01'; Directory = 'DC01'; Member = 'SRV01'
         Network = 'SRV01'; Certificates = 'SRV01'; Audits = 'DC01'
+        DirectoryReports = 'DC01'; DirectoryExtensions = 'DC01'; HyperV = 'SRV01'
     }
     $snippets = @()
     if ($SnippetRoot) {
@@ -55,7 +56,7 @@ function Get-LabPlan {
         $reason = ($toolCases.Reason | Where-Object { $_ }) -join ' | '
         if (-not $toolCases.Count) {
             $reason = switch ($tool.category) {
-                'Hyper-V' { 'Requires a separate nested virtualization host.' }
+                'Hyper-V' { 'Outside the nested host checks on SRV01.' }
                 'SQL Server' { 'Requires an SQL Server instance with a test database and backup history.' }
                 'AD computers' { 'The lab keeps the member joined for the DHCP and certificate roles.' }
                 default { 'Outside this Windows Server suite.' }

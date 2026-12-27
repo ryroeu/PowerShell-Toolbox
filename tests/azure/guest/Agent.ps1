@@ -22,7 +22,7 @@ $LabId = '__ID__'
 $SubscriptionId = '__SUB__'
 . "$root\Identity.ps1"
 Assert-LabGuest -ComputerName $machine
-if ($phase -in 'Prepare', 'Forest', 'Account', 'Ready', 'Peers') {
+if ($phase -in 'Prepare', 'Forest', 'Account', 'Ready', 'Peers', 'InstallHyperV', 'HyperVReady') {
     $credential = $null
     if ($Admin -or $Recovery) {
         $value = if ($Admin) { $Admin } else { $Recovery }

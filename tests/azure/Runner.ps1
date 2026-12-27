@@ -86,6 +86,11 @@ function Invoke-LabRun {
         foreach ($suite in $Lab.Suites.Keys) {
             $vm = $Lab.Suites[$suite]
             try {
+                if ($suite -eq 'HyperV') {
+                    $null = Invoke-LabPhase -Machine $vm -Phase InstallHyperV
+                    Restart-LabMachine -Machine $vm
+                    $null = Invoke-LabPhase -Machine $vm -Phase HyperVReady
+                }
                 $outputText = Invoke-LabPhase -Machine $vm -Phase $suite
                 $packet = Read-LabPacket -OutputText $outputText -Suite $suite
                 foreach ($row in $packet.Results) {
