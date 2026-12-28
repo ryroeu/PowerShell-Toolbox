@@ -124,6 +124,7 @@ Describe 'Remote copy' {
 
 Describe 'Module installation scope' {
     It 'ignores a newer module installed only for the current user' {
+        Mock Test-ToolboxAdministrator { $true }
         $scopes = [Collections.Generic.List[string]]::new()
         function Get-InstalledPSResource {
             param($Scope)

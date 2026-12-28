@@ -79,10 +79,19 @@ Describe 'Time source commands and menu' {
         Should -Invoke Set-LinuxTimeSource -Times 0
     }
 
-    It 'requires elevation for both changes, including direct calls' {
+    It 'requests elevation once per direct time change and forwards the original arguments' {
         Mock Test-ToolboxAdministrator { $false }
-        { Set-TimeSource -TimeServer example.org } | Should -Throw '*administrator*'
-        { Sync-ComputerTime } | Should -Throw '*administrator*'
+        Mock Invoke-ToolboxElevated { $Command }
+
+        Set-TimeSource -TimeServer example.org | Should -Be 'Set-TimeSource'
+        Sync-ComputerTime | Should -Be 'Sync-ComputerTime'
+
+        Should -Invoke Invoke-ToolboxElevated -Exactly -Times 1 -ParameterFilter {
+            $Command -eq 'Set-TimeSource' -and $Argument.Count -eq 1 -and $Argument.TimeServer[0] -eq 'example.org'
+        }
+        Should -Invoke Invoke-ToolboxElevated -Exactly -Times 1 -ParameterFilter {
+            $Command -eq 'Sync-ComputerTime' -and $Argument.Count -eq 0
+        }
     }
 
     It 'requests a sync without prompting or writing server configuration' {

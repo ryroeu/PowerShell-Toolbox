@@ -504,6 +504,7 @@ function Show-AppTool {
     $script:ui.ToolUnavailable.Text = "You can't run this here: it $($Tool.Unavailable). $($Tool.Fix)".Trim()
     Set-AppVisible $script:ui.ToolUnavailable ($Tool.State -eq 'Unavailable')
     $script:ui.RunButton.IsEnabled = $Tool.State -eq 'Ready'
+    $script:ui.RunButton.Content = if ($Tool.NeedsElevation) { 'Run as administrator' } else { 'Run' }
     $script:ui.StatusText.Text = ''
 
     $script:ui.Form.Children.Clear()
@@ -531,6 +532,7 @@ function Set-AppBusy {
     Set-AppVisible $script:ui.StopButton, $script:ui.Progress $Busy
     Set-AppVisible $script:ui.RunButton (-not $Busy)
     $script:ui.StopButton.IsEnabled = $Busy
+    $script:ui.StopButton.Content = 'Stop'
 }
 
 function Show-AppConfirmation {
@@ -636,7 +638,14 @@ function Read-AppStream {
             switch ($name) {
                 'Error' { Add-AppMessage $record.Exception.Message -Kind Error }
                 'Warning' { Add-AppMessage $record.Message -Kind Warning }
-                'Information' { Add-AppMessage "$($record.MessageData)" }
+                'Information' {
+                    if ('ToolboxElevation' -in $record.Tags) {
+                        $script:Run.Elevating = $true
+                        $script:ui.StopButton.Content = 'Stop waiting'
+                        Add-AppMessage 'An approved administrator command can keep running if you close the app or select Stop waiting.' -Kind Warning
+                    }
+                    else { Add-AppMessage "$($record.MessageData)" }
+                }
             }
         }
     }
@@ -658,6 +667,7 @@ function Update-AppRun {
     $state = $script:Run.Shell.InvocationStateInfo
     $runId = $script:Run.Id
     $preparing = $script:Run.Preparing
+    $elevating = $script:Run.Elevating
     $hadErrors = $script:Run.Shell.HadErrors -or $script:Run.Shell.Streams.Error.Count
     $output = @($script:Run.Output)
     if (-not $preparing) { $script:Result = $output }
@@ -683,6 +693,9 @@ function Update-AppRun {
     $script:ui.StatusText.Text = "$outcome after $time. " + $(if (-not $script:Result) { 'There is nothing to show.' }
         elseif ($script:Result[0] -isnot [string]) { "Results: $($script:Result.Count)" + $(if ($script:Result.Count -gt $script:MaximumRow) { ", showing the first $($script:MaximumRow). A saved file has them all." }) })
     if ($script:Result) { Show-AppResult }
+    if ($outcome -eq 'Stopped' -and $elevating) {
+        $script:ui.StatusText.Text = 'Stopped waiting. The administrator command may still be running.'
+    }
     if ($script:Tool.Risk -ne 'Read') { Import-AppTool }
 }
 
@@ -906,7 +919,9 @@ $Window.Add_PreviewKeyDown({
     })
 $Window.Add_Closing({
         if (-not $script:Run) { return }
-        $answer = [Windows.MessageBox]::Show($script:Window, "$($script:Tool.Title) is still running. Stop it and close the app?", 'Admin Toolbox', 'YesNo', 'Warning', 'No')
+        $message = if ($script:Run.Elevating) { 'An approved administrator command may continue after the app closes. Close the app?' }
+        else { "$($script:Tool.Title) is still running. Stop it and close the app?" }
+        $answer = [Windows.MessageBox]::Show($script:Window, $message, 'Admin Toolbox', 'YesNo', 'Warning', 'No')
         if ($answer -ne 'Yes') { $_.Cancel = $true }
     })
 

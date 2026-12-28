@@ -147,6 +147,7 @@ Describe 'Office installer validation' {
         function Start-Process { throw 'Unexpected installer launch.' }
     }
     BeforeEach {
+        Mock Test-ToolboxAdministrator { $true }
         $script:Checked = $false
         $path = Join-Path $TestDrive 'setup.exe'
         'test' | Set-Content -LiteralPath $path

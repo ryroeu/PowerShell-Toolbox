@@ -90,6 +90,7 @@ BeforeAll {
 
 Describe 'Hyper-V read-only reports' {
     BeforeEach {
+        Mock Test-ToolboxAdministrator { $true }
         $fixture = New-HyperVFixture
         $base = New-DiskFixture 'base.vhdx'
         $delta = New-DiskFixture 'child.avhdx' $base
@@ -200,6 +201,7 @@ Describe 'Hyper-V read-only reports' {
 
 Describe 'Hyper-V provisioning' {
     BeforeEach {
+        Mock Test-ToolboxAdministrator { $true }
         $fixture = New-HyperVFixture
         $options = @{ VMName = 'guest'; VhdFolder = $fixture.Folder }
         $source = New-DiskFixture 'golden.vhdx'

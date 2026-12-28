@@ -6,8 +6,8 @@
     Choose a category and a tool by number, or type a word to search. The toolbox explains each input, shows the
     command preview, and asks before it runs tools marked Change or Disruptive.
 
-    Tools that cannot run in the current session, for example because they need Windows or an administrator, are
-    listed in gray with the reason.
+    Tools that need another platform or a missing module are listed in gray with the reason.
+    From a standard session, Windows UAC or sudo requests approval for the selected administrator command.
 
     Dot-source the file to load the tools as functions without opening the menu.
 
@@ -19,6 +19,7 @@
       5. Terminal menu     the only part that reads from or draws on the screen
 
     To add a tool, write its function in part 2 with .PARAMETER help and add one entry in part 3.
+    For Admin tools, delegate to Invoke-ToolboxElevated before doing privileged work (see Clear-DnsCache).
 .PARAMETER AuditDirectory
     Existing private directory for a JSON Lines log of menu runs. Omits arguments, results and error text.
 .EXAMPLE
@@ -31,7 +32,12 @@
 #Requires -Version 7.4
 
 [CmdletBinding()]
-param([string]$AuditDirectory)
+param(
+    [string]$AuditDirectory,
+    [Parameter(DontShow)][string]$ElevatedCommand,
+    [Parameter(DontShow)][string]$ElevationPipe,
+    [Parameter(DontShow)][int]$ParentProcessId
+)
 
 $script:ToolboxAuditFile = if ($AuditDirectory) {
     $folder = Get-Item -LiteralPath $AuditDirectory -Force -ErrorAction Stop
@@ -401,6 +407,8 @@ function Clear-ArpCache {
         [switch]$IncludePermanent
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $families = if ($AddressFamily -eq 'Both') { 'IPv4', 'IPv6' } else { $AddressFamily }
     $adapterPatterns = $InterfaceAlias
     $addresses = $IPAddress.IPAddressToString
@@ -461,6 +469,8 @@ function Set-ArpRetryCount {
         [int]$RetryCount
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $change = {
         param($Value)
         $path = 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters'
@@ -500,6 +510,8 @@ function Clear-DhcpLease {
         [string[]]$InterfaceAlias
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-DhcpAction -Action release -AddressFamily $AddressFamily -InterfaceAlias $InterfaceAlias
 }
 
@@ -519,6 +531,8 @@ function Update-DhcpLease {
 
         [string[]]$InterfaceAlias
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Invoke-DhcpAction -Action renew -AddressFamily $AddressFamily -InterfaceAlias $InterfaceAlias
 }
@@ -583,6 +597,8 @@ function Set-ComputerNetworkIdentity {
 
         [switch]$Restart
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     # Each step stops on failure so a rejected address is not followed by a rename and a restart.
     $ErrorActionPreference = 'Stop'
@@ -756,19 +772,28 @@ function Start-TcpListener {
         [int]$DurationSeconds = 0
     )
 
-    $canReadKey = -not [Console]::IsInputRedirected
+    $forwardKeys = $script:ElevatedCommand -eq 'Start-TcpListener'
+    $canReadKey = $forwardKeys -or -not [Console]::IsInputRedirected
     if (-not $canReadKey -and $DurationSeconds -eq 0) { throw 'Set DurationSeconds, because this session cannot read a key press to stop.' }
 
     $idleLimit = [timespan]::FromSeconds(30)
     $clients = [Collections.Generic.List[hashtable]]::new()
     $listener = [Net.Sockets.TcpListener]::new($IPAddress, $Port)
-    $listener.Start()
+    try { $listener.Start() }
+    catch [Net.Sockets.SocketException] {
+        # Some systems allow ordinary users to bind low ports. Ask only if the bind was denied.
+        if ($IsWindows -or $_.Exception.SocketErrorCode -ne 'AccessDenied' -or (Test-ToolboxAdministrator)) { throw }
+        return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters
+    }
     try {
         $stopText = @(if ($canReadKey) { 'Press Q to stop.' }; if ($DurationSeconds) { "Stops after $DurationSeconds seconds." }) -join ' '
         Write-Host "Listening on ${IPAddress}:$Port. $stopText" -ForegroundColor Green
         $clock = [Diagnostics.Stopwatch]::StartNew()
         while ($DurationSeconds -eq 0 -or $clock.Elapsed.TotalSeconds -lt $DurationSeconds) {
-            if ($canReadKey -and [Console]::KeyAvailable -and [Console]::ReadKey($true).Key -in 'Q', 'Escape') { break }
+            if ($forwardKeys) {
+                if ($script:ToolboxListenerStop.IsCompleted) { break }
+            }
+            elseif ($canReadKey -and [Console]::KeyAvailable -and [Console]::ReadKey($true).Key -in 'Q', 'Escape') { break }
 
             while ($listener.Pending()) {
                 $connection = $listener.AcceptTcpClient()
@@ -1158,6 +1183,8 @@ function Set-DnsServerSetting {
         [string[]]$InterfaceAlias
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $servers = @($DnsServerAddress.IPAddressToString)
     $names = $InterfaceAlias
     if ($IsWindows) {
@@ -1195,6 +1222,8 @@ function Clear-DnsCache {
     #>
     [CmdletBinding()]
     param()
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $method = if ($IsWindows) {
         Clear-DnsClientCache -ErrorAction Stop
@@ -1284,6 +1313,8 @@ function Get-WiFiEvent {
         [ValidateRange(1, 365)]
         [int]$Days = 3
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $since = (Get-Date).AddDays(-$Days)
     $logPattern = @{
@@ -1377,6 +1408,8 @@ function New-WiFiReport {
 
         [switch]$Open
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $path = Join-Path $env:ProgramData 'Microsoft\Windows\WlanReport\wlan-report-latest.html'
     $before = if (Test-Path -LiteralPath $path) { (Get-Item -LiteralPath $path).LastWriteTimeUtc }
@@ -1887,6 +1920,8 @@ function Start-ServiceAndWait {
         [pscredential]$Credential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $Name, $TimeoutSeconds -ScriptBlock {
         param([string[]]$Name, [int]$TimeoutSeconds)
         foreach ($service in Get-Service -Name $Name -ErrorAction Stop) {
@@ -1930,6 +1965,8 @@ function Stop-ServiceAndWait {
 
         [pscredential]$Credential
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $Name, ([bool]$IncludeDependent), $TimeoutSeconds -ScriptBlock {
         param([string[]]$Name, [bool]$IncludeDependent, [int]$TimeoutSeconds)
@@ -1978,6 +2015,8 @@ function Get-ServiceAccountUsage {
 
         [string[]]$Account
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList (, @($Account | Where-Object { $_ })) -ScriptBlock {
         param([string[]]$Wanted)
@@ -2263,6 +2302,8 @@ function Get-EventLogSummary {
         [pscredential]$Credential
     )
 
+    if ('Security' -in $LogName -and $ComputerName.Where({ Test-LocalComputerName $_ }, 'First').Count -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $levels = if ($ErrorsOnly) { 1, 2 } else { 1, 2, 3 }
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $LogName, $Hours, $levels -ScriptBlock {
         param([string[]]$LogName, [int]$Hours, [int[]]$Level)
@@ -2375,6 +2416,8 @@ function Export-EventLogFile {
         [pscredential]$Credential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-EventLogArchive -LogName $LogName -DestinationPath $DestinationPath -ComputerName $ComputerName -Credential $Credential
 }
 
@@ -2403,6 +2446,8 @@ function Clear-EventLogArchive {
 
         [pscredential]$Credential
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Invoke-EventLogArchive -LogName $LogName -DestinationPath $DestinationPath -ComputerName $ComputerName -Credential $Credential -Clear
 }
@@ -2987,6 +3032,8 @@ function Set-AdministratorOwnership {
         [switch]$Recurse
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $target = (Get-Item -LiteralPath $Path -Force -ErrorAction Stop).FullName
     # The group has a different name in each display language, but always this identifier.
     $group = ([Security.Principal.SecurityIdentifier]'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value
@@ -3025,12 +3072,25 @@ function Remove-TemporaryFile {
         [switch]$IncludeUpdateCache
     )
 
+    if (-not (Test-ToolboxAdministrator)) {
+        Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters
+        # Alternate UAC credentials must never redirect personal cleanup to the administrator.
+        if ($IsWindows) { Remove-ToolboxTempContent -Folders $env:TEMP -OlderThanDays $OlderThanDays }
+        return
+    }
+
     $folders = if ($IsWindows) {
-        $env:TEMP
+        if (-not $script:ElevatedCommand) { $env:TEMP }
         "$env:SystemRoot\Temp"
         if ($IncludeUpdateCache) { "$env:SystemRoot\SoftwareDistribution\Download" }
     }
     else { '/tmp', '/var/tmp' }
+    Remove-ToolboxTempContent -Folders $folders -OlderThanDays $OlderThanDays
+}
+
+function Remove-ToolboxTempContent {
+    param([string[]]$Folders, [int]$OlderThanDays)
+
     $limit = (Get-Date).AddDays(-$OlderThanDays)
     foreach ($folder in $folders | ForEach-Object { (Get-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue).ResolvedTarget ?? $_ } | Select-Object -Unique) {
         if (-not (Test-Path -LiteralPath $folder)) { continue }
@@ -3139,6 +3199,8 @@ function Enable-LocalAccount {
         [securestring]$Password
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $user = Get-LocalUser -Name $Name -ErrorAction Stop
     # Set the password first, so the account is never on with an old or empty password.
     if ($Password) { Set-LocalUser -InputObject $user -Password $Password -ErrorAction Stop }
@@ -3158,6 +3220,8 @@ function Disable-LocalAccount {
         [Parameter(Mandatory)]
         [string]$Name
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $user = Get-LocalUser -Name $Name -ErrorAction Stop
     if ([string]$user.SID -eq [string][Security.Principal.WindowsIdentity]::GetCurrent().User) { throw 'This is the account you are using now.' }
@@ -3217,6 +3281,8 @@ function Remove-UserProfile {
         [ValidatePattern('^S-1-(5-21|12-1)-[\d-]+$', ErrorMessage = 'Enter the full SID from the profile list. It starts with S-1-5-21 or S-1-12-1.')]
         [string]$SID
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $SID -ScriptBlock {
         param([string]$Sid)
@@ -3338,6 +3404,8 @@ function Set-ComputerDescription {
         [pscredential]$Credential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $Description -ScriptBlock {
         param([string]$Text)
         Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop | Set-CimInstance -Property @{ Description = $Text } -ErrorAction Stop
@@ -3365,6 +3433,8 @@ function Get-ServerSetupChecklist {
         [string]$ExpectedTimeZone,
         [string[]]$Feature
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $report = {
         param($Check, $Current, $Expected, $Tool)
@@ -3431,6 +3501,8 @@ function Set-ComputerTimeZone {
 
         [pscredential]$Credential
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $TimeZoneId -ScriptBlock {
         param([string]$Id)
@@ -3875,7 +3947,7 @@ function Set-TimeSource {
         return Set-TimeSource @selection
     }
     $servers = @(Resolve-TimeServer -Location $Location -Provider $Provider -TimeServer $TimeServer)
-    if (-not (Test-ToolboxAdministrator)) { throw 'Run PowerShell as an administrator or root to change time servers.' }
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
     if ($IsWindows) { Set-WindowsTimeSource -TimeServer $servers -Reliable:$Reliable }
     elseif ($IsMacOS) { Set-MacTimeSource -TimeServer $servers[0] }
     else { Set-LinuxTimeSource -TimeServer $servers }
@@ -3893,7 +3965,7 @@ function Sync-ComputerTime {
     [CmdletBinding()]
     param()
 
-    if (-not (Test-ToolboxAdministrator)) { throw 'Run PowerShell as an administrator or root to synchronize time.' }
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
     if ($IsWindows) { Sync-WindowsComputerTime }
     elseif ($IsMacOS) { Sync-MacComputerTime }
     else { Sync-LinuxComputerTime }
@@ -3913,6 +3985,8 @@ function Set-HibernationState {
         [string]$State
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $null = Invoke-NativeTool powercfg.exe '/hibernate', $State.ToLowerInvariant()
     [pscustomobject]@{ Hibernation = $State }
 }
@@ -3929,6 +4003,8 @@ function Expand-DiskPartition {
         [ValidatePattern('^[A-Za-z]:?$', ErrorMessage = 'Enter one drive letter, such as C.')]
         [string]$DriveLetter = 'C'
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $letter = $DriveLetter.TrimEnd(':')
     $partition = Get-Partition -DriveLetter $letter -ErrorAction Stop
@@ -3950,6 +4026,8 @@ function Get-StoreApp {
     #>
     [CmdletBinding()]
     param([string]$Name = '*')
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Get-AppxPackage -AllUsers -Name $Name -ErrorAction Stop | Where-Object { -not $_.IsFramework } | Sort-Object Name |
         Select-Object Name, Version, @{ Name = 'Publisher'; Expression = { $_.Publisher -replace '^CN=([^,]+).*$', '$1' } }, @{ Name = 'Removable'; Expression = { -not $_.NonRemovable } }
@@ -3977,6 +4055,8 @@ function Remove-StoreApp {
 
         [switch]$IncludeNewUsers
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $packages = @(Get-AppxPackage -AllUsers -Name $Name -ErrorAction Stop)
     if (-not $packages -and -not $IncludeNewUsers) { throw "No app is named $Name." }
@@ -4020,6 +4100,8 @@ function Get-WindowsComponent {
         [switch]$InstalledOnly
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $features = if (Get-Module -ListAvailable -SkipEditionCheck -Name ServerManager) {
         Get-WindowsFeature -Name $Name -ErrorAction Stop | Select-Object Name, @{ Name = 'State'; Expression = { "$($_.InstallState)" } }, DisplayName
     }
@@ -4048,6 +4130,8 @@ function Add-WindowsComponent {
 
         [switch]$IncludeSubFeature
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     if (Get-Module -ListAvailable -SkipEditionCheck -Name ServerManager) {
         $result = Install-WindowsFeature -Name $Name -IncludeManagementTools -IncludeAllSubFeature:$IncludeSubFeature -ErrorAction Stop
@@ -4078,6 +4162,8 @@ function Remove-WindowsComponent {
         [switch]$RemoveFiles
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     if (Get-Module -ListAvailable -SkipEditionCheck -Name ServerManager) {
         $result = Uninstall-WindowsFeature -Name $Name -Remove:$RemoveFiles -ErrorAction Stop
         return [pscustomobject]@{ Feature = $Name -join ', '; Success = $result.Success; RestartNeeded = "$($result.RestartNeeded)" }
@@ -4105,6 +4191,8 @@ function Get-LocalWindowsCapability {
         [switch]$InstalledOnly
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Import-DismModule
     Get-WindowsCapability -Online -ErrorAction Stop |
         Where-Object { $_.Name -like $Name -and (-not $InstalledOnly -or [string]$_.State -eq 'Installed') } |
@@ -4125,6 +4213,8 @@ function Add-LocalWindowsCapability {
         [string[]]$Name
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-WindowsCapabilityChange -Name $Name
 }
 
@@ -4142,6 +4232,8 @@ function Remove-LocalWindowsCapability {
         [string[]]$Name
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-WindowsCapabilityChange -Name $Name -Remove
 }
 
@@ -4158,6 +4250,8 @@ function Add-ServerManagementTool {
         [ValidateSet('ActiveDirectory', 'GroupPolicy', 'DNS', 'DHCP', 'Certificates', 'BitLocker', 'FailoverCluster', 'FileServices', 'RemoteDesktop', 'ServerManager', 'WSUS')]
         [string[]]$Tool
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     # Windows Server has these as features. Windows 11 has them as capabilities, and newer builds as optional features.
     $names = @{
@@ -4207,6 +4301,8 @@ function Test-WmiRepository {
     [CmdletBinding()]
     param()
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     # A damaged database gives a nonzero exit code, which is a result here and not a failure.
     $output = & "$env:SystemRoot\System32\wbem\winmgmt.exe" /verifyrepository 2>&1
     [pscustomobject]@{ Healthy = $LASTEXITCODE -eq 0; Message = ($output -join ' ').Trim() }
@@ -4225,6 +4321,8 @@ function Repair-WmiRepository {
         [string]$Method = 'Salvage'
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $null = Invoke-NativeTool wbem\winmgmt.exe "/$($Method.ToLowerInvariant())repository"
     Test-WmiRepository
 }
@@ -4241,6 +4339,8 @@ function Restart-ToStartupOption {
         [ValidateRange(0, 3600)]
         [int]$DelaySeconds = 10
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     & "$env:SystemRoot\System32\shutdown.exe" /r /o /t $DelaySeconds
     if ($LASTEXITCODE -eq 87) { throw 'Windows only accepts this from someone signed in at the desktop, not over SSH or PowerShell remoting.' }
@@ -4265,6 +4365,8 @@ function Restart-LongRunningComputer {
         [ValidateRange(1, 1440)]
         [int]$DelayMinutes = 5
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $uptime = Get-UptimeReport -ThresholdDays $ThresholdDays -ErrorAction Stop
     if ($uptime.RestartAdvised) {
@@ -4405,12 +4507,14 @@ function New-UpdateSearch {
 function Get-AvailableUpdate {
     <#
     .SYNOPSIS
-        Scans Windows Update. Including other Microsoft products registers Microsoft Update permanently without prompting.
+        Scans Windows Update. Including other Microsoft products registers Microsoft Update permanently.
     .PARAMETER IncludeMicrosoftProduct
         Also look for updates for Office and other Microsoft products. Windows keeps this setting afterwards.
     #>
     [CmdletBinding()]
     param([switch]$IncludeMicrosoftProduct)
+
+    if ($IncludeMicrosoftProduct -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $search = New-UpdateSearch -IncludeMicrosoftProduct:$IncludeMicrosoftProduct
     if (-not $search.Updates.Count) { return 'This computer has every update that Windows Update offers.' }
@@ -4445,6 +4549,8 @@ function Install-AvailableUpdate {
 
         [switch]$IncludeMicrosoftProduct
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $wanted = @($KB | Where-Object { $_ } | ForEach-Object { $_ -replace '^KB' })
     $search = New-UpdateSearch -IncludeMicrosoftProduct:$IncludeMicrosoftProduct
@@ -4497,6 +4603,8 @@ function Set-AutomaticUpdate {
         [string]$State
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $subkey = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'
     $path = "HKLM:\$subkey"
     if ($State -eq 'Off') {
@@ -4533,6 +4641,8 @@ function Reset-WindowsUpdateCache {
 
         [switch]$ResetWsusIdentity
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $services = @(Get-Service -Name BITS, wuauserv, cryptSvc -ErrorAction Stop)
     $running = @($services | Where-Object Status -EQ 'Running' | ForEach-Object Name)
@@ -4598,6 +4708,8 @@ function Add-UpdateToImage {
 
         [switch]$RemoveOldVersions
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $image = (Get-Item -LiteralPath $ImagePath -ErrorAction Stop).FullName
     $packages = @(Get-ChildItem -LiteralPath $UpdatePath -Recurse -File -ErrorAction Stop | Where-Object Extension -In '.cab', '.msu' | Sort-Object FullName)
@@ -4666,6 +4778,8 @@ function Install-LatestPowerShell {
     [CmdletBinding()]
     param()
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $winget = Get-Command winget.exe -ErrorAction SilentlyContinue
     if (-not $winget) { throw 'This needs WinGet. Install App Installer from the Microsoft Store.' }
     $options = '--id', 'Microsoft.PowerShell', '--exact', '--source', 'winget', '--accept-package-agreements', '--accept-source-agreements', '--silent', '--disable-interactivity'
@@ -4706,7 +4820,7 @@ function Install-GalleryModule {
     .PARAMETER Name
         Modules to install, such as Microsoft.Graph.Authentication, ExchangeOnlineManagement, PnP.PowerShell or SqlServer.
     .PARAMETER Scope
-        Install for you only, or for all users of this computer. All users needs an administrator session.
+        Install for you only, or for all users of this computer. All users requires administrator approval.
     .PARAMETER UpdateExisting
         Update modules that are already installed.
     #>
@@ -4721,6 +4835,8 @@ function Install-GalleryModule {
 
         [switch]$UpdateExisting
     )
+
+    if ($Scope -eq 'AllUsers' -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     foreach ($module in $Name | Sort-Object -Unique) {
         $before = Get-InstalledPSResource -Name $module -Scope $Scope -ErrorAction SilentlyContinue | Sort-Object Version -Descending | Select-Object -First 1
@@ -4749,6 +4865,8 @@ function Remove-OldModuleVersion {
         [string]$Scope = 'CurrentUser'
     )
 
+    if ($Scope -eq 'AllUsers' -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $removed = 0
     foreach ($group in Get-InstalledPSResource -Name $Name -Scope $Scope -ErrorAction SilentlyContinue | Group-Object Name) {
         foreach ($old in $group.Group | Sort-Object Version -Descending | Select-Object -Skip 1) {
@@ -4770,7 +4888,7 @@ function Add-ModuleFolder {
     .PARAMETER Path
         Folder with modules.
     .PARAMETER Target
-        For the current user, or for the whole computer. The whole computer needs an administrator session.
+        For the current user, or for the whole computer. The whole computer requires administrator approval.
     #>
     [CmdletBinding()]
     param(
@@ -4782,6 +4900,11 @@ function Add-ModuleFolder {
     )
 
     $folder = (Get-Item -LiteralPath $Path -ErrorAction Stop).FullName
+    if ($Target -eq 'Machine' -and -not (Test-ToolboxAdministrator)) {
+        Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters
+        if ($folder -notin ($env:PSModulePath -split ';')) { $env:PSModulePath = "$env:PSModulePath;$folder" }
+        return
+    }
     $entries = @([Environment]::GetEnvironmentVariable('PSModulePath', $Target) -split ';' | Where-Object { $_ })
     if ($folder -in $entries) { return "$folder is already in the list." }
     # A user value replaces PowerShell's own user folder, so keep that folder in the list.
@@ -4818,7 +4941,7 @@ function Set-ScriptExecutionPolicy {
     .PARAMETER Policy
         RemoteSigned allows local scripts and signed downloads. AllSigned allows only signed scripts. Bypass allows everything.
     .PARAMETER Scope
-        For the current user, or for the whole computer. The whole computer needs an administrator session.
+        For the current user, or for the whole computer. The whole computer requires administrator approval.
     #>
     [CmdletBinding()]
     param(
@@ -4830,6 +4953,7 @@ function Set-ScriptExecutionPolicy {
     )
 
     if ($Scope -eq 'LocalMachine' -and $PSHOME -like '*\WindowsApps\*') { throw 'PowerShell from the Microsoft Store cannot set this for the whole computer. Choose the current user.' }
+    if ($Scope -eq 'LocalMachine' -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
     Set-ExecutionPolicy -ExecutionPolicy $Policy -Scope $Scope -Force -ErrorAction Stop
     Get-ExecutionPolicy -List | Select-Object @{ Name = 'Scope'; Expression = { "$($_.Scope)" } }, @{ Name = 'Policy'; Expression = { "$($_.ExecutionPolicy)" } }
 }
@@ -4841,6 +4965,8 @@ function Add-PowerShellContextMenu {
     #>
     [CmdletBinding()]
     param()
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     # The folder of the Microsoft Store version changes with every update, so use its fixed alias.
     $program = if ($PSHOME -like '*\WindowsApps\*') { Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pwsh.exe' } else { Join-Path $PSHOME 'pwsh.exe' }
@@ -4873,6 +4999,8 @@ function Get-WinRmListener {
         [pscredential]$Credential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     foreach ($computer in $ComputerName) {
         $isLocal = Test-LocalComputerName $computer
         $label = if ($isLocal) { [Environment]::MachineName } else { $computer }
@@ -4899,6 +5027,8 @@ function Enable-RemoteManagement {
     [CmdletBinding()]
     param()
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     # In PowerShell 7 this also adds the endpoints that connect to PowerShell 7 instead of Windows PowerShell.
     $null = Enable-PSRemoting -Force -SkipNetworkProfileCheck -WarningAction SilentlyContinue -ErrorAction Stop
     Get-PSSessionConfiguration -ErrorAction SilentlyContinue | Select-Object Name, PSVersion, @{ Name = 'Allowed'; Expression = { $_.Permission } }
@@ -4919,6 +5049,8 @@ function Set-TrustedHostList {
 
         [switch]$KeepExisting
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     if ((Get-Service -Name WinRM).Status -ne 'Running') { Start-Service -Name WinRM -ErrorAction Stop }
     $path = 'WSMan:\localhost\Client\TrustedHosts'
@@ -4951,6 +5083,8 @@ function Set-CredentialDelegation {
 
         [string[]]$DelegateComputer
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     if ($State -eq 'Off') { Disable-WSManCredSSP -Role $Role -ErrorAction Stop }
     elseif ($Role -eq 'Server') { $null = Enable-WSManCredSSP -Role Server -Force -ErrorAction Stop }
@@ -5000,6 +5134,8 @@ function Enable-RemoteDesktop {
         [pscredential]$Credential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Set-RemoteDesktopState -ComputerName $ComputerName -Credential $Credential -Enabled $true
 }
 
@@ -5019,6 +5155,8 @@ function Disable-RemoteDesktop {
         [pscredential]$Credential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Set-RemoteDesktopState -ComputerName $ComputerName -Credential $Credential -Enabled $false
 }
 
@@ -5035,6 +5173,8 @@ function Install-OpenSsh {
         [ValidateSet('Client', 'Server')]
         [string]$Component
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     # Windows Server 2025 has the server without a capability, so only install it if the service is missing.
     if ($Component -eq 'Client' -or -not (Get-Service -Name sshd -ErrorAction SilentlyContinue)) {
@@ -5121,6 +5261,8 @@ function Clear-ComputerCache {
         [string[]]$Item = @('WindowsTemp')
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList (, $Item) -ScriptBlock {
         param([string[]]$Item)
         $drive = Get-CimInstance -ClassName Win32_LogicalDisk -Filter "DeviceID = '$env:SystemDrive'" -ErrorAction Stop
@@ -5169,6 +5311,8 @@ function Get-BitLockerReport {
 
         [switch]$CheckADBackup
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     if ($CheckADBackup) { Import-Module -Name ActiveDirectory -ErrorAction Stop }
     $checkScript = {
@@ -5235,6 +5379,8 @@ function Get-SecureBootCertificateStatus {
 
         [pscredential]$Credential
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $checkScript = {
         $root = 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot'
@@ -5437,6 +5583,8 @@ function Get-SecurityLoggingStatus {
         [pscredential]$Credential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $checkScript = {
         function New-Check {
             param([string]$Area, [string]$Check, [string]$Status, [string]$Current, [string]$Recommended)
@@ -5546,6 +5694,8 @@ function Get-ListeningPort {
 
         [switch]$IncludeUdp
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $checkScript = {
         param([bool]$AddUdp)
@@ -5664,6 +5814,8 @@ function Get-ShareRisk {
         [pscredential]$Credential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $checkScript = {
         # Returns the ordinary identities that can read or write, from a list of allowed identities and rights.
         function Get-OpenAccess {
@@ -5727,6 +5879,8 @@ function Get-ServicePermissionRisk {
 
         [pscredential]$Credential
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $checkScript = {
         $sidType = [Security.Principal.SecurityIdentifier]
@@ -5874,6 +6028,8 @@ function Get-NtlmUsage {
         [ValidateRange(1, 1000000)]
         [int]$MaxEvents = 50000
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $checkScript = {
         param([int]$Days, [int]$MaxEvents)
@@ -6774,6 +6930,8 @@ function Enable-FirewallProfile {
         [string[]]$NetworkType = @('Domain', 'Private', 'Public')
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Set-NetFirewallProfile -Profile $NetworkType -Enabled True -ErrorAction Stop
     Get-NetFirewallProfile | Select-Object @{ Name = 'Network'; Expression = { $_.Name } }, @{ Name = 'Firewall'; Expression = { if ("$($_.Enabled)" -eq 'True') { 'On' } else { 'Off' } } }
 }
@@ -6791,6 +6949,8 @@ function Disable-FirewallProfile {
         [ValidateSet('Domain', 'Private', 'Public')]
         [string[]]$NetworkType
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Set-NetFirewallProfile -Profile $NetworkType -Enabled False -ErrorAction Stop
     Get-NetFirewallProfile | Select-Object @{ Name = 'Network'; Expression = { $_.Name } }, @{ Name = 'Firewall'; Expression = { if ("$($_.Enabled)" -eq 'True') { 'On' } else { 'Off' } } }
@@ -6818,6 +6978,8 @@ function Set-UacPrompt {
         [switch]$NormalDesktop
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
     # Values 1 and 2 use the protected desktop whatever the other setting says. Values 3 and 4 do not.
     $prompt = switch ($Administrator) {
@@ -6840,6 +7002,8 @@ function Disable-Uac {
     [CmdletBinding()]
     param()
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Set-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA -Value 0 -Type DWord -ErrorAction Stop
     'User Account Control is off after the next restart. To turn it on again, use the tool "Set User Account Control prompts".'
 }
@@ -6857,6 +7021,8 @@ function Disable-DriveEncryption {
         [ValidatePattern('^[A-Za-z]:?$', ErrorMessage = 'Enter one drive letter, such as C.')]
         [string]$DriveLetter
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $drive = "$($DriveLetter.TrimEnd(':')):"
     if ("$((Get-BitLockerVolume -MountPoint $drive -ErrorAction Stop).VolumeStatus)" -eq 'FullyDecrypted') { throw "Drive $drive is not encrypted." }
@@ -6884,6 +7050,8 @@ function Set-CredSspProtection {
         [string]$Level = 'Strict'
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $value = Get-CredSspProtectionValue -Level $Level
     $subkey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\CredSSP\Parameters'
     [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($subkey).Dispose()
@@ -6905,6 +7073,8 @@ function Set-RemoteDesktopIdleLimit {
         [int]$Minutes = 20
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $subkey = 'SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services'
     [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($subkey).Dispose()
     Set-ItemProperty -LiteralPath "HKLM:\$subkey" -Name MaxIdleTime -Value ($Minutes * 60000) -Type DWord -ErrorAction Stop
@@ -6923,6 +7093,8 @@ function Add-PermissionAudit {
         [Parameter(Mandatory)]
         [string[]]$Path
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     foreach ($itemPath in $Path) {
         $item = Get-Item -LiteralPath $itemPath -Force -ErrorAction Stop
@@ -8409,6 +8581,8 @@ function Join-ComputerToDomain {
         [switch]$Restart
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $options = @{ DomainName = $DomainName; Credential = $Credential }
     if ($CurrentDomainCredential) { $options.UnjoinDomainCredential = $CurrentDomainCredential }
     if ($OUPath) { $options.OUPath = $OUPath }
@@ -8452,6 +8626,8 @@ function Join-ComputerToWorkgroup {
         [switch]$Restart
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $options = @{ WorkgroupName = $WorkgroupName }
     if ($Credential) { $options.Credential = $Credential }
     if ($LocalCredential) { $options.LocalCredential = $LocalCredential }
@@ -8477,6 +8653,8 @@ function Test-DomainTrust {
         [string]$DomainController
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     if (-not (Get-CimInstance -ClassName Win32_ComputerSystem).PartOfDomain) { throw 'This computer is not in a domain.' }
     $options = @{}
     if ($DomainController) { $options.Server = $DomainController }
@@ -8499,6 +8677,8 @@ function Repair-DomainTrust {
 
         [pscredential]$Credential
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     if (-not (Get-CimInstance -ClassName Win32_ComputerSystem).PartOfDomain) { throw 'This computer is not in a domain.' }
     $options = @{ Repair = $true }
@@ -9070,6 +9250,8 @@ function Install-DomainController {
         [switch]$NoRestart
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     if ($MediaPath -and -not (Test-Path -LiteralPath $MediaPath -PathType Container)) { throw "The folder $MediaPath was not found." }
     $feature = Install-WindowsFeature -Name AD-Domain-Services -IncludeManagementTools -ErrorAction Stop
     if (-not $feature.Success) { throw 'The Active Directory role could not be installed.' }
@@ -9101,6 +9283,8 @@ function Update-DirectorySchema {
         [string[]]$Stage = @('Forest', 'Domain')
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     if (-not (Test-Path -LiteralPath $AdprepPath -PathType Leaf)) { throw "$AdprepPath was not found." }
     foreach ($item in 'Forest', 'Domain', 'GroupPolicy') {
         if ($item -notin $Stage) { continue }
@@ -9122,6 +9306,8 @@ function Test-DirectoryDatabase {
     param(
         [switch]$Fix
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $service = Get-Service -Name NTDS -ErrorAction SilentlyContinue
     if (-not $service) { throw 'This computer is not a domain controller.' }
@@ -9350,9 +9536,18 @@ function Reset-GroupPolicyCache {
         [string]$BackupFolder = 'C:\PolicyRegistryBackup'
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $keys = [ordered]@{
         'HKLM_Policies' = 'HKLM\Software\Policies\Microsoft'; 'HKCU_Policies' = 'HKCU\Software\Policies\Microsoft'
         'HKCU_GroupPolicyObjects' = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Group Policy Objects'; 'HKCU_CurrentVersion_Policies' = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies'
+    }
+    if ($script:ElevatedCommand) {
+        # Identify the original desktop user from the verified pipe peer, before any changes.
+        $caller = Get-CimInstance Win32_Process -Filter "ProcessId = $script:ParentProcessId" -ErrorAction Stop
+        $owner = Invoke-CimMethod -InputObject $caller -MethodName GetOwnerSid -ErrorAction Stop
+        if ($owner.ReturnValue -ne 0 -or -not $owner.Sid) { throw 'Cannot identify the user whose policies should be reset.' }
+        foreach ($name in @($keys.Keys)) { $keys[$name] = $keys[$name].Replace('HKCU\', "HKU\$($owner.Sid)\") }
     }
     $folder = Join-Path $BackupFolder (Get-Date -Format 'yyyyMMdd-HHmmss')
     $null = New-Item -ItemType Directory -Path $folder -Force -ErrorAction Stop
@@ -9689,6 +9884,8 @@ function Register-DnsName {
     [CmdletBinding()]
     param()
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Clear-DnsClientCache -ErrorAction Stop
     Register-DnsClient -ErrorAction Stop
     'The registration was started. It can take a few minutes. Problems are written to the System event log.'
@@ -9938,6 +10135,8 @@ function Install-DhcpRole {
         [pscredential]$DnsUpdateCredential
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $role = Install-WindowsFeature -Name DHCP -IncludeManagementTools -ErrorAction Stop
     if (-not $role.Success) { throw "The DHCP role could not be installed ($($role.ExitCode))." }
     $servers = @(Get-DhcpServerInDC -ErrorAction Stop | Where-Object { $_.DnsName -eq $DnsName -or "$($_.IPAddress)" -eq "$IPAddress" })
@@ -10136,6 +10335,15 @@ function Remove-ExpiredCertificate {
         [string[]]$Path
     )
 
+    # Keep personal stores in the original account if UAC uses a different administrator.
+    if (-not (Test-ToolboxAdministrator)) {
+        $system, $personal = $Path.Where({ Test-ToolboxSystemStore $_ }, 'Split')
+        if ($system.Count) {
+            Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument @{ Path = [string[]]$system }
+            if (-not $personal.Count) { return }
+            $Path = $personal
+        }
+    }
     foreach ($item in Get-CertificateItem -Path $Path | Where-Object DaysLeft -LT 0) {
         $result = if (-not $item.Alone) { 'Kept, because the file contains more than this certificate' }
         else {
@@ -10171,6 +10379,8 @@ function Import-CertificateFile {
 
         [securestring]$Password
     )
+
+    if ($Store -like 'Cert:\LocalMachine\*' -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $file = Get-Item -LiteralPath $Path -ErrorAction Stop
     $options = @{ FilePath = $file.FullName; CertStoreLocation = $Store; ErrorAction = 'Stop' }
@@ -10210,7 +10420,15 @@ function Export-CertificateFile {
     )
 
     $id = $Thumbprint -replace '[^0-9A-Fa-f]'
-    $certificate = Get-ChildItem -LiteralPath 'Cert:\LocalMachine\My', 'Cert:\CurrentUser\My' | Where-Object Thumbprint -EQ $id | Select-Object -First 1
+    $stores = 'Cert:\LocalMachine\My', 'Cert:\CurrentUser\My'
+    if (-not (Test-ToolboxAdministrator)) {
+        if (Test-Path -LiteralPath "Cert:\LocalMachine\My\$id") {
+            return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters
+        }
+        $stores = 'Cert:\CurrentUser\My'
+    }
+    elseif ($script:ElevatedCommand -eq 'Export-CertificateFile') { $stores = 'Cert:\LocalMachine\My' }
+    $certificate = Get-ChildItem -LiteralPath $stores | Where-Object Thumbprint -EQ $id | Select-Object -First 1
     if (-not $certificate) { throw "No certificate in the personal stores has the thumbprint $id." }
     if (-not $certificate.HasPrivateKey) { throw 'This certificate has no private key.' }
     $file = Resolve-FullPath $DestinationPath
@@ -10245,6 +10463,8 @@ function New-TestCertificate {
         [ValidatePattern('^Cert:\\(LocalMachine|CurrentUser)\\\w+$', ErrorMessage = 'Enter a store, such as Cert:\LocalMachine\My.')]
         [string]$Store = 'Cert:\LocalMachine\My'
     )
+
+    if ($Store -like 'Cert:\LocalMachine\*' -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     New-SelfSignedCertificate -DnsName $DnsName -Subject "CN=$($DnsName[0])" -FriendlyName $FriendlyName -NotAfter (Get-Date).AddMonths($ValidMonths) -CertStoreLocation $Store -ErrorAction Stop |
         Select-Object Subject, NotAfter, Thumbprint
@@ -10281,6 +10501,8 @@ function Request-DomainCertificate {
         [string]$Store = 'Cert:\LocalMachine\My'
     )
 
+    if ($Store -like 'Cert:\LocalMachine\*' -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $options = @{ Template = $Template; DnsName = $DnsName; SubjectName = "CN=$($DnsName[0])"; CertStoreLocation = $Store; ErrorAction = 'Stop' }
     if ($Url) { $options.Url = $Url }
     if ($Credential) { $options.Credential = $Credential }
@@ -10314,6 +10536,8 @@ function Set-RemoteDesktopCertificate {
         [int]$ValidMonths = 12
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $KeyLength, $ValidMonths -ScriptBlock {
         param($KeyLength, $ValidMonths)
         # Remote Desktop rejects keys of the old SChannel provider, so the default provider is used.
@@ -10342,6 +10566,8 @@ function Get-VirtualMachineReport {
     param(
         [string]$HyperVHost
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $server = Get-ServerSplat $HyperVHost
     foreach ($machine in Get-VM @server) {
@@ -10375,6 +10601,8 @@ function Get-VirtualCheckpointReport {
         [ValidateRange(0, 365000)]
         [int]$OlderThanDays = 0
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $server = Get-ServerSplat $HyperVHost
     $now = [datetime]::UtcNow
@@ -10435,6 +10663,8 @@ function Get-VirtualDiskHealth {
 
         [switch]$ValidateDisk
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     # Finish discovery before classifying files. A parent can be shared by multiple machines or checkpoints.
     $references = @{}
@@ -10598,6 +10828,8 @@ function New-VirtualMachine {
         [string]$TemplateVhdPath
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     if ($VMName -match '[<>:"/\\|?*\[\]\x00-\x1f]|[. ]$') { throw 'Enter a single VM name suitable for a Windows file name.' }
     if ($TemplateVhdPath -and ($IsoPath -or $PSBoundParameters.ContainsKey('DiskSizeGB'))) {
         throw 'A template cannot be combined with an ISO or a disk size.'
@@ -10692,6 +10924,8 @@ function Add-VirtualNetworkAdapter {
         [string]$HyperVHost
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $server = Get-ServerSplat $HyperVHost
     Add-VMNetworkAdapter @server -VMName $VMName -SwitchName $SwitchName -Name $AdapterName
     Get-VMNetworkAdapter @server -VMName $VMName | Select-Object VMName, Name, SwitchName, MacAddress
@@ -10717,6 +10951,8 @@ function New-VirtualCheckpoint {
 
         [string]$HyperVHost
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     $server = Get-ServerSplat $HyperVHost
     $name = if ($CheckpointName) { $CheckpointName } else { 'Manual checkpoint {0:yyyy-MM-dd HHmmss}' -f (Get-Date) }
@@ -10897,6 +11133,8 @@ function Install-ProductKey {
         [switch]$SkipActivation
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     Invoke-OnComputer -ComputerName $ComputerName -Credential $Credential -ArgumentList $ProductKey, ([bool]$SkipActivation) -ScriptBlock {
         param($ProductKey, $SkipActivation)
         $script = "$env:SystemRoot\System32\slmgr.vbs"
@@ -10923,6 +11161,8 @@ function Install-KmsClientKey {
     param(
         [string]$KmsServer
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     # https://learn.microsoft.com/windows-server/get-started/kms-client-activation-keys
     $keys = @{
@@ -10966,6 +11206,8 @@ function Set-ImageProductKey {
         [ValidatePattern('^[A-Za-z0-9]{5}(-[A-Za-z0-9]{5}){4}$', ErrorMessage = 'Enter a product key with five groups of five characters.')]
         [string]$ProductKey
     )
+
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     Import-DismModule
     $null = Set-WindowsProductKey -Path $MountPath -ProductKey $ProductKey -ErrorAction Stop
@@ -11014,6 +11256,8 @@ function New-UnattendedSetup {
 
         [string]$SourceIso
     )
+
+    if ($SourceIso -and -not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
 
     if ($SourceIso) {
         if (-not (Test-Path -LiteralPath $SourceIso -PathType Leaf)) { throw "$SourceIso was not found." }
@@ -11933,6 +12177,8 @@ function Uninstall-Office {
         [switch]$CloseApps
     )
 
+    if (-not (Test-ToolboxAdministrator)) { return Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters }
+
     $installer = Get-Item -LiteralPath $SetupPath -ErrorAction Stop
     if ($installer -isnot [IO.FileInfo] -or $installer.Extension -ne '.exe') { throw 'Choose setup.exe from the Office Deployment Tool.' }
     $setup = $installer.FullName
@@ -11960,6 +12206,12 @@ function Remove-OfficeLeftover {
     [CmdletBinding()]
     param()
 
+    if (-not (Test-ToolboxAdministrator)) {
+        Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $PSBoundParameters
+        Remove-ToolboxOfficeFolder -Folder "$env:LOCALAPPDATA\Microsoft\Office"
+        return
+    }
+
     $products = @(Get-OfficeInstallation)
     $configuration = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction SilentlyContinue
     if ($products -or $configuration.ProductReleaseIds) { throw 'Office is still installed. Uninstall it first.' }
@@ -11971,11 +12223,17 @@ function Remove-OfficeLeftover {
         $result = try { Unregister-ScheduledTask -InputObject $task -Confirm:$false -ErrorAction Stop; 'Deleted' } catch { $_.Exception.Message }
         [pscustomobject]@{ Type = 'Task'; Item = $task.TaskName; Result = $result }
     }
-    $folders = "$env:ProgramFiles\Common Files\microsoft shared\ClickToRun", "$env:ProgramFiles\Microsoft Office", "${env:ProgramFiles(x86)}\Microsoft Office", "$env:LOCALAPPDATA\Microsoft\Office", "$env:ProgramData\Microsoft\Office", "$env:ProgramData\Microsoft\ClickToRun"
-    foreach ($folder in $folders | Where-Object { Test-Path -LiteralPath $_ }) {
-        $result = try { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction Stop; 'Deleted' } catch { $_.Exception.Message }
-        [pscustomobject]@{ Type = 'Folder'; Item = $folder; Result = $result }
-    }
+    $folders = "$env:ProgramFiles\Common Files\microsoft shared\ClickToRun", "$env:ProgramFiles\Microsoft Office", "${env:ProgramFiles(x86)}\Microsoft Office", "$env:ProgramData\Microsoft\Office", "$env:ProgramData\Microsoft\ClickToRun"
+    if (-not $script:ElevatedCommand) { $folders += "$env:LOCALAPPDATA\Microsoft\Office" }
+    foreach ($folder in $folders) { Remove-ToolboxOfficeFolder -Folder $folder }
+}
+
+function Remove-ToolboxOfficeFolder {
+    param([string]$Folder)
+
+    if (-not (Test-Path -LiteralPath $Folder)) { return }
+    $result = try { Remove-Item -LiteralPath $Folder -Recurse -Force -ErrorAction Stop; 'Deleted' } catch { $_.Exception.Message }
+    [pscustomobject]@{ Type = 'Folder'; Item = $Folder; Result = $result }
 }
 
 function Disconnect-CloudService {
@@ -12333,7 +12591,7 @@ function Remove-DeletedSharePointSite {
 
 # Menus follow the order of this list.
 #   Platform  where the tool works: Windows, Linux, MacOS
-#   Admin     needs an administrator or root session
+#   Admin     requests administrator or root privileges for this command
 #   Module    PowerShell modules the tool needs
 #   MinimumVersion  oldest PowerShell version that works, if later than 7.0
 #   Risk      Read: runs straight away. Change: asks yes or no. Disruptive: asks you to type RUN.
@@ -13305,10 +13563,10 @@ function Get-ToolboxTool {
             Warning     = $entry.Warning
             Columns     = $entry.Columns
             Keywords    = $entry.Keywords
+            NeedsElevation = [bool]($entry.Admin -and -not $isAdmin)
             Unavailable = if ($platform -notin $entry.Platform) { 'needs {0}' -f ($entry.Platform -join ' or ') }
             elseif ($entry.MinimumVersion -and $PSVersionTable.PSVersion -lt [version]$entry.MinimumVersion) { "needs PowerShell $($entry.MinimumVersion)" }
             elseif ($missing) { "needs the $($missing[0]) module" }
-            elseif ($entry.Admin -and -not $isAdmin) { 'needs an administrator' }
             Fix         = if ($missing -and $platform -in $entry.Platform) { $script:ToolboxModuleSource[$missing[0]] ?? 'Install it with the tool "Install a PowerShell module".' }
         }
     }
@@ -13319,7 +13577,339 @@ function Test-ToolboxAdministrator {
         $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
         return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     }
-    (id -u) -eq '0'
+    (& /usr/bin/id -u) -eq '0'
+}
+
+function Test-ToolboxSystemStore {
+    param([string]$Path)
+    if ($IsWindows) { return $Path -match '^(?:Cert:|(?:.*\\)?Certificate::)[\\/]*LocalMachine(?:[\\/]|$)' }
+    $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    if ($IsMacOS) { return $fullPath -match '^/(System/)?Library/Keychains/' }
+    $fullPath -cmatch '^/(etc/|usr/(local/)?share/ca-certificates(?:/|$))'
+}
+
+function Get-ToolboxElevationTarget {
+    # Never accept an arbitrary command or a script block from the caller.
+    param([string]$Command)
+
+    $platform = if ($IsWindows) { 'Windows' } elseif ($IsLinux) { 'Linux' } else { 'MacOS' }
+    $entry = $script:ToolboxCatalog.Where({ $_.Command -eq $Command }, 'First')[0]
+    $conditional = 'Install-GalleryModule', 'Remove-OldModuleVersion', 'Add-ModuleFolder', 'Set-ScriptExecutionPolicy',
+        'Get-AvailableUpdate', 'New-UnattendedSetup', 'Remove-ExpiredCertificate', 'Get-EventLogSummary', 'Start-TcpListener'
+    if (-not $entry -or (-not $entry.Admin -and $Command -notin $conditional)) {
+        throw 'Only administrator tools in the toolbox catalog can request elevation.'
+    }
+    if ($platform -notin $entry.Platform) { throw "$Command needs $($entry.Platform -join ' or ')." }
+    Get-Command -Name $entry.Command -CommandType Function -ErrorAction Stop
+}
+
+function ConvertTo-ToolboxRequest {
+    # Send only declared tool inputs. The transport is private and in memory. In particular,
+    # credentials for remote computers and PFX files must never be in a file or command line.
+    param([Management.Automation.FunctionInfo]$Tool, [Collections.IDictionary]$Argument)
+
+    $data = [Collections.Generic.Dictionary[string,string[]]]::new()
+    $data['WorkingDirectory'] = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+    foreach ($field in $Tool.ScriptBlock.Ast.Body.ParamBlock.Parameters) {
+        $name = $field.Name.VariablePath.UserPath
+        if ($name -notin $Argument.Keys) { continue }
+        $value = $Argument[$name]
+        if ($value -is [pscredential]) {
+            $data[$name] = $value.UserName, $value.GetNetworkCredential().Password
+        }
+        elseif ($value -is [securestring]) { $data[$name] = [Net.NetworkCredential]::new('', $value).Password }
+        else { $data[$name] = [string[]]$value }
+    }
+    [Text.Json.JsonSerializer]::Serialize($data, $data.GetType())
+}
+
+function ConvertFrom-ToolboxRequest {
+    # The caller cannot supply PowerShell expressions, .NET type names, or common parameters.
+    # Convert plain string arrays according to the trusted function's declared parameter types.
+    param([Management.Automation.FunctionInfo]$Tool, [string]$Request)
+
+    try { $data = [Text.Json.JsonSerializer]::Deserialize($Request, [Collections.Generic.Dictionary[string,string[]]]) }
+    catch { throw 'Invalid administrator request.' }
+    $bound = @{}
+    foreach ($field in $Tool.ScriptBlock.Ast.Body.ParamBlock.Parameters) {
+        $name = $field.Name.VariablePath.UserPath
+        if (-not $data.ContainsKey($name)) { continue }
+        $value = $data[$name]
+        if ($null -eq $value) { $bound[$name] = $null }
+        elseif ($field.StaticType -eq [switch]) { $bound[$name] = [bool]::Parse($value[0]) }
+        elseif ($field.StaticType -eq [pscredential]) {
+            $bound[$name] = [pscredential]::new($value[0], [Net.NetworkCredential]::new('', $value[1]).SecurePassword)
+        }
+        elseif ($field.StaticType -eq [securestring]) { $bound[$name] = [Net.NetworkCredential]::new('', $value[0]).SecurePassword }
+        elseif ($field.StaticType.IsArray) { $bound[$name] = $value }
+        else { $bound[$name] = $value[0] }
+        $null = $data.Remove($name)
+    }
+    $directory = $data['WorkingDirectory'][0]
+    if ($data.Count -ne 1 -or -not [IO.Path]::IsPathFullyQualified($directory)) { throw 'Unexpected administrator request fields.' }
+    [pscustomobject]@{ Directory = $directory; Argument = $bound }
+}
+
+function Write-ToolboxReply {
+    param([IO.StreamWriter]$Writer, [string]$Kind, $Value)
+
+    # Keep one record per line, including multiline results. Preserve dates and table properties.
+    $xml = [Management.Automation.PSSerializer]::Serialize($Value, 8)
+    $Writer.WriteLine("$Kind " + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($xml)))
+}
+
+function Read-ToolboxHandshake {
+    # Bound startup after UAC approval. sudo controls its own terminal authentication timeout.
+    param([IO.StreamReader]$Reader)
+
+    $read = $Reader.ReadLineAsync()
+    if (-not $read.Wait(30000)) { throw 'Timed out starting the administrator command.' }
+    $read.GetAwaiter().GetResult()
+}
+
+function Assert-ToolboxElevationScope {
+    # Reject requests that would act on the approving administrator's personal settings.
+    param([string]$Command, [hashtable]$Argument)
+
+    $allowed = switch ($Command) {
+        'Install-GalleryModule' { $Argument.Scope -eq 'AllUsers' }
+        'Remove-OldModuleVersion' { $Argument.Scope -eq 'AllUsers' }
+        'Add-ModuleFolder' { $Argument.Target -eq 'Machine' }
+        'Set-ScriptExecutionPolicy' { $Argument.Scope -eq 'LocalMachine' }
+        'New-UnattendedSetup' { [bool]$Argument.SourceIso }
+        'Get-AvailableUpdate' { $Argument.IncludeMicrosoftProduct }
+        'Get-EventLogSummary' { 'Security' -in $Argument.LogName }
+        'Start-TcpListener' { -not $IsWindows }
+        'Remove-ExpiredCertificate' { $Argument.Path -and -not $Argument.Path.Where({ -not (Test-ToolboxSystemStore $_) }, 'First').Count }
+        { $_ -in 'Import-CertificateFile', 'New-TestCertificate', 'Request-DomainCertificate' } {
+            -not $Argument.ContainsKey('Store') -or $Argument.Store -like 'Cert:\LocalMachine\*'
+        }
+        default { $true }
+    }
+    if (-not $allowed) { throw 'This operation cannot use an administrator account for the selected scope.' }
+}
+
+function Invoke-ToolboxWorkerCommand {
+    param([Management.Automation.FunctionInfo]$Tool, [IO.Stream]$ReadStream, [IO.Stream]$WriteStream)
+
+    $utf8 = [Text.UTF8Encoding]::new($false)
+    $reader = [IO.StreamReader]::new($ReadStream, $utf8, $false, 4096, $true)
+    $writer = [IO.StreamWriter]::new($WriteStream, $utf8, 4096, $true)
+    $writer.AutoFlush = $true
+    $ProgressPreference = 'SilentlyContinue'
+    try {
+        $writer.WriteLine('Ready')
+        $request = ConvertFrom-ToolboxRequest -Tool $Tool -Request (Read-ToolboxHandshake $reader)
+        Set-Location -LiteralPath $request.Directory -ErrorAction Stop
+        $parameters = $request.Argument
+        Assert-ToolboxElevationScope $Tool.Name $parameters
+        if ($Tool.Name -eq 'Start-TcpListener') { $script:ToolboxListenerStop = $reader.ReadLineAsync() }
+        & $Tool @parameters *>&1 | ForEach-Object {
+            if ($_ -is [Management.Automation.ErrorRecord]) { Write-ToolboxReply $writer Error $_.Exception.Message }
+            elseif ($_ -is [Management.Automation.WarningRecord]) { Write-ToolboxReply $writer Warning $_.Message }
+            elseif ($_ -is [Management.Automation.InformationRecord]) { Write-ToolboxReply $writer Information "$_" }
+            elseif ($_ -is [Management.Automation.VerboseRecord]) { Write-ToolboxReply $writer Verbose $_.Message }
+            elseif ($_ -is [Management.Automation.DebugRecord]) { Write-ToolboxReply $writer Debug $_.Message }
+            else { Write-ToolboxReply $writer Output $_ }
+        }
+        $writer.WriteLine('Done')
+    }
+    catch { Write-ToolboxReply $writer Failed $_.Exception.Message }
+    finally { $reader.Dispose(); $writer.Dispose() }
+}
+
+function Invoke-ToolboxElevationWorker {
+    param([string]$Command, [string]$PipeName, [int]$CallerId)
+
+    if (-not (Test-ToolboxAdministrator)) { throw 'The worker did not receive administrator access.' }
+    $tool = Get-ToolboxElevationTarget $Command
+    if ($IsWindows) {
+        $pipe = Open-ToolboxElevationPipe -Name $PipeName -ParentProcessId $CallerId
+        try { Invoke-ToolboxWorkerCommand $tool $pipe $pipe }
+        finally { $pipe.Dispose() }
+    }
+    else { Invoke-ToolboxWorkerCommand $tool ([Console]::OpenStandardInput()) ([Console]::OpenStandardOutput()) }
+}
+
+function Invoke-ToolboxExchange {
+    param([IO.Stream]$ReadStream, [IO.Stream]$WriteStream, [string]$Request, [switch]$ForwardStopKey)
+
+    $utf8 = [Text.UTF8Encoding]::new($false)
+    $reader = [IO.StreamReader]::new($ReadStream, $utf8, $false, 4096, $true)
+    $writer = [IO.StreamWriter]::new($WriteStream, $utf8, 4096, $true)
+    try {
+        $ready = if ($IsWindows) { Read-ToolboxHandshake $reader } else { $reader.ReadLine() }
+        if ($ready -cne 'Ready') {
+            if ($IsWindows) { throw 'The administrator process did not start the command.' }
+            throw 'sudo did not start the command. Use an interactive terminal and an account authorized for sudo.'
+        }
+        $writer.WriteLine($Request)
+        $writer.Flush()
+        while ($true) {
+            # Poll asynchronously so Stop in the Windows app can interrupt a pending read.
+            $next = $reader.ReadLineAsync()
+            while (-not $next.IsCompleted) {
+                if ($ForwardStopKey -and [Console]::KeyAvailable -and [Console]::ReadKey($true).Key -in 'Q', 'Escape') {
+                    $writer.WriteLine('Stop')
+                    $writer.Flush()
+                    $ForwardStopKey = $false
+                }
+                Start-Sleep -Milliseconds 50
+            }
+            $line = $next.GetAwaiter().GetResult()
+            if ($null -eq $line) { throw 'The administrator process stopped before reporting completion.' }
+            if ($line -ceq 'Done') { return }
+            $kind, $body = $line -split ' ', 2
+            $value = [Management.Automation.PSSerializer]::Deserialize([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($body)))
+            switch ($kind) {
+                'Output' { $value }
+                'Error' { Write-Error -Message $value }
+                'Failed' { throw $value }
+                'Warning' { Write-Warning $value }
+                'Information' { Write-Information $value -InformationAction Continue }
+                'Verbose' { Write-Verbose $value }
+                'Debug' { Write-Debug $value }
+                default { throw 'Unexpected administrator response.' }
+            }
+        }
+    }
+    finally { $reader.Dispose(); $writer.Dispose() }
+}
+
+function Invoke-ToolboxUnixElevation {
+    param([string]$Command, [string]$ScriptPath, [string]$Request)
+
+    if (-not [IO.File]::Exists('/usr/bin/sudo')) { throw 'Install sudo or run this command as root.' }
+    # sudo reads the password from the controlling terminal. Keep stderr attached for its
+    # native prompt and diagnostics. stdin/stdout carry tool data only after authentication.
+    $start = [Diagnostics.ProcessStartInfo]::new('/usr/bin/sudo')
+    $start.UseShellExecute = $false
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.WorkingDirectory = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+    foreach ($token in '-k', '--', "$PSHOME/pwsh", '-NoLogo', '-NoProfile', '-NonInteractive', '-File', $ScriptPath, '-ElevatedCommand', $Command) {
+        $start.ArgumentList.Add($token)
+    }
+    $child = [Diagnostics.Process]::Start($start)
+    try {
+        $forward = $Command -eq 'Start-TcpListener' -and -not [Console]::IsInputRedirected
+        Invoke-ToolboxExchange $child.StandardOutput.BaseStream $child.StandardInput.BaseStream $Request -ForwardStopKey:$forward
+        $child.WaitForExit()
+        if ($child.ExitCode) { throw "sudo exited with code $($child.ExitCode)." }
+    }
+    finally { $child.Dispose() }
+}
+
+function Assert-ToolboxPipePeer {
+    # Authenticate both ends before transferring any command data, even when UAC
+    # runs under a different administrator account.
+    param(
+        [Parameter(Mandatory)][IO.Pipes.PipeStream]$Pipe,
+        [Parameter(Mandatory)][int]$ExpectedId
+    )
+    if (-not ('Toolbox.PipePeer' -as [type])) {
+        Add-Type -Namespace Toolbox -Name PipePeer -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError=true)]
+public static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError=true)]
+public static extern bool GetNamedPipeServerProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
+'@ -ErrorAction Stop
+    }
+    [uint32]$actualId = 0
+    $verified = if ($Pipe -is [IO.Pipes.NamedPipeServerStream]) {
+        [Toolbox.PipePeer]::GetNamedPipeClientProcessId($Pipe.SafePipeHandle, [ref]$actualId)
+    } else {
+        [Toolbox.PipePeer]::GetNamedPipeServerProcessId($Pipe.SafePipeHandle, [ref]$actualId)
+    }
+    if (-not $verified -or $actualId -ne $ExpectedId) {
+        throw 'Windows could not verify the other end of the administrator connection.'
+    }
+}
+
+function Open-ToolboxElevationPipe {
+    param(
+        [Parameter(Mandatory)][ValidatePattern('\AAdminToolbox-[a-f0-9]{32}\z')][string]$Name,
+        [Parameter(Mandatory)][ValidateRange(1, 2147483647)][int]$ParentProcessId
+    )
+    # The caller can identify this process but cannot impersonate the administrator.
+    $client = [IO.Pipes.NamedPipeClientStream]::new('.', $Name, 'InOut', 'Asynchronous', 'Identification')
+    try {
+        $client.Connect(15000)
+        Assert-ToolboxPipePeer -Pipe $client -ExpectedId $ParentProcessId
+        return $client
+    } catch {
+        $client.Dispose()
+        throw
+    }
+}
+
+function Invoke-ToolboxWindowsElevation {
+    param(
+        [Parameter(Mandatory)][ValidatePattern('\A[A-Za-z]+-[A-Za-z0-9]+\z')][string]$Command,
+        [Parameter(Mandatory)][string]$ScriptPath,
+        [Parameter(Mandatory)][scriptblock]$Exchange
+    )
+    if (-not [IO.Path]::IsPathFullyQualified($ScriptPath) -or $ScriptPath.Contains('"')) {
+        throw 'Administrator access requires an absolute toolbox script path.'
+    }
+    $executable = Join-Path $PSHOME 'pwsh.exe'
+    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+        throw "Cannot find PowerShell 7 at $executable."
+    }
+    $pipeName = 'AdminToolbox-' + [guid]::NewGuid().ToString('N')
+    $security = [IO.Pipes.PipeSecurity]::new()
+    $security.SetAccessRuleProtection($true, $false)
+    $network = [Security.Principal.SecurityIdentifier]::new('S-1-5-2')
+    $admins = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    try {
+        $security.AddAccessRule([IO.Pipes.PipeAccessRule]::new($network, 'FullControl', 'Deny'))
+        $security.AddAccessRule([IO.Pipes.PipeAccessRule]::new($identity.User, 'FullControl', 'Allow'))
+        $security.AddAccessRule([IO.Pipes.PipeAccessRule]::new($admins, 'ReadWrite, CreateNewInstance, Synchronize', 'Allow'))
+    } finally {
+        $identity.Dispose()
+    }
+    $pipe = [IO.Pipes.NamedPipeServerStreamAcl]::Create(
+        $pipeName, 'InOut', 1, 'Byte', 'Asynchronous', 0, 0, $security, 'None', 0)
+    $child = $null
+    try {
+        $connection = $pipe.WaitForConnectionAsync()
+        $launchArgs = @(
+            '-NoLogo', '-NoProfile', '-NonInteractive', '-File', ('"{0}"' -f $ScriptPath),
+            '-ElevationPipe', $pipeName, '-ParentProcessId', "$PID", '-ElevatedCommand', $Command
+        )
+        try {
+            $child = Start-Process -FilePath $executable -ArgumentList $launchArgs -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop
+        } catch {
+            throw "Windows did not start the administrator command. $($_.Exception.GetBaseException().Message)"
+        }
+        if (-not $child) { throw 'Windows did not return an administrator process.' }
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        while (-not $connection.Wait(200)) {
+            if ($child.HasExited) { throw 'Administrator PowerShell exited before connecting. Check the script path and execution policy.' }
+            if ($timer.ElapsedMilliseconds -ge 30000) { throw 'Timed out waiting for administrator PowerShell to connect.' }
+        }
+        Assert-ToolboxPipePeer -Pipe $pipe -ExpectedId $child.Id
+        & $Exchange $pipe $pipe
+    } finally {
+        $pipe.Dispose()
+        if ($child) { $child.Dispose() }
+    }
+}
+
+function Invoke-ToolboxElevated {
+    param([Parameter(Mandatory)][string]$Command, [Parameter(Mandatory)][Collections.IDictionary]$Argument)
+
+    $tool = Get-ToolboxElevationTarget $Command
+    $request = ConvertTo-ToolboxRequest -Tool $tool -Argument $Argument
+    if ($IsWindows) {
+        Write-Information 'Requesting administrator access for this command.' -Tags ToolboxElevation
+        Invoke-ToolboxWindowsElevation -Command $Command -ScriptPath $PSCommandPath -Exchange {
+            param($ReadStream, $WriteStream)
+            Invoke-ToolboxExchange $ReadStream $WriteStream $request
+        }
+    }
+    else { Invoke-ToolboxUnixElevation -Command $Command -ScriptPath $PSCommandPath -Request $request }
 }
 
 function Find-ToolboxTool {
@@ -13763,6 +14353,10 @@ function Invoke-ToolboxMenuTool {
         return
     }
 
+    if ($Tool.NeedsElevation) {
+        Write-Host $(if ($IsWindows) { 'Windows will ask for administrator approval when you run this command.' }
+            else { 'sudo will request authorization for this command. Your password will not appear as you type.' }) -ForegroundColor Cyan
+    }
     $argument = Read-ToolboxArgument $Tool
     if ($null -eq $argument) { return }
     try {
@@ -13838,6 +14432,7 @@ function Show-ToolboxList {
             }
             $mark = switch ($item.Risk) { 'Read' { ' ' } 'Change' { '*' } 'Disruptive' { '!' } }
             $line = '  {0,3} {1} {2}' -f ($i + 1), $mark, $item.Title.PadRight($width)
+            if ($item.NeedsElevation -and -not $item.Unavailable) { $line += $(if ($IsWindows) { '  (UAC)' } else { '  (sudo)' }) }
             if ($item.Unavailable) { Write-Host "$line  ($($item.Unavailable))" -ForegroundColor DarkGray }
             else { Write-Host $line -ForegroundColor ($item.Risk -eq 'Disruptive' ? 'Red' : $item.Risk -eq 'Change' ? 'Yellow' : 'White') }
         }
@@ -13887,5 +14482,8 @@ function Show-Toolbox {
 
 #endregion
 
-# Dot-sourcing loads the functions only. Running the file opens the menu.
-if ($MyInvocation.InvocationName -ne '.') { Show-Toolbox }
+# Dot-sourcing loads functions only. An elevated worker runs one command and never opens a menu.
+if ($MyInvocation.InvocationName -ne '.') {
+    if ($ElevatedCommand) { Invoke-ToolboxElevationWorker -Command $ElevatedCommand -PipeName $ElevationPipe -CallerId $ParentProcessId }
+    else { Show-Toolbox }
+}

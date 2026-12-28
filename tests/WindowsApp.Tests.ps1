@@ -13,6 +13,8 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
         $probe = {
             $script:DispatchCount = 0
             function Start-AppTool { $script:DispatchCount++ }
+            function Test-ToolboxAdministrator { $false }
+            Import-AppTool
             function Get-SmokeInput {
                 param([string]$Name)
                 $entry = $script:Inputs | Where-Object { $_.Parameter.Name -eq $Name }
@@ -78,6 +80,8 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             $observations.DiskDefault = (Get-SmokeInput DiskSizeGB).Control.Text
 
             Show-AppTool ($script:Tools | Where-Object Command -EQ 'Set-TimeSource')
+            $observations.TimeRunEnabled = $ui.RunButton.IsEnabled
+            $observations.TimeRunLabel = $ui.RunButton.Content
             $region = (Get-SmokeInput Location).Control
             $provider = Get-SmokeInput Provider
             $custom = Get-SmokeInput TimeServer
@@ -159,6 +163,8 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
     }
 
     It 'filters time providers by region and excludes hidden time source inputs' {
+        $observed.TimeRunEnabled | Should -BeTrue
+        $observed.TimeRunLabel | Should -Be 'Run as administrator'
         $observed.NoTimeDefault | Should -BeTrue
         $observed.NistPreview | Should -Match 'United States \(NIST\)'
         $observed.ProviderChanged | Should -BeTrue

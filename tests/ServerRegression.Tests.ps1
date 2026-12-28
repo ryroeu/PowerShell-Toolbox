@@ -17,6 +17,7 @@ Describe 'Windows Server module discovery and Repadmin' {
         $source = $functions.Extent.Text -join [Environment]::NewLine
 
         $stubs = @{
+            'Test-ToolboxAdministrator' = { $true }
             'Get-Module' = {
                 param([string]$Name, [switch]$ListAvailable, [switch]$SkipEditionCheck)
                 if ($Name -ne 'ServerManager' -or -not $ListAvailable -or -not $SkipEditionCheck) {

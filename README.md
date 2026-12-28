@@ -15,11 +15,13 @@ There are two ways to use it, with the same tools in both:
 
 - **PowerShell 7.4 or later.** Windows PowerShell 5.1 cannot run either file.
 - **For the app:** Windows, and PowerShell started without `-MTA`. With PowerShell 7.5 or later the app has the Windows 11 look. Older versions show the classic look.
-- **For some tools:** an administrator session, or an extra module. See [Permissions](#permissions) and [Modules](#modules).
+- Some tools require [administrator access](#permissions) or [extra modules](#modules).
 
 To see your version, run `$PSVersionTable.PSVersion`.
 
 ## Get started
+
+Start in a regular PowerShell terminal. The toolbox requests administrator access only for the command that needs it. Windows uses User Account Control (UAC). macOS and Linux use `sudo`. Your session keeps its original privileges.
 
 ```powershell
 git clone https://github.com/ryroeu/PowerShell-Toolbox.git
@@ -61,7 +63,7 @@ Get-Help Get-UptimeReport -Full
 ```
 
 > [!WARNING]
-> Direct calls execute immediately. The menu and app supply the risk confirmations. Text encoding conversion needs explicit approval, and Microsoft Graph changes require a verified account and tenant. See [Operating details](#operating-details).
+> Direct calls skip the menu and app risk confirmations. They still request [administrator access](#permissions) when needed. Text encoding conversion needs explicit approval, and Microsoft Graph changes require a verified account and tenant. See [Operating details](#operating-details).
 
 ## Before a tool changes something
 
@@ -69,13 +71,13 @@ Every tool has one of three risk levels:
 
 | Level | Tools | In the terminal menu | In the app |
 | --- | --- | --- | --- |
-| Read | 119 | Runs straight away. | Runs straight away. |
+| Read | 119 | No risk confirmation. | No risk confirmation. |
 | Change | 90 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
 | Disruptive | 47 | Marked `!`. Shows a warning and asks you to type `RUN` in capitals. | Marked "disruptive". **Go ahead** only works after you type `RUN` in capitals. |
 
 Disruptive tools can delete data, lock people out or cut a connection. Read the warning first, because many of these changes cannot be undone.
 
-Read tools may save reports or backups. The optional Microsoft Update registration also runs without a prompt and persists after the scan. The command preview substitutes prompts for passwords, API keys and Windows product keys.
+Read tools may save reports or backups. The optional Microsoft Update registration persists after the scan. The command preview substitutes prompts for passwords, API keys and Windows product keys.
 
 ### Optional audit log
 
@@ -96,7 +98,7 @@ Open **System settings → Date and time** in either interface. **Time source** 
 
 [Australia's NMI](https://www.industry.gov.au/national-measurement-institute/nmi-services/physical-measurement-services/time-and-frequency-services) requires registration and a static IP. Registered users can enter their assigned servers under **Custom**. No region is preselected and the toolbox does no location lookup.
 
-After dot-sourcing, use `Get-TimeSource` to inspect the current settings. Run `Set-TimeSource` to choose interactively, `Set-TimeSource -Location 'North America' -Provider 'United States (NIST)'` to select NIST directly, or `Set-TimeSource -TimeServer 'ntp.example.org'` with your own host. **Synchronize the clock now** (`Sync-ComputerTime`) uses the current source, even on a domain member. Both changes require elevation. The clock may jump or adjust gradually. Check the returned status before assuming a fresh synchronization succeeded.
+After dot-sourcing, use `Get-TimeSource` to inspect the current settings. Run `Set-TimeSource` to choose interactively, `Set-TimeSource -Location 'North America' -Provider 'United States (NIST)'` to select NIST directly, or `Set-TimeSource -TimeServer 'ntp.example.org'` with your own host. **Synchronize the clock now** (`Sync-ComputerTime`) uses the current source, even on a domain member. Both changes request [administrator access](#permissions) automatically. The clock may jump or adjust gradually. Check the returned status before assuming a fresh synchronization succeeded.
 
 - **Windows** uses Windows Time. The setter also requests a sync. It respects Group Policy and protects domain time. The only domain exception is the forest root PDC emulator with `-Reliable` and the ActiveDirectory module.
 - **Linux** needs one active systemd-managed time service, either systemd-timesyncd or chrony 4.x. The setter writes a timesyncd drop-in or replaces ordinary server and pool entries in the main chrony configuration, then restarts the service. It stops on conflicting sources. A manual sync restarts timesyncd or requests a fresh chrony measurement.
@@ -130,8 +132,8 @@ For changes, use the menu or app to review the command first.
 - **Replication reports.** `Get-ReplicationDetail -Report Partners` normally returns text. If Repadmin returns error 234, the tool retries once in CSV format. Scripts that process this report should handle both formats.
 - **Text files.** `Edit-TextInFile` makes a byte-for-byte backup next to the file. UTF-8 keeps its existing BOM convention. Other encodings require approval to save the edited file as UTF-8. An unmarked file is tried as UTF-8 first, then Windows-1252 is proposed. If that assumption is wrong, cancel and use `-SourceEncoding` with the correct encoding. For unattended conversions pass `-ConvertToUtf8`. Invalid marked text is rejected.
 - **Linux certificates.** Removing an expired certificate follows file symlinks to the actual certificate, including targets outside the selected folder. The link can remain dangling. Files containing multiple certificates or additional data such as a private key are kept.
-- **Windows capabilities.** In an administrator session, run `Get-LocalWindowsCapability` to list all capabilities. Filter by name with `-Name 'Rsat.*'` or show installed items with `-InstalledOnly`. Pass one or more full names to `Add-LocalWindowsCapability -Name` or `Remove-LocalWindowsCapability -Name`. Both check all names before making changes and report the resulting state and any required restart. If an RSAT tool is missing from the list, try "Add a Windows management tool (RSAT)", which also checks Windows features.
-- **Windows Update.** `Get-AvailableUpdate -IncludeMicrosoftProduct` registers Microsoft Update without asking for confirmation. A normal scan omits this step.
+- **Windows capabilities.** Run `Get-LocalWindowsCapability` to list all capabilities. Filter by name with `-Name 'Rsat.*'` or show installed items with `-InstalledOnly`. Pass one or more full names to `Add-LocalWindowsCapability -Name` or `Remove-LocalWindowsCapability -Name`. Both check all names before making changes and report the resulting state and any required restart. If an RSAT tool is missing from the list, try "Add a Windows management tool (RSAT)", which also checks Windows features.
+- **Windows Update.** `Get-AvailableUpdate -IncludeMicrosoftProduct` requests administrator access to register Microsoft Update. A normal scan omits this step.
 - **Partial failures.** Results from successful computers remain available after an error. Stopping a tool or receiving an error does not roll back earlier changes. Inspect the error messages and per-item results before retrying.
 
 ### Microsoft Graph changes
@@ -163,7 +165,7 @@ Rename-CloudUser @parameters
 | Linux | 74 |
 | macOS | 73 |
 
-These counts describe the platforms listed in the catalog. The [test history by function](https://pwshtoolbox.com/status/) shows which platforms and options were exercised. Tools that cannot run in your session stay in the list in gray, with the reason, such as "needs Windows" or "needs an administrator". Some Windows tools also need a particular edition, a server role or a domain.
+These counts describe the platforms listed in the catalog. The [test history by function](https://pwshtoolbox.com/status/) shows which platforms and options were exercised. Tools that need a different platform, a newer PowerShell version or a missing module stay in the list in gray, with the reason. Some Windows tools also need a particular edition, a server role or a domain.
 
 ## Tool categories
 
@@ -220,7 +222,15 @@ The names in quotes are tools in the toolbox, so you can search for them there. 
 
 ## Permissions
 
-- **Administrator:** 94 tools need an administrator session on Windows. Seven of them also run on Linux and macOS, where they need root.
+The catalog flags 94 Windows tools that may need administrator access. Seven of them also run on Linux and macOS, where they need root. The menu and Windows app request access after you confirm any warnings. Direct function calls use the same operating system prompts. If your session already has administrator or root privileges, the command runs directly.
+
+- **Windows.** UAC asks for an administrator's credentials or your consent, depending on your account and system policy. In the Windows app, **Stop waiting** disconnects from the elevated process. An approved operation may continue running.
+- **macOS and Linux.** Run in an interactive terminal with permission to use `sudo`. The toolbox uses `sudo -k` to request fresh authentication for each privileged command. Passwordless rules still apply.
+
+Some tools request access only for certain options. For example, `Install-GalleryModule` and `Remove-OldModuleVersion` use your account by default and request elevation with `-Scope AllUsers`. On Windows, `Add-ModuleFolder -Target Machine` and `Set-ScriptExecutionPolicy -Scope LocalMachine` change settings for the whole computer. Certificate imports to `Cert:\CurrentUser\My` run under your account.
+
+### Remote and service permissions
+
 - **Remote computers:** 45 tools can work on other computers. Many of them need PowerShell remoting to be on there and an account that is allowed to use it. "Turn on PowerShell remoting" sets it up on the computer you run it on.
 - **Active Directory:** your account, or one you enter, needs rights for the task. Moving the schema role needs Schema Admins. Moving the naming role and authorizing a DHCP server need Enterprise Admins. Preparing the forest for a newer Windows Server needs both groups.
 - **Google location lookup:** "Find this computer's location" needs your own Google API key with the Geolocation API turned on.

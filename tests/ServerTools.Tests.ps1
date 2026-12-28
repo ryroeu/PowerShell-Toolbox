@@ -60,6 +60,10 @@ Describe 'Server first-boot review' {
         }
     }
 
+    BeforeEach {
+        Mock Test-ToolboxAdministrator { $true }
+    }
+
     It 'separates unverified and manually reviewed settings from confirmed mismatches' {
         $rows = @(Get-ServerSetupChecklist -ExpectedName test -ExpectedDomain toolbox.test -Feature DNS,Hyper-V,Bogus -WarningAction SilentlyContinue)
         ($rows | Where-Object Check -EQ 'Computer name').Status | Should -Be 'OK'

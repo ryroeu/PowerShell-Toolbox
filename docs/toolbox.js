@@ -147,9 +147,8 @@
   function renderFunctions(catalog) {
     list("function", catalog.tools, (own) => make("ul", "", ...own.map((tool) => {
       const side = make("div", "tool-side", make("strong", tool.risk, tool.risk), " " + tool.platform.map(platformName).join(", "));
-      const needs = [...tool.module];
-      if (tool.admin) needs.unshift(tool.platform.length > 1 ? "administrator or root" : "administrator");
-      if (needs.length) side.append(make("br"), "Needs " + needs.join(", "));
+      if (tool.admin) side.append(make("br"), tool.platform.length > 1 ? "Admin access via UAC or sudo" : "Admin access via UAC");
+      if (tool.module.length) side.append(make("br"), "Needs " + tool.module.join(", "));
       const detail = make("div", "", make("div", "tool-name", tool.title, " ", functionLink(tool, catalog.commit)),
         make("p", "", tool.about));
       if (tool.warning) detail.append(make("p", "warning " + tool.risk, tool.warning));

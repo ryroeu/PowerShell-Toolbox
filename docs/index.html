@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://pwshtoolbox.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="toolbox.css">
-  <script defer src="toolbox.js?v=3"></script>
+  <script defer src="toolbox.js?v=9"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,6 +38,7 @@
       <div class="prose">
         <h2>Get started</h2>
         <p>Use <strong>PowerShell 7.4 or later</strong>. Run <code>$PSVersionTable.PSVersion</code> to check your version. Windows PowerShell 5.1 cannot run the toolbox.</p>
+        <p>Start in a regular PowerShell terminal. When a command needs <a href="#permissions">administrator access</a>, the toolbox requests it for that command only. Your session keeps its original privileges.</p>
         <p><a href="https://github.com/ryroeu/PowerShell-Toolbox/archive/refs/heads/main.zip">Download the ZIP</a> and open PowerShell in the extracted folder, or clone the repository with Git.</p>
 <pre><code>git clone https://github.com/ryroeu/PowerShell-Toolbox.git
 cd PowerShell-Toolbox</code></pre>
@@ -61,7 +62,7 @@ cd PowerShell-Toolbox</code></pre>
 <pre><code>. ./AdminToolbox.ps1
 Get-UptimeReport
 Get-Help Get-UptimeReport -Full</code></pre>
-        <p class="note"><strong>Direct calls bypass the menu and app confirmations.</strong> Review the function and its arguments first. Microsoft Graph changes still require a verified account and tenant. File encoding conversion still requires approval.</p>
+        <p class="note"><strong>Direct calls bypass the menu and app confirmations.</strong> Review the function and its arguments first. The operating system still requests administrator access when needed. Microsoft Graph changes require a verified account and tenant. File encoding conversion requires approval.</p>
 
         <h2>Before you run a tool</h2>
         <p>The menu and app show a command preview with placeholders for passwords, API keys and product keys. Check the final targets, especially when you loaded a list from a file. Select a risk level below to see the matching tools.</p>
@@ -69,7 +70,7 @@ Get-Help Get-UptimeReport -Full</code></pre>
       <div class="table-wrap overview-table"><table aria-label="Toolbox risk levels">
         <thead><tr><th scope="col">Risk</th><th scope="col" class="num">Tools</th><th scope="col">Menu and app behavior</th></tr></thead>
         <tbody>
-          <tr><td><a href="functions/?risk=Read">Read</a></td><td class="num" data-risk="Read">119</td><td>Runs immediately. Some tools save reports or backups. Opting in to Microsoft Update registers the service without a prompt.</td></tr>
+          <tr><td><a href="functions/?risk=Read">Read</a></td><td class="num" data-risk="Read">119</td><td>Skips the risk confirmation. Some tools save reports or backups. Opting in to Microsoft Update registers the service permanently.</td></tr>
           <tr><td><a class="Change" href="functions/?risk=Change">Change</a></td><td class="num" data-risk="Change">90</td><td>Shows a warning. Answer <code>y</code> in the terminal or select <strong>Go ahead</strong> in the app to continue.</td></tr>
           <tr><td><a class="Disruptive" href="functions/?risk=Disruptive">Disruptive</a></td><td class="num" data-risk="Disruptive">47</td><td>Requires you to type <code>RUN</code> in capitals. These tools can delete data, lock users out or interrupt connectivity.</td></tr>
         </tbody>
@@ -100,9 +101,12 @@ Get-Help Get-UptimeReport -Full</code></pre>
         <p>The catalog lists <span id="platform-counts">256 tools for Windows, 74 for Linux and 73 for macOS</span>. Both interfaces explain why a tool is unavailable in your session. Some Windows tools require a specific edition, server role or domain. Check <a href="status/">test history</a> for the platforms and options exercised.</p>
         <p>The Windows Server 2025 lab ran <a href="status/?run=server">90 checks across 86 commands</a>. Review the <a href="status/?run=server&amp;text=Get-VirtualDiskHealth">virtual disk result</a> and <a href="status/?run=gaps">10 remaining gaps</a> before planning Hyper-V or domain recovery work.</p>
 
-        <h2>Permissions</h2>
+        <h2 id="permissions">Permissions</h2>
+        <p>The catalog flags <span id="admin-count">94</span> Windows tools that may need administrator access. Of these, <span id="root-count">7</span> also run on Linux and macOS with root access. Other tools need approval only for specific options, such as installing a module for all users.</p>
+        <p>The menu and app request access after you confirm any warnings. Commands run directly if your session already has administrator or root privileges.</p>
         <ul>
-          <li><strong>Administrator access.</strong> <span id="admin-count">94</span> tools require an elevated session on Windows. Of these, <span id="root-count">7</span> also run on Linux and macOS, where they require root.</li>
+          <li><strong>Windows.</strong> User Account Control (UAC) asks for administrator credentials or consent, depending on your account and system policy.</li>
+          <li><strong>macOS and Linux.</strong> Use an interactive terminal and an account allowed to run <code>sudo</code>. The toolbox uses <code>sudo -k</code> to request fresh authentication for each privileged command. Passwordless rules still apply.</li>
           <li><strong>Remote computers.</strong> Many remote tasks require PowerShell remoting and an account with rights on each target.</li>
           <li><strong>Active Directory.</strong> The account you use needs permission for the operation in the target domain.</li>
           <li><strong>Microsoft 365 and Azure.</strong> Tools can reuse an existing session or ask you to sign in. Check the active account and organization.</li>

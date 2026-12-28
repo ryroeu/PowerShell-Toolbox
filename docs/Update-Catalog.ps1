@@ -66,7 +66,7 @@ $catalog = [ordered]@{ commit = $commit; tools = @($tools) }
 $categories = @($tools.category | Select-Object -Unique)
 $readme = Get-Content -LiteralPath $readmePath -Raw
 $updated = $readme -replace '\d+ administration tools in \d+ categories', "$($tools.Count) administration tools in $($categories.Count) categories"
-$updated = $updated -replace '\d+ tools need an administrator session', "$(@($tools | Where-Object admin).Count) tools need an administrator session"
+$updated = $updated -replace '\d+ Windows tools that may need administrator access', "$(@($tools | Where-Object admin).Count) Windows tools that may need administrator access"
 $updated = $updated -replace '\d+ tools can work on other computers', "$remoteCount tools can work on other computers"
 foreach ($label in 'Read', 'Change', 'Disruptive', 'Windows', 'Linux', 'macOS') {
     $count = @($tools | Where-Object { $_.risk -eq $label -or $label -in $_.platform }).Count

@@ -36,6 +36,7 @@ Describe 'Local Windows capabilities' {
     }
 
     BeforeEach {
+        Mock Test-ToolboxAdministrator { $true }
         $dns = 'Rsat.Dns.Tools~~~~0.0.1.0'
         $dhcp = 'Rsat.DHCP.Tools~~~~0.0.1.0'
         $ssh = 'OpenSSH.Client~~~~0.0.1.0'

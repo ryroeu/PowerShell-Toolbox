@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://pwshtoolbox.com/functions/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../toolbox.css">
-  <script defer src="../toolbox.js?v=8"></script>
+  <script defer src="../toolbox.js?v=9"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -37,6 +37,7 @@
     <section class="panel" id="panel-functions" aria-labelledby="tab-functions">
       <h2>All functions</h2>
       <p class="prose">Select a function name to open its source on GitHub. Search by command, task or module, then narrow the results by category, platform or risk.</p>
+      <p class="prose">You can start in a regular terminal. Functions that need <a href="../#permissions">administrator access</a> request it through Windows UAC or <code>sudo</code> on macOS and Linux. Some options, such as <code>-Scope AllUsers</code>, also trigger this request.</p>
       <div class="filters" id="function-filters">
         <label>Search<input type="search" data-filter="text" placeholder="Try reboot, MFA or DnsServer" autocomplete="off"></label>
         <label>Category<select data-filter="category"><option value="">All categories</option></select></label>
