@@ -12877,7 +12877,8 @@ function Get-ToolboxTool {
         $hasModule[$name] = $manifests -and (Test-Path -Path $manifests -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1)
     }
     if (-not $script:ToolboxDescription) { Import-ToolboxDescription }
-    foreach ($entry in $script:ToolboxCatalog) {
+    # Both menus use this order. Keep the catalog's groups and tools in order within each category.
+    foreach ($entry in $script:ToolboxCatalog | Sort-Object Category -Stable) {
         if (-not $script:ToolboxDescription[$entry.Command]) {
             $script:ToolboxDescription[$entry.Command] = (Get-Command $entry.Command -CommandType Function).ScriptBlock.Ast.GetHelpContent().Synopsis.Trim() -replace '\s*\r?\n\s*', ' '
         }

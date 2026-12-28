@@ -66,7 +66,8 @@
   function list(name, tools, body, extra, { views = {}, onFilter } = {}) {
     const inputs = [...$(name + "-filters").querySelectorAll("[data-filter]")];
     const clear = $(name + "-clear");
-    const categories = [...new Set(tools.map((tool) => tool.category))];
+    const categories = [...new Set(tools.map((tool) => tool.category))]
+      .sort((a, b) => a.localeCompare(b, "en"));
     const select = inputs.find((input) => input.dataset.filter === "category");
     select.append(...categories.map((category) => new Option(category, category)));
     const records = new Map();

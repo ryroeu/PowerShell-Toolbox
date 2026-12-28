@@ -277,9 +277,7 @@ function Import-AppTool {
     if (-not $script:ui.CategoryList.ItemsSource) {
         $script:ui.CategoryList.ItemsSource = @(
             [pscustomobject]@{ Name = $script:AllCategory; Count = $script:Tools.Count }
-            foreach ($group in $script:Tools | Group-Object Category -NoElement | Sort-Object { [array]::IndexOf($script:Tools.Category, $_.Name) }) {
-                [pscustomobject]@{ Name = $group.Name; Count = $group.Count }
-            }
+            $script:Tools | Group-Object Category -NoElement | Select-Object Name, Count
         )
         $script:Category = $script:Tools[0].Category
     }

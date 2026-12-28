@@ -11,6 +11,15 @@ Describe 'Tool discovery and parameter handling' {
         @($tools | Where-Object { (Get-Command $_.Command).Parameters.ContainsKey('WhatIf') }).Count | Should -Be 0
     }
 
+    It 'lists categories alphabetically and keeps each category in catalog order' {
+        $tools = @(Get-ToolboxTool)
+        $categories = $script:ToolboxCatalog.Category | Sort-Object -Unique
+        $expected = foreach ($category in $categories) {
+            ($script:ToolboxCatalog | Where-Object Category -EQ $category).Command
+        }
+        $tools.Command | Should -Be $expected
+    }
+
     It 'reports the real default list for <Command>' -ForEach @(
         @{ Command = 'Clear-ComputerCache'; Name = 'Item'; Values = 'WindowsTemp' }
         @{ Command = 'Move-StaleDirectoryUser'; Name = 'Status'; Values = 'Disabled,Expired,Inactive' }

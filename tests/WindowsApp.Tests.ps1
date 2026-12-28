@@ -25,6 +25,8 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             }
 
             $observations = [ordered]@{}
+            $observations.Categories = $ui.CategoryList.ItemsSource.Name
+            $observations.SelectedCategory = $ui.CategoryList.SelectedItem.Name
             $null = $script:Loading.Shell.EndInvoke($script:Loading.Handle)
             $script:Loading.Shell.Dispose()
             $script:Loading = $null
@@ -107,6 +109,13 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             $shell.Dispose()
             $sta.Dispose()
         }
+    }
+
+    It 'pins All tools above alphabetical categories and selects the first category' {
+        $names = $observed.Categories | Select-Object -Skip 1
+        $observed.Categories[0] | Should -Be 'All tools'
+        $names | Should -Be ($names | Sort-Object -Unique)
+        $observed.SelectedCategory | Should -Be $names[0]
     }
 
     It 'starts the worker in the same directory as the form' {
