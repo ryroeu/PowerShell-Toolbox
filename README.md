@@ -162,8 +162,8 @@ Rename-CloudUser @parameters
 | Platform | Tools |
 | --- | --- |
 | Windows | 256 |
-| Linux | 74 |
-| macOS | 73 |
+| Linux | 73 |
+| macOS | 72 |
 
 These counts describe the platforms listed in the catalog. The [test history by function](https://pwshtoolbox.com/status/) shows which platforms and options were exercised. Tools that need a different platform, a newer PowerShell version or a missing module stay in the list in gray, with the reason. Some Windows tools also need a particular edition, a server role or a domain.
 
@@ -183,7 +183,7 @@ The last column counts the tools also listed for Linux. macOS has the same ones,
 | Windows Update | 6 | Find and install updates, repair Windows Update, update an offline image | 0 |
 | PowerShell modules | 9 | Install and clean up modules, update PowerShell, execution policy | 5 |
 | Remote management | 9 | PowerShell remoting, Remote Desktop, SSH, copy files to computers | 0 |
-| Security audits | 15 | Missing fixes, BitLocker, open ports, Kerberos, LAPS, secrets in files | 4 |
+| Security audits | 15 | Missing fixes, BitLocker, open ports, Kerberos, LAPS, secrets in files | 3 |
 | Security settings | 9 | Firewall, BitLocker, User Account Control, CredSSP | 0 |
 | Certificates | 8 | List, check, import, export, request and delete certificates | 3 |
 | AD users and groups | 17 | User reports, unlock, password reset, unused accounts, group members | 0 |

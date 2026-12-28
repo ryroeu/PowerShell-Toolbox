@@ -13018,7 +13018,7 @@ $script:ToolboxCatalog = @(
         Warning = 'The files are deleted for good. The recycle bin option empties the bins of all users.'
     }
     @{ Command = 'Get-ExploitedVulnerability'; Title = 'Missing fixes for attacked vulnerabilities'; Category = 'Security audits'; Group = 'Computers'
-        Platform = 'Windows', 'Linux', 'MacOS'; Columns = 'ComputerName', 'OSVersion', 'Status', 'CVE', 'Update', 'DueDate', 'Error'; Keywords = 'kev cisa cve patch'
+        Platform = 'Windows'; Columns = 'ComputerName', 'OSVersion', 'Status', 'CVE', 'Update', 'DueDate', 'Error'; Keywords = 'kev cisa cve patch'
     }
     @{ Command = 'Get-BitLockerReport'; Title = 'BitLocker encryption'; Category = 'Security audits'; Group = 'Computers'
         Platform = 'Windows'; Admin = $true; Columns = 'ComputerName', 'MountPoint', 'Status', 'EncryptedPercent', 'Protectors', 'EntraBackup', 'ADBackup'; Keywords = 'drive encryption recovery key'

@@ -1918,9 +1918,7 @@
       "category": "Security audits",
       "group": "Computers",
       "platform": [
-        "Windows",
-        "Linux",
-        "MacOS"
+        "Windows"
       ],
       "risk": "Read",
       "warning": null,
