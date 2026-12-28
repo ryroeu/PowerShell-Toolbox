@@ -188,6 +188,36 @@ function Import-DismModule {
     else { Import-Module Dism -ErrorAction Stop }
 }
 
+function Invoke-WindowsCapabilityChange {
+    param([Parameter(Mandatory)][string[]]$Name, [switch]$Remove)
+
+    Import-DismModule
+    # Check the whole list before changing Windows. Keep the requested order and handle duplicates once.
+    $available = @{}
+    foreach ($item in Get-WindowsCapability -Online -ErrorAction Stop) { $available[$item.Name] = $item }
+    $targets = [ordered]@{}
+    foreach ($key in $Name) {
+        $item = $available[$key]
+        if (-not $item) { throw "Windows does not offer '$key'. Copy the full name from Windows capabilities." }
+        $targets[$item.Name] = $item
+    }
+
+    $desired = if ($Remove) { 'NotPresent' } else { 'Installed' }
+    foreach ($item in $targets.Values) {
+        # String interpolation loses the state label on enums returned through Windows PowerShell.
+        $before = [string]$item.State
+        $state = $before
+        $restart = $false
+        if ($state -ne $desired) {
+            $result = if ($Remove) { Remove-WindowsCapability -Online -Name $item.Name -ErrorAction Stop }
+            else { Add-WindowsCapability -Online -Name $item.Name -ErrorAction Stop }
+            $restart = $result.RestartNeeded
+            $state = [string](Get-WindowsCapability -Online -Name $item.Name -ErrorAction Stop).State
+        }
+        [pscustomobject]@{ Name = $item.Name; State = $state; Changed = $state -ne $before; RestartNeeded = $restart }
+    }
+}
+
 function Get-DirectoryConnection {
     # Returns the parameters that every Active Directory command of a tool shares.
     # SingleController names one writable domain controller, so that later steps see the result of earlier ones.
@@ -3649,6 +3679,62 @@ function Remove-WindowsComponent {
         $result = Disable-WindowsOptionalFeature -Online -FeatureName $feature -Remove:$RemoveFiles -NoRestart -WarningAction SilentlyContinue -ErrorAction Stop
         [pscustomobject]@{ Feature = $feature; Success = $true; RestartNeeded = "$($result.RestartNeeded)" }
     }
+}
+
+function Get-LocalWindowsCapability {
+    <#
+    .SYNOPSIS
+        Lists Windows capabilities on this computer, including their full names and installation states.
+    .PARAMETER Name
+        Names to show, such as Rsat.* or OpenSSH.*. Leave blank for all.
+    .PARAMETER InstalledOnly
+        Only show installed capabilities.
+    #>
+    [CmdletBinding()]
+    param(
+        [string]$Name = '*',
+
+        [switch]$InstalledOnly
+    )
+
+    Import-DismModule
+    Get-WindowsCapability -Online -ErrorAction Stop |
+        Where-Object { $_.Name -like $Name -and (-not $InstalledOnly -or [string]$_.State -eq 'Installed') } |
+        Sort-Object Name | Select-Object Name, @{ Name = 'State'; Expression = { [string]$_.State } }
+}
+
+function Add-LocalWindowsCapability {
+    <#
+    .SYNOPSIS
+        Installs Windows capabilities on this computer. Skips installed capabilities and reports whether a restart is needed.
+    .PARAMETER Name
+        Full names from Windows capabilities, including the version, such as Rsat.Dns.Tools~~~~0.0.1.0.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[^*?\[\]]+$', ErrorMessage = 'Enter full capability names, without wildcards.')]
+        [string[]]$Name
+    )
+
+    Invoke-WindowsCapabilityChange -Name $Name
+}
+
+function Remove-LocalWindowsCapability {
+    <#
+    .SYNOPSIS
+        Removes Windows capabilities from this computer. Skips absent capabilities and reports whether a restart is needed.
+    .PARAMETER Name
+        Full names from Windows capabilities, including the version, such as Rsat.Dns.Tools~~~~0.0.1.0.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[^*?\[\]]+$', ErrorMessage = 'Enter full capability names, without wildcards.')]
+        [string[]]$Name
+    )
+
+    Invoke-WindowsCapabilityChange -Name $Name -Remove
 }
 
 function Add-ServerManagementTool {
@@ -12128,6 +12214,17 @@ $script:ToolboxCatalog = @(
     @{ Command = 'Remove-WindowsComponent'; Title = 'Turn off a Windows feature'; Category = 'System settings'; Group = 'Features and apps'
         Platform = 'Windows'; Admin = $true; Risk = 'Disruptive'; Keywords = 'role uninstall server optional'
         Warning = 'Whatever uses the feature stops working. Some features only disappear after a restart.'
+    }
+    @{ Command = 'Get-LocalWindowsCapability'; Title = 'Windows capabilities'; Category = 'System settings'; Group = 'Features and apps'
+        Platform = 'Windows'; Admin = $true; Keywords = 'list installed features on demand fod dism rsat openssh language'
+    }
+    @{ Command = 'Add-LocalWindowsCapability'; Title = 'Install a Windows capability'; Category = 'System settings'; Group = 'Features and apps'
+        Platform = 'Windows'; Admin = $true; Risk = 'Change'; Keywords = 'add features on demand fod dism rsat openssh language'
+        Warning = 'Windows may need to download the selected capabilities. A restart may be needed after installation.'
+    }
+    @{ Command = 'Remove-LocalWindowsCapability'; Title = 'Remove a Windows capability'; Category = 'System settings'; Group = 'Features and apps'
+        Platform = 'Windows'; Admin = $true; Risk = 'Disruptive'; Keywords = 'uninstall features on demand fod dism rsat openssh language'
+        Warning = 'Apps and services that need these capabilities may stop working. Removing the SSH server can disconnect you.'
     }
     @{ Command = 'Add-ServerManagementTool'; Title = 'Add a Windows management tool (RSAT)'; Category = 'System settings'; Group = 'Features and apps'
         Platform = 'Windows'; Admin = $true; Risk = 'Change'; Keywords = 'active directory group policy dns dhcp module install'

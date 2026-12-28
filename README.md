@@ -2,7 +2,7 @@
 
 [Get started](https://pwshtoolbox.com/) · [Functions](https://pwshtoolbox.com/functions/) · [Status](https://pwshtoolbox.com/status/) · [Windows Server results](#windows-server-2025)
 
-The toolbox offers 252 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
+The toolbox offers 255 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
 There are two ways to use it, with the same tools in both:
 
@@ -69,9 +69,9 @@ Every tool has one of three risk levels:
 
 | Level | Tools | In the terminal menu | In the app |
 | --- | --- | --- | --- |
-| Read | 118 | Runs straight away. | Runs straight away. |
-| Change | 88 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
-| Disruptive | 46 | Marked `!`. Shows a warning and asks you to type `RUN` in capitals. | Marked "disruptive". **Go ahead** only works after you type `RUN` in capitals. |
+| Read | 119 | Runs straight away. | Runs straight away. |
+| Change | 89 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
+| Disruptive | 47 | Marked `!`. Shows a warning and asks you to type `RUN` in capitals. | Marked "disruptive". **Go ahead** only works after you type `RUN` in capitals. |
 
 Disruptive tools can delete data, lock people out or cut a connection. Read the warning first, because many of these changes cannot be undone.
 
@@ -109,6 +109,7 @@ For changes, use the menu or app to review the command first.
 - **Replication reports.** `Get-ReplicationDetail -Report Partners` normally returns text. If Repadmin returns error 234, the tool retries once in CSV format. Scripts that process this report should handle both formats.
 - **Text files.** `Edit-TextInFile` makes a byte-for-byte backup next to the file. UTF-8 keeps its existing BOM convention. Other encodings require approval to save the edited file as UTF-8. An unmarked file is tried as UTF-8 first, then Windows-1252 is proposed. If that assumption is wrong, cancel and use `-SourceEncoding` with the correct encoding. For unattended conversions pass `-ConvertToUtf8`. Invalid marked text is rejected.
 - **Linux certificates.** Removing an expired certificate follows file symlinks to the actual certificate, including targets outside the selected folder. The link can remain dangling. Files containing multiple certificates or additional data such as a private key are kept.
+- **Windows capabilities.** In an administrator session, run `Get-LocalWindowsCapability` to list all capabilities. Filter by name with `-Name 'Rsat.*'` or show installed items with `-InstalledOnly`. Pass one or more full names to `Add-LocalWindowsCapability -Name` or `Remove-LocalWindowsCapability -Name`. Both check all names before making changes and report the resulting state and any required restart. If an RSAT tool is missing from the list, try "Add a Windows management tool (RSAT)", which also checks Windows features.
 - **Windows Update.** `Get-AvailableUpdate -IncludeMicrosoftProduct` registers Microsoft Update without asking for confirmation. A normal scan omits this step.
 - **Partial failures.** Results from successful computers remain available after an error. Stopping a tool or receiving an error does not roll back earlier changes. Inspect the error messages and per-item results before retrying.
 
@@ -137,7 +138,7 @@ Rename-CloudUser @parameters
 
 | Platform | Tools |
 | --- | --- |
-| Windows | 252 |
+| Windows | 255 |
 | Linux | 71 |
 | macOS | 70 |
 
@@ -155,7 +156,7 @@ The last column counts the tools also listed for Linux. macOS has the same ones,
 | Monitoring and event logs | 10 | Pending restarts, disk space, event logs, email alerts | 1 |
 | Files and folders | 9 | Find duplicates, compare CSV files, rename in bulk, delete temporary files | 8 |
 | Users and profiles | 7 | Local accounts, signed-in users, user profiles | 0 |
-| System settings | 19 | Registry values, time, Windows features, RSAT, Store apps, restarts | 1 |
+| System settings | 22 | Registry values, time, Windows features and capabilities, RSAT, Store apps, restarts | 1 |
 | Windows Update | 6 | Find and install updates, repair Windows Update, update an offline image | 0 |
 | PowerShell modules | 9 | Install and clean up modules, update PowerShell, execution policy | 5 |
 | Remote management | 9 | PowerShell remoting, Remote Desktop, SSH, copy files to computers | 0 |
@@ -198,7 +199,7 @@ The names in quotes are tools in the toolbox, so you can search for them there. 
 
 ## Permissions
 
-- **Administrator:** 90 tools need an administrator session on Windows. Five of them also run on Linux and macOS, where they need root.
+- **Administrator:** 93 tools need an administrator session on Windows. Five of them also run on Linux and macOS, where they need root.
 - **Remote computers:** 45 tools can work on other computers. Many of them need PowerShell remoting to be on there and an account that is allowed to use it. "Turn on PowerShell remoting" sets it up on the computer you run it on.
 - **Active Directory:** your account, or one you enter, needs rights for the task. Moving the schema role needs Schema Admins. Moving the naming role and authorizing a DHCP server need Enterprise Admins. Preparing the forest for a newer Windows Server needs both groups.
 - **Google location lookup:** "Find this computer's location" needs your own Google API key with the Geolocation API turned on.
