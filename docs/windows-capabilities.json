@@ -1,0 +1,24 @@
+{
+  "commit": "c546774dd316073a098f17172fa81a3d0e9a70de",
+  "date": "2026-12-28",
+  "platform": "Windows 11 ARM64",
+  "powerShell": "7.7.1",
+  "toolboxSHA256": "972094DDCA8E527AD1A539371AAA82D97C8DD5C6037F5BDD4E2454257CA27EE1",
+  "functions": {
+    "Get-LocalWindowsCapability": {
+      "line": 3684,
+      "status": "working",
+      "note": "All 370 names and states matched DISM. The installed-only filter returned 21 capabilities and Rsat.* matched one."
+    },
+    "Add-LocalWindowsCapability": {
+      "line": 3706,
+      "status": "working",
+      "note": "Installed XPS Viewer without a restart and confirmed its state with DISM. A second install request skipped it."
+    },
+    "Remove-LocalWindowsCapability": {
+      "line": 3723,
+      "status": "working",
+      "note": "Skipped an absent capability and removed XPS Viewer without a restart. All 370 capabilities matched their original states."
+    }
+  }
+}

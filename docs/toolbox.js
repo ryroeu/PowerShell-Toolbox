@@ -162,7 +162,7 @@
       make("li", "", make("strong", key, String(counts.get(key))), statuses[key])));
   }
 
-  function renderHistory(history, server, azure, titles) {
+  function renderHistory(history, server, azure, capabilities, titles) {
     // Historical records keep their pinned source lines. Links to main use the current catalog.
     const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
       command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
@@ -170,12 +170,14 @@
       line: data.commit === "main" ? titles.get(command)?.line ?? record.line : record.line
     }));
     const earlier = snapshot(history, "Dec 24–25, 2026");
-    const serverRun = (data) => snapshot(data, new Date(data.date).toLocaleDateString("en-US",
+    const datedRun = (data) => snapshot(data, new Date(data.date).toLocaleDateString("en-US",
       { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }));
-    const tested = serverRun(server);
-    const followUp = serverRun(azure);
-    const archive = serverRun(server.archive);
-    const latest = [...new Map([...earlier, ...tested, ...followUp].map((tool) => [tool.command, tool])).values()];
+    const tested = datedRun(server);
+    const followUp = datedRun(azure);
+    const capabilityRun = datedRun(capabilities);
+    const archive = datedRun(server.archive);
+    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun];
+    const latest = [...new Map(runs.map((tool) => [tool.command, tool])).values()];
     const exceptions = (notes) => earlier.filter((tool) => notes[tool.command]).map((tool) => ({
       ...tool, note: notes[tool.command]
     }));
@@ -183,6 +185,7 @@
     const skipped = exceptions(server.skipped);
     const about = {
       "": "Each function shows its latest result. A system run covers the platform and options described in the test record.",
+      capabilities: "These checks ran on " + capabilities.platform + " with PowerShell " + capabilities.powerShell + ". Source links open the tested version.",
       azure: "These 19 commands passed on " + azure.platform + " in Azure with PowerShell " + azure.powerShell + ". Source links open the tested version.",
       server: "Each row summarizes one command on " + server.platform + " with PowerShell " + server.powerShell + ". Source links open main. The expanded run used a working copy.",
       gaps: "These commands still lack a live check from the original server list. Nine were skipped. Leaving the domain was outside the plan. Status and date show the earlier record.",
@@ -206,7 +209,7 @@
         make("td", "", (tool.retry ? "Passed on retry. " : "") + tool.note)));
       return make("div", "table-wrap", make("table", "", make("thead", "", head), make("tbody", "", ...rows)));
     }, (tool) => [tool.note, tool.platform, tool.retry ? "Passed on retry" : ""].join(" "), {
-      views: { azure: followUp, server: tested, earlier, gaps, skipped, archive },
+      views: { capabilities: capabilityRun, azure: followUp, server: tested, earlier, gaps, skipped, archive },
       onFilter(found, run) {
         $("status-about").textContent = about[run];
         renderTotals(found);
@@ -241,7 +244,7 @@
     return new Map();
   });
   if (!$("panel-status")) return;
-  Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"), catalog])
-    .then(([history, server, azure, titles]) => renderHistory(history, server, azure, titles))
+  Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"), read("windows-capabilities.json"), catalog])
+    .then(([history, server, azure, capabilities, titles]) => renderHistory(history, server, azure, capabilities, titles))
     .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));
 })();
