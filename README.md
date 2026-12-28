@@ -140,7 +140,9 @@ For changes, use the menu or app to review the command first.
 
 In **Certificates → Delete expired certificates**, leave the path blank to scan your Windows Personal store (`Cert:\CurrentUser\My`), your macOS login keychain, or the Linux certificate folders shown on this computer. Enter a specific location to change the scope. Windows computer stores and the macOS System keychain require an explicit path.
 
-Enter individual numbers separated by commas or check the boxes in the Windows app. Nothing is selected initially. Review the locations, thumbprints and warnings, then type `RUN` to proceed. An expired certificate can still be needed to read encrypted data or run a service. Automatic recovery is not guaranteed.
+Enter numbers separated by commas or type `All` to select every eligible certificate from this scan. Press Enter to cancel. In the Windows app, check individual boxes or choose **Select all eligible**, then uncheck any exceptions. Nothing is selected initially. Protected certificates are always skipped.
+
+Review the selected locations, thumbprints and warnings, then type `RUN` to proceed. An expired certificate can still be needed to read encrypted data or run a service. Automatic recovery is not guaranteed.
 
 Toolbox protects certificate authorities, Windows trust stores, detected private keys, known service bindings and files with additional data. It checks HTTP.sys (including IIS), Remote Desktop and WinRM on Windows, keychain identities on macOS, and common nginx and Apache configuration files on Linux. Missing checks are reported. Other applications, separate keys and dynamic configurations can escape detection.
 

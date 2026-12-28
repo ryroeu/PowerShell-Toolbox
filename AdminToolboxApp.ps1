@@ -144,6 +144,7 @@ $xaml = @'
             <StackPanel Margin="0,0,16,0">
               <TextBlock x:Name="CertificateHeading" FontWeight="SemiBold" TextWrapping="Wrap"/>
               <TextBlock x:Name="CertificateSummary" TextWrapping="Wrap" Margin="0,6,0,12"/>
+              <Button x:Name="SelectAllCertificatesButton" Content="Select all eligible" HorizontalAlignment="Left" Padding="14,6" Margin="0,0,0,8"/>
               <StackPanel x:Name="CertificateChoices"/>
             </StackPanel>
           </ScrollViewer>
@@ -555,10 +556,12 @@ function Show-AppCertificateReview {
     $script:ui.CertificateSummary.Text = @($Plan.Summary, $script:Tool.Warning) -join [Environment]::NewLine
     $script:ui.CertificateChoices.Children.Clear()
     $script:ui.ReviewButton.IsEnabled = $false
+    $eligibleCount = @($Plan.Candidates | Where-Object CanDelete).Count
+    $script:ui.SelectAllCertificatesButton.IsEnabled = $eligibleCount -gt 0
+    $script:ui.SelectAllCertificatesButton.Content = "Select all eligible ($eligibleCount)"
     $script:ui.CertificateHeading.Text = if (-not $Plan.Candidates) { 'No expired certificates found.' }
-    elseif ($true -notin $Plan.Candidates.CanDelete) { 'All expired certificates are protected.' }
+    elseif (-not $eligibleCount) { 'All expired certificates are protected.' }
     else { 'Select the expired certificates to delete. You will review your choices before anything changes.' }
-    $refresh = { $script:ui.ReviewButton.IsEnabled = $true -in $script:ui.CertificateChoices.Children.IsChecked }
     foreach ($item in $Plan.Candidates) {
         $box = [Windows.Controls.CheckBox]@{
             Content = New-AppText $item.Display
@@ -568,8 +571,8 @@ function Show-AppCertificateReview {
             Margin = '0,4,0,12'
         }
         [Windows.Automation.AutomationProperties]::SetName($box, $item.Display)
-        $box.Add_Checked($refresh)
-        $box.Add_Unchecked($refresh)
+        $box.Add_Checked({ $script:ui.ReviewButton.IsEnabled = $true })
+        $box.Add_Unchecked({ $script:ui.ReviewButton.IsEnabled = $true -in $script:ui.CertificateChoices.Children.IsChecked })
         $null = $script:ui.CertificateChoices.Children.Add($box)
     }
     Set-AppVisible $script:ui.FormScroll, $script:ui.ActionPanel $false
@@ -933,6 +936,11 @@ $ui.RunButton.Add_Click({
         }
     })
 $ui.BackButton.Add_Click({ Hide-AppCertificateReview })
+$ui.SelectAllCertificatesButton.Add_Click({
+        foreach ($box in $script:ui.CertificateChoices.Children) {
+            if ($box.IsEnabled) { $box.IsChecked = $true }
+        }
+    })
 $ui.ReviewButton.Add_Click({
         $numbers = @($script:ui.CertificateChoices.Children | Where-Object { $_.IsEnabled -and $_.IsChecked } | ForEach-Object Tag)
         if (-not $numbers) { return }

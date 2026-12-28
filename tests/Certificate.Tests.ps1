@@ -150,7 +150,41 @@ Describe 'Certificate files and guided cleanup' {
         "$scan/second.cer" | Should -Exist
     }
 
-    It 'uses the displayed default only for a scan and allows cancellation or explicit numbers before RUN' {
+    It 'selects only the eligible certificates from the displayed scan when given All' {
+        foreach ($file in 'first.pem','protected.pem','third.pem') { $expiredPem | Set-Content -LiteralPath "$scan/$file" }
+        'placeholder' | Set-Content -LiteralPath "$scan/protected.key"
+        $plan = Get-CertificateRemovalPlan -Path $scan -BackupFolder $backup
+        $plan.Candidates.CanDelete | Should -Be @($true, $false, $true)
+        $expiredPem | Set-Content -LiteralPath "$scan/added.pem"
+        Mock Write-Host {}
+        function Read-ToolboxLine {
+            param($Prompt)
+            $Prompt | Should -Match 'All \(2 eligible\)'
+            'aLl'
+        }
+        $final = Read-CertificateSelection -Plan $plan
+        $final.Argument.SelectionId | Should -Be $plan.Candidates[0,2].SelectionId
+        $final.Summary | Should -Match 'Selected for deletion \(2\)'
+        $final.Summary | Should -Not -Match 'protected.pem|added.pem'
+        $backup | Should -Not -Exist
+        $argument = $final.Argument
+        $deleted = @(Remove-ExpiredCertificate @argument)
+        $deleted.Count | Should -Be 2
+        foreach ($row in $deleted) { $row.Backup | Should -Exist }
+        foreach ($file in 'first.pem','third.pem') { "$scan/$file" | Should -Not -Exist }
+        foreach ($file in 'protected.pem','added.pem') { "$scan/$file" | Should -Exist }
+    }
+
+    It 'offers no selection when every certificate is protected or the scan is empty' {
+        Mock Write-Host {}
+        Mock Read-ToolboxLine { 'All' }
+        Read-CertificateSelection (Get-CertificateRemovalPlan -Path $scan) | Should -BeNullOrEmpty
+        $rootPem | Set-Content -LiteralPath "$scan/authority.crt"
+        Read-CertificateSelection (Get-CertificateRemovalPlan -Path $scan) | Should -BeNullOrEmpty
+        Should -Invoke Read-ToolboxLine -Exactly -Times 2 -ParameterFilter { $Prompt -like '*Press Enter to go back*' }
+    }
+
+    It 'allows cancellation, rejects mixed selections and requires RUN even after All' {
         $expiredPem | Set-Content -LiteralPath "$scan/old.pem"
         function Get-CertificateCleanupPath { $scan }
         $script:answers = [Collections.Generic.Queue[string]]::new()
@@ -167,12 +201,17 @@ Describe 'Certificate files and guided cleanup' {
         $fields[0].Mandatory | Should -BeFalse
         $fields[0].Default | Should -Be @($scan)
         (Get-Command Remove-ExpiredCertificate).Parameters.Path.Attributes.Mandatory | Should -Contain $true
-        foreach ($answer in '', $backup, '', '', $backup, '0', '1,1', 'all', '1', 'run', '') { $script:answers.Enqueue($answer) }
-        Invoke-ToolboxMenuTool $tool
-        Invoke-ToolboxMenuTool $tool
-        $script:answers.Count | Should -Be 0
-        "$scan/old.pem" | Should -Exist
-        $backup | Should -Not -Exist
+        foreach ($attempt in @(
+            @('', $backup, ''),
+            @('', $backup, '0', '1,1', 'All,1', '1', 'run', ''),
+            @('', $backup, 'all', '', '')
+        )) {
+            foreach ($answer in $attempt) { $script:answers.Enqueue($answer) }
+            Invoke-ToolboxMenuTool $tool
+            $script:answers.Count | Should -Be 0
+            "$scan/old.pem" | Should -Exist
+            $backup | Should -Not -Exist
+        }
         foreach ($answer in '', $backup, '1', 'RUN', '') { $script:answers.Enqueue($answer) }
         Invoke-ToolboxMenuTool $tool
         $script:answers.Count | Should -Be 0

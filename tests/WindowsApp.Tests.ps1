@@ -130,7 +130,7 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             }
             Invoke-SmokeClick $ui.RunButton
             $observations.EmptyScan = $null -ne $script:PreparedArgument -and $ui.CertificateHeading.Text -match 'No expired' -and
-                -not $ui.ReviewButton.IsEnabled -and $null -eq $script:PendingArgument
+                -not $ui.ReviewButton.IsEnabled -and -not $ui.SelectAllCertificatesButton.IsEnabled -and $null -eq $script:PendingArgument
             Invoke-SmokeClick $ui.BackButton
             $script:TestPlan.Candidates = @(
                 [pscustomobject]@{ Number = 1; Display = '1. Protected'; CanDelete = $false }
@@ -141,14 +141,17 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             $boxes = $ui.CertificateChoices.Children
             $observations.CertificateReview = $boxes.Count -eq 3 -and -not $boxes[0].IsEnabled -and $boxes[1].IsEnabled -and
                 $true -notin $boxes.IsChecked -and -not $ui.ReviewButton.IsEnabled -and $ui.FormScroll.Visibility -eq 'Collapsed'
-            $boxes[1].IsChecked = $true
+            Invoke-SmokeClick $ui.SelectAllCertificatesButton
+            $observations.CertificateAll = $ui.SelectAllCertificatesButton.IsEnabled -and $ui.SelectAllCertificatesButton.Content -eq 'Select all eligible (2)' -and
+                -not $boxes[0].IsChecked -and $boxes[1].IsChecked -and $boxes[2].IsChecked -and $ui.ReviewButton.IsEnabled -and $null -eq $script:PendingArgument
             Invoke-SmokeClick $ui.BackButton
             $observations.ScanCancelled = $null -eq $script:CertificatePlan -and $boxes.Count -eq 0 -and $ui.FormScroll.Visibility -eq 'Visible'
             Invoke-SmokeClick $ui.RunButton
             $boxes[1].IsChecked = $true
             $boxes[1].IsChecked = $false
             $observations.ClearedSelection = -not $ui.ReviewButton.IsEnabled
-            $boxes[1].IsChecked = $true
+            Invoke-SmokeClick $ui.SelectAllCertificatesButton
+            $boxes[2].IsChecked = $false
             $observations.ReviewEnabled = $ui.ReviewButton.IsEnabled
             Invoke-SmokeClick $ui.ReviewButton
             $observations.CertificatePending = $script:PendingArgument.Selected -join ','
@@ -248,6 +251,7 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
 
     It 'reviews only selected certificates and clears the review when cancelled' {
         $observed.CertificateReview | Should -BeTrue
+        $observed.CertificateAll | Should -BeTrue
         $observed.ScanCancelled | Should -BeTrue
         $observed.ClearedSelection | Should -BeTrue
         $observed.ReviewEnabled | Should -BeTrue

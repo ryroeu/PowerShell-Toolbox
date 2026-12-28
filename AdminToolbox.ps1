@@ -14667,16 +14667,18 @@ function Read-CertificateSelection {
     foreach ($row in $Plan.Candidates) {
         Write-Host "`n$($row.Display)" -ForegroundColor $(if ($row.CanDelete) { 'White' } else { 'Yellow' })
     }
-    if ($true -notin $Plan.Candidates.CanDelete) {
+    $eligible = @($Plan.Candidates | Where-Object CanDelete)
+    if (-not $eligible.Count) {
         $message = if ($Plan.Candidates) { 'All expired certificates are protected.' } else { 'No expired certificates found.' }
         $null = Read-ToolboxLine "$message Press Enter to go back"
         return
     }
     while ($true) {
-        $answer = Read-ToolboxLine 'Numbers to delete (for example 1,3), or press Enter to cancel'
+        $answer = Read-ToolboxLine "Numbers to delete (e.g. 1,3), All ($($eligible.Count) eligible), or Enter to cancel"
         if (-not $answer -or $answer -eq 'cancel') { return }
         try {
-            if ($answer -notmatch '^[0-9]+(\s*,\s*[0-9]+)*$') { throw 'Enter certificate numbers separated by commas.' }
+            if ($answer -eq 'All') { return Complete-CertificateRemovalPlan -Plan $Plan -Number $eligible.Number }
+            if ($answer -notmatch '^[0-9]+(\s*,\s*[0-9]+)*$') { throw 'Enter All or certificate numbers separated by commas.' }
             return Complete-CertificateRemovalPlan -Plan $Plan -Number ($answer -split '\s*,\s*')
         }
         catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
