@@ -2,7 +2,7 @@
 
 [Get started](https://pwshtoolbox.com/) · [Functions](https://pwshtoolbox.com/functions/) · [Status](https://pwshtoolbox.com/status/) · [Windows Server results](#windows-server-2025)
 
-The toolbox offers 255 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
+The toolbox offers 256 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
 There are two ways to use it, with the same tools in both:
 
@@ -70,7 +70,7 @@ Every tool has one of three risk levels:
 | Level | Tools | In the terminal menu | In the app |
 | --- | --- | --- | --- |
 | Read | 119 | Runs straight away. | Runs straight away. |
-| Change | 89 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
+| Change | 90 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
 | Disruptive | 47 | Marked `!`. Shows a warning and asks you to type `RUN` in capitals. | Marked "disruptive". **Go ahead** only works after you type `RUN` in capitals. |
 
 Disruptive tools can delete data, lock people out or cut a connection. Read the warning first, because many of these changes cannot be undone.
@@ -80,6 +80,27 @@ Read tools may save reports or backups. The optional Microsoft Update registrati
 ### Optional audit log
 
 Start either interface with `-AuditDirectory` and an existing folder you control, for example `./AdminToolbox.ps1 -AuditDirectory C:\Admin\Logs`. Each session writes a JSON Lines file. Match start and finish records by `RunId`. Records include the time, local user, machine, interface, tool, risk, execution state and row count. The log omits arguments, results and error messages. Direct function calls bypass this log. A finished command can still have failures in individual rows.
+
+## Network time
+
+Open **System settings → Date and time** in either interface. **Time source** shows the configured servers and the active source when available. **Set time servers** asks for the computer's region and provider, or accepts **Custom** DNS names and IP addresses. The preview shows the selected servers. Changing the source leaves the time zone alone.
+
+| Region | Time services |
+| --- | --- |
+| North America | [United States (NIST)](https://tf.nist.gov/tf-cgi/servers.cgi), [Canada (NRC)](https://nrc.canada.ca/en/node/1319) |
+| Europe | [Germany (PTB)](https://www.ptb.de/cms/ptb/fachabteilungen/abt9/gruppe-95/ref-952/zeitsynchronisation-von-rechnern-mit-hilfe-des-network-time-protocol-ntp.html), [United Kingdom (NPL)](https://www.npl.co.uk/products-services/time-frequency/network-time-protocol/user-guide) |
+| Asia | [Japan (NICT)](https://www.nict.go.jp/sts/ntp.html) |
+| Australia and Oceania | [Community NTP Pool](https://www.ntppool.org/en/zone/oceania), [New Zealand (MSL, NZ networks only)](https://www.measurement.govt.nz/about-us/official-new-zealand-time/about-time) |
+| South America | [Brazil (NTP.br)](https://www.ntp.br/conteudo/estrutura/) |
+| Africa | [South Africa (SANReN research network)](https://time-dev.sanren.ac.za/) |
+
+[Australia's NMI](https://www.industry.gov.au/national-measurement-institute/nmi-services/physical-measurement-services/time-and-frequency-services) requires registration and a static IP. Registered users can enter their assigned servers under **Custom**. No region is preselected and the toolbox does no location lookup.
+
+After dot-sourcing, use `Get-TimeSource` to inspect the current settings. Run `Set-TimeSource` to choose interactively, `Set-TimeSource -Location 'North America' -Provider 'United States (NIST)'` to select NIST directly, or `Set-TimeSource -TimeServer 'ntp.example.org'` with your own host. **Synchronize the clock now** (`Sync-ComputerTime`) uses the current source, even on a domain member. Both changes require elevation. The clock may jump or adjust gradually. Check the returned status before assuming a fresh synchronization succeeded.
+
+- **Windows** uses Windows Time. The setter also requests a sync. It respects Group Policy and protects domain time. The only domain exception is the forest root PDC emulator with `-Reliable` and the ActiveDirectory module.
+- **Linux** needs one active systemd-managed time service, either systemd-timesyncd or chrony 4.x. The setter writes a timesyncd drop-in or replaces ordinary server and pool entries in the main chrony configuration, then restarts the service. It stops on conflicting sources. A manual sync restarts timesyncd or requests a fresh chrony measurement.
+- **macOS** uses one server, the first listed for a regional provider. The setter enables automatic time with `systemsetup`. A manual sync uses `sntp` once. Standard users can inspect configured servers. Run as root to check whether automatic time is enabled.
 
 ## Windows Server workflows
 
@@ -138,9 +159,9 @@ Rename-CloudUser @parameters
 
 | Platform | Tools |
 | --- | --- |
-| Windows | 255 |
-| Linux | 71 |
-| macOS | 70 |
+| Windows | 256 |
+| Linux | 74 |
+| macOS | 73 |
 
 These counts describe the platforms listed in the catalog. The [test history by function](https://pwshtoolbox.com/status/) shows which platforms and options were exercised. Tools that cannot run in your session stay in the list in gray, with the reason, such as "needs Windows" or "needs an administrator". Some Windows tools also need a particular edition, a server role or a domain.
 
@@ -156,7 +177,7 @@ The last column counts the tools also listed for Linux. macOS has the same ones,
 | Monitoring and event logs | 10 | Pending restarts, disk space, event logs, email alerts | 1 |
 | Files and folders | 9 | Find duplicates, compare CSV files, rename in bulk, delete temporary files | 8 |
 | Users and profiles | 7 | Local accounts, signed-in users, user profiles | 0 |
-| System settings | 22 | Registry values, time, Windows features and capabilities, RSAT, Store apps, restarts | 1 |
+| System settings | 23 | Registry values, time, Windows features and capabilities, RSAT, Store apps, restarts | 4 |
 | Windows Update | 6 | Find and install updates, repair Windows Update, update an offline image | 0 |
 | PowerShell modules | 9 | Install and clean up modules, update PowerShell, execution policy | 5 |
 | Remote management | 9 | PowerShell remoting, Remote Desktop, SSH, copy files to computers | 0 |
@@ -199,7 +220,7 @@ The names in quotes are tools in the toolbox, so you can search for them there. 
 
 ## Permissions
 
-- **Administrator:** 93 tools need an administrator session on Windows. Five of them also run on Linux and macOS, where they need root.
+- **Administrator:** 94 tools need an administrator session on Windows. Seven of them also run on Linux and macOS, where they need root.
 - **Remote computers:** 45 tools can work on other computers. Many of them need PowerShell remoting to be on there and an account that is allowed to use it. "Turn on PowerShell remoting" sets it up on the computer you run it on.
 - **Active Directory:** your account, or one you enter, needs rights for the task. Moving the schema role needs Schema Admins. Moving the naming role and authorizing a DHCP server need Enterprise Admins. Preparing the forest for a newer Windows Server needs both groups.
 - **Google location lookup:** "Find this computer's location" needs your own Google API key with the Geolocation API turned on.

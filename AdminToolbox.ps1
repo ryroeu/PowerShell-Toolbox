@@ -3443,52 +3443,460 @@ function Set-ComputerTimeZone {
     }
 }
 
-function Get-TimeSource {
-    <#
-    .SYNOPSIS
-        Shows where this Windows computer gets its time from and when it last did.
-    #>
-    [CmdletBinding()]
-    param()
+function Get-LinuxTimeService {
+    # Query loaded units once. Debian and Red Hat use different names for chrony.
+    $units = Invoke-UnixTool systemctl list-units, '--type=service', '--state=active', '--no-legend', '--plain', '--no-pager'
+    $active = @(foreach ($line in $units) {
+        if ($line -match '^\s*(chrony|chronyd|systemd-timesyncd|ntp|ntpd|ntpsec|openntpd)\.service\s') { $Matches[1] }
+    })
+    if ($active.Count -ne 1 -or $active[0] -notin 'chrony', 'chronyd', 'systemd-timesyncd') {
+        throw 'This tool needs one active time service managed by systemd. Use chrony or systemd-timesyncd.'
+    }
+    $active[0]
+}
 
+function Get-LinuxTimeSource {
+    $service = Get-LinuxTimeService
+    $source = $null
+    if ($service -eq 'systemd-timesyncd') {
+        $settings = @{}
+        foreach ($line in Invoke-UnixTool timedatectl show-timesync) {
+            if ($line -match '^(\w+)=(.*)$') { $settings[$Matches[1]] = $Matches[2] }
+        }
+        $servers = @($settings.RuntimeNTPServers, $settings.LinkNTPServers, $settings.SystemNTPServers | Where-Object { $_ })
+        if (-not $servers) { $servers = $settings.FallbackNTPServers }
+        $servers = $servers -split '\s+'
+        $source = if ($settings.ServerName) { $settings.ServerName } else { $settings.ServerAddress }
+        $synced = Invoke-UnixTool timedatectl show, '--property=NTPSynchronized', '--value'
+        $status = "System clock synchronized: $synced"
+    }
+    else {
+        # -N preserves configured names, including pool names. The star marks the selected source.
+        $servers = foreach ($line in Invoke-UnixTool chronyc '-N', '-c', sources, '-a') {
+            if ($line -match '^[\^=#],(.),([^,]+),') {
+                if ($Matches[1] -eq '*') { $source = $Matches[2] }
+                $Matches[2]
+            }
+        }
+        $status = (Invoke-UnixTool chronyc '-n', tracking) -join [Environment]::NewLine
+    }
+    [pscustomobject]@{
+        Service  = $service
+        Mode     = 'NTP'
+        Servers  = ($servers | Select-Object -Unique) -join ', '
+        Source   = $source
+        TimeZone = (Get-TimeZone).Id
+        Status   = $status
+    }
+}
+
+function Get-LinuxTimePath {
+    param([string]$Service)
+
+    if ($Service -eq 'systemd-timesyncd') { return '/etc/systemd/timesyncd.conf.d/90-powershell-toolbox.conf' }
+    $processId = Invoke-UnixTool systemctl show, $Service, '--property=MainPID', '--value'
+    $arguments = [IO.File]::ReadAllText("/proc/$processId/cmdline") -split "\x00"
+    $paths = @('/etc/chrony.conf', '/etc/chrony/chrony.conf' | Where-Object { [IO.File]::Exists($_) })
+    if ($arguments -cmatch '^-f' -or $paths.Count -ne 1) {
+        throw 'Cannot identify a single standard chrony configuration. Check the service settings and its -f option.'
+    }
+    $paths[0]
+}
+
+function Set-LinuxTimeSource {
+    param([Parameter(Mandatory)][ValidatePattern('\A[A-Za-z0-9.:-]+\z')][string[]]$TimeServer)
+
+    $service = Get-LinuxTimeService
+    $path = Get-LinuxTimePath $service
+    if ([IO.FileInfo]::new($path).LinkTarget) { throw "Cannot replace a symbolic link at $path." }
+    $exists = [IO.File]::Exists($path)
+    $original = if ($exists) { [IO.File]::ReadAllText($path) } else { '' }
+    $marker = '# Managed by PowerShell-Toolbox'
+    $timesyncd = $service -eq 'systemd-timesyncd'
+    if ($timesyncd) {
+        if ($exists -and -not $original.StartsWith("$marker`n")) { throw "An unmanaged file already exists at $path." }
+        if ((Invoke-UnixTool timedatectl show-timesync) -match '^(Link|Runtime)NTPServers=\S') {
+            throw 'Network or runtime settings supply other NTP servers. Review them before changing the time source.'
+        }
+        $content = "$marker`n[Time]`nNTP=`nNTP=$($TimeServer -join ' ')`n"
+        if ($TimeServer -match '(?:^|\.)(nist\.gov|nict\.jp)\.?$') { $content += "PollIntervalMinSec=256`n" }
+        $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
+    }
+    else {
+        # Keep previous servers as comments. Only replace ordinary NTP sources in the main file.
+        if ($original -match '(?im)^\s*(server|pool)\s+\S+[^\n]*\s(nts|key|trust|require|noselect)\b') {
+            throw "Review the authentication or source selection policy in $path before changing servers."
+        }
+        $content = $original -replace '(?m)^# Managed by PowerShell-Toolbox\n(server [a-zA-Z0-9.:-]+( minpoll 8)?\n)+# End of Toolbox servers\n', ''
+        $content = $content -replace '(?im)^([ \t]*(?:server|pool)\s+)', '# Previous source: $1'
+        $content = $content.TrimEnd() + "`n$marker`n"
+        foreach ($name in $TimeServer) {
+            $poll = if ($name -match '(?:^|\.)(nist\.gov|nict\.jp)\.?$') { ' minpoll 8' }
+            $content += "server $name$poll`n"
+        }
+        $content += "# End of Toolbox servers`n"
+    }
+
+    # Stage beside the target, preserving permissions and SELinux labels on existing files.
+    $stage = "$path.$([guid]::NewGuid()).tmp"
+    $backup = "$stage.bak"
+    try {
+        if ($exists) { $null = Invoke-UnixTool cp '--preserve=all', '--', $path, $stage }
+        [IO.File]::WriteAllText($stage, $content)
+        if (-not $timesyncd) {
+            # -p checks syntax and expands include/confdir. Sourcedir files are loaded separately.
+            $config = @(Invoke-UnixTool chronyd '-p', '-f', $stage)
+            if (($config -match '^(server|pool|peer|refclock)\s').Count -ne $TimeServer.Count -or $config -match '^authselectmode require$') {
+                throw 'Chrony has other sources or requires authentication. Review the additional configuration first.'
+            }
+            foreach ($line in $config -match '^sourcedir ') {
+                foreach ($folder in ($line -split '\s+' | Select-Object -Skip 1)) {
+                    if ([IO.Directory]::Exists($folder) -and (Get-ChildItem -LiteralPath $folder -Filter '*.sources' -File -ErrorAction Stop |
+                            Select-String -Pattern '^\s*(server|pool|peer)\s' -Quiet -ErrorAction Stop)) {
+                        throw "Chrony also loads sources from $folder. Review these before changing servers."
+                    }
+                }
+            }
+        }
+        if ($exists) { [IO.File]::Replace($stage, $path, $backup) }
+        else { [IO.File]::Move($stage, $path) }
+        try {
+            $null = Invoke-UnixTool systemctl restart, $service
+            # chronyc can briefly return no names or a placeholder while chronyd is starting.
+            # Retry the local status query only. Do not send additional NTP requests.
+            for ($attempt = 0; $attempt -lt 3; $attempt++) {
+                if ($attempt) { Start-Sleep -Milliseconds 250 }
+                $result = Get-LinuxTimeSource
+                $loaded = $result.Servers -split ', '
+                if ($timesyncd -or ($result.Servers -and '?' -notin $loaded)) { break }
+            }
+            if ($result.Service -ne $service -or (Compare-Object $TimeServer $loaded)) {
+                throw 'The service did not load the requested time servers.'
+            }
+        }
+        catch {
+            if ($exists) { [IO.File]::Move($backup, $path, $true) }
+            else { [IO.File]::Delete($path) }
+            $null = Invoke-UnixTool systemctl restart, $service
+            throw
+        }
+        if ($exists) { [IO.File]::Delete($backup) }
+        $result
+    }
+    finally { [IO.File]::Delete($stage) }
+}
+
+function Sync-LinuxComputerTime {
+    $service = Get-LinuxTimeService
+    $result = 'Requested. A fresh synchronization has not yet been verified.'
+    if ($service -eq 'systemd-timesyncd') {
+        $null = Invoke-UnixTool systemctl restart, $service
+        # A pre-existing NTPSynchronized flag can survive a restart. Look for an accepted
+        # response in the new daemon's own packet counters before claiming a fresh sync.
+        for ($i = 0; $i -lt 6; $i++) {
+            $message = Invoke-UnixTool timedatectl show-timesync, '--property=NTPMessage', '--value'
+            if ($message -match '\bIgnored=no\b' -and $message -match '\bPacketCount=[1-9]') {
+                $result = 'systemd-timesyncd accepted a fresh time measurement.'
+                break
+            }
+            if ($i -lt 5) { Start-Sleep -Milliseconds 500 }
+        }
+    }
+    else {
+        # One fresh measurement. 'makestep' would apply an old correction and can jump the clock.
+        $null = Invoke-UnixTool chronyc burst, '1/1'
+    }
+    Get-LinuxTimeSource | Add-Member -NotePropertyName SyncResult -NotePropertyValue $result -PassThru
+}
+
+function Get-WindowsTimePolicy {
+    # Policy can override the local service settings even on workgroup computers.
+    $root = 'HKLM:\SOFTWARE\Policies\Microsoft\W32Time'
+    $policy = @{}
+    foreach ($path in "$root\Parameters", "$root\TimeProviders\NtpClient") {
+        if (Test-Path -LiteralPath $path -ErrorAction Stop) {
+            $values = Get-ItemProperty -LiteralPath $path -ErrorAction Stop
+            foreach ($name in 'Type', 'NtpServer', 'Enabled') {
+                if ($null -ne $values.$name) { $policy[$name] = $values.$name }
+            }
+        }
+    }
+    $policy
+}
+
+function Get-WindowsTimeSource {
     $settings = Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Parameters' -ErrorAction Stop
+    $policy = Get-WindowsTimePolicy
+    $type = $policy.Type ?? $settings.Type
+    $servers = $policy.NtpServer ?? $settings.NtpServer
     $service = Get-Service -Name W32Time -ErrorAction Stop
-    $status = if ($service.Status -eq 'Running') { try { Invoke-NativeTool w32tm.exe '/query', '/status' } catch { $null } }
+    $source = $null
+    $status = 'Windows Time is not running.'
+    if ($service.Status -eq 'Running') {
+        # The source query works without parsing localized labels from the status report.
+        try { $source = (Invoke-NativeTool w32tm.exe '/query', '/source' | Out-String).Trim() -replace ',0x[0-9a-f]+$', '' }
+        catch { $source = $null }
+        try { $status = Invoke-NativeTool w32tm.exe '/query', '/status' }
+        catch { $status = $_.Exception.Message }
+    }
     [pscustomobject]@{
         Service  = "$($service.Status)"
-        Mode     = switch ($settings.Type) { 'NTP' { 'Fixed servers' } 'NT5DS' { 'Domain' } 'AllSync' { 'Domain and fixed servers' } 'NoSync' { 'Off' } default { $settings.Type } }
-        Servers  = ("$($settings.NtpServer)" -split ' ' | ForEach-Object { ($_ -split ',')[0] } | Where-Object { $_ }) -join ', '
+        Mode     = switch ($type) { 'NTP' { 'Fixed servers' } 'NT5DS' { 'Domain' } 'AllSync' { 'Domain and fixed servers' } 'NoSync' { 'Off' } default { $type } }
+        Servers  = ("$servers" -split '\s+' | ForEach-Object { ($_ -split ',')[0] } | Where-Object { $_ }) -join ', '
+        Source   = $source
         TimeZone = (Get-TimeZone).Id
         Status   = ($status | Where-Object { $_ }) -join [Environment]::NewLine
     }
 }
 
+function Set-WindowsTimeSource {
+    param([string[]]$TimeServer, [switch]$Reliable)
+
+    $system = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop
+    if ($system.PartOfDomain -isnot [bool] -or $null -eq $system.DomainRole) {
+        throw 'Cannot verify domain membership. The Windows time source was left unchanged.'
+    }
+    if ($system.PartOfDomain) {
+        if ($system.DomainRole -ne 5 -or -not $Reliable) {
+            throw 'Keep domain time on this computer. Only the forest root PDC emulator can use -Reliable to set external time servers.'
+        }
+        $domain = Get-ADDomain -Current LocalComputer -ErrorAction Stop
+        if (-not $domain.DNSRoot -or $domain.DNSRoot -ne $domain.Forest -or $domain.PDCEmulator -ne "$($system.DNSHostName).$($system.Domain)") {
+            throw 'This computer could not be verified as the forest root PDC emulator.'
+        }
+    }
+    elseif ($Reliable -or $system.DomainRole -notin 0, 2) {
+        throw 'Only the forest root PDC emulator can use -Reliable. Other domain computers must keep domain time.'
+    }
+    $policy = Get-WindowsTimePolicy
+    if ($policy.ContainsKey('Type') -or $policy.ContainsKey('NtpServer') -or $policy.Enabled -eq 0) {
+        throw 'Group Policy controls the Windows NTP client. Review the policy before changing time servers.'
+    }
+
+    # The 0x8 flag makes Windows ask as a client, which public time servers expect.
+    $servers = ($TimeServer | ForEach-Object { "$_,0x8" }) -join ' '
+    if ((Get-Service -Name W32Time -ErrorAction Stop).Status -ne 'Running') { Start-Service -Name W32Time -ErrorAction Stop }
+    $options = @('/config', "/manualpeerlist:$servers", '/syncfromflags:manual')
+    if ($Reliable) { $options += '/reliable:yes' }
+    $null = Invoke-NativeTool w32tm.exe ($options + '/update')
+    Restart-Service -Name W32Time -ErrorAction Stop
+    try { $null = Invoke-NativeTool w32tm.exe '/resync' }
+    catch { Write-Warning "The servers are saved, but the first update did not work yet. $($_.Exception.Message)" }
+    Get-WindowsTimeSource
+}
+
+function Sync-WindowsComputerTime {
+    if ((Get-Service -Name W32Time -ErrorAction Stop).Status -ne 'Running') { Start-Service -Name W32Time -ErrorAction Stop }
+    $response = Invoke-NativeTool w32tm.exe '/resync'
+    $report = Get-WindowsTimeSource
+    $report | Add-Member -NotePropertyName SyncResult -NotePropertyValue (($response -join ' ').Trim()) -PassThru
+}
+
+# A choice is always explicit. Community pools are never a default or a silent fallback.
+$script:TimeSources = [ordered]@{
+    'North America' = [ordered]@{
+        'United States (NIST)' = 'time.nist.gov'
+        'Canada (NRC)' = 'time.nrc.ca'
+    }
+    'Europe' = [ordered]@{
+        'Germany (PTB)' = 'ptbtime1.ptb.de', 'ptbtime2.ptb.de', 'ptbtime4.ptb.de'
+        'United Kingdom (NPL)' = 'ntp1.npl.co.uk', 'ntp4.npl.co.uk', 'ntp5.npl.co.uk'
+    }
+    'Asia' = [ordered]@{
+        'Japan (NICT)' = 'ntp.nict.jp'
+    }
+    'Australia and Oceania' = [ordered]@{
+        'Oceania (community NTP Pool)' = 'oceania.pool.ntp.org'
+        'New Zealand (MSL, NZ networks only)' = 'pool.msltime.measurement.govt.nz'
+    }
+    'South America' = [ordered]@{
+        'Brazil (NTP.br)' = 'a.ntp.br', 'b.ntp.br', 'c.ntp.br'
+    }
+    'Africa' = [ordered]@{
+        'South Africa (SANReN research network)' = 'tick.sanren.ac.za', 'tock.sanren.ac.za'
+    }
+}
+
+function Assert-TimeServerName {
+    param([string]$Name)
+
+    # The same value may become an argument to sntp or a line in a daemon configuration.
+    $valid = $Name -cmatch '\A[A-Za-z0-9:][A-Za-z0-9.:-]{0,253}\z'
+    if ($valid -and ($Name.Contains(':') -or $Name -match '^[0-9.]+$')) {
+        $ip = $null
+        $valid = [ipaddress]::TryParse($Name, [ref]$ip) -and ($Name.Contains(':') -or "$ip" -eq $Name)
+    }
+    elseif ($valid) {
+        $valid = $Name -match '\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.?\z'
+    }
+    if (-not $valid) { throw 'Enter a time server DNS name or a complete IPv4 or IPv6 address, without a port or options.' }
+}
+
+function Resolve-TimeServer {
+    param([string]$Location, [string]$Provider, [string[]]$TimeServer)
+
+    if ($Location -and $Location -ne 'Custom') {
+        if ($TimeServer) { throw 'Use Custom for your own NTP servers, or choose a regional provider.' }
+        $region = $script:TimeSources[$Location]
+        if (-not $region -or -not $region.Contains($Provider)) { throw "Choose a provider for $Location. Available options include $($region.Keys -join ', ')." }
+        $TimeServer = @($region[$Provider])
+        # systemsetup accepts one server. Never silently truncate a custom list.
+        if ($IsMacOS) { $TimeServer = @($TimeServer[0]) }
+    }
+    elseif ($Provider -or -not $TimeServer) { throw 'Choose a location and provider, or enter your own NTP servers with -TimeServer.' }
+    if ($IsMacOS -and $TimeServer.Count -gt 1) { throw 'macOS accepts one network time server. Enter one name or address.' }
+    foreach ($name in $TimeServer) { Assert-TimeServerName $name }
+    $TimeServer
+}
+
+function Get-MacTimeSource {
+    # systemsetup requires root even for queries. timed documents /etc/ntp.conf as its configuration.
+    $mode = 'Unknown'
+    if (Test-ToolboxAdministrator) {
+        $setting = (Invoke-UnixTool /usr/sbin/systemsetup '-getusingnetworktime') -join ' '
+        $server = (Invoke-UnixTool /usr/sbin/systemsetup '-getnetworktimeserver') -join ' '
+        if ($setting -notmatch 'Network Time:\s*(On|Off)\b') { throw "Cannot read automatic time settings. $setting" }
+        $mode = $Matches[1]
+        if ($server -notmatch 'Network Time Server:\s*(\S+)\s*$') { throw "Cannot read the network time server. $server" }
+        $servers = $Matches[1]
+        $status = "Automatic network time is $mode. macOS does not report the last sync through systemsetup."
+    }
+    else {
+        $servers = @(foreach ($line in Get-Content -LiteralPath /etc/ntp.conf -ErrorAction SilentlyContinue) {
+            if ($line -match '^\s*server\s+(\S+)') { $Matches[1] }
+        }) -join ', '
+        $status = 'Showing the configured servers from /etc/ntp.conf. Run as root to check whether network time is enabled.'
+    }
+    $service = 'Unknown'
+    try {
+        $details = Invoke-UnixTool /bin/launchctl print, 'system/com.apple.timed'
+        if (($details -join " ") -match '\bstate = (\w+)') { $service = $Matches[1] }
+    }
+    catch { $service = 'Unavailable' }
+    [pscustomobject]@{
+        Service  = "timed ($service)"
+        Mode     = $mode
+        Servers  = $servers
+        Source   = $null
+        TimeZone = (Get-TimeZone).Id
+        Status   = $status
+    }
+}
+
+function Set-MacTimeSource {
+    param([string]$TimeServer)
+
+    $before = Get-MacTimeSource
+    Assert-TimeServerName $before.Servers
+    try {
+        $null = Invoke-UnixTool /usr/sbin/systemsetup '-setnetworktimeserver', $TimeServer
+        $null = Invoke-UnixTool /usr/sbin/systemsetup '-setusingnetworktime', 'on'
+        $after = Get-MacTimeSource
+        if ($after.Servers -ne $TimeServer -or $after.Mode -ne 'On') { throw 'macOS did not retain the requested network time settings.' }
+        $after
+    }
+    catch {
+        $null = Invoke-UnixTool /usr/sbin/systemsetup '-setnetworktimeserver', $before.Servers
+        $null = Invoke-UnixTool /usr/sbin/systemsetup '-setusingnetworktime', $before.Mode.ToLowerInvariant()
+        throw
+    }
+}
+
+function Sync-MacComputerTime {
+    $report = Get-MacTimeSource
+    Assert-TimeServerName $report.Servers
+    # Ask once. sntp adjusts small offsets gradually and can step larger ones.
+    $reply = (Invoke-UnixTool /usr/bin/sntp '-sS', '-n', '1', '-t', '10', $report.Servers) -join ' '
+    if ($reply -notmatch '[+-]?\d+[.,]\d+\s+\+/-' -or $reply -match 'failed|denied|not permitted') {
+        throw "sntp did not confirm a usable measurement from $($report.Servers). $reply"
+    }
+    $report | Add-Member -NotePropertyName SyncResult -NotePropertyValue $reply.Trim() -PassThru
+}
+
+function Get-TimeSource {
+    <#
+    .SYNOPSIS
+        Shows the configured time servers, active source and synchronization status where the operating system reports them.
+    .DESCRIPTION
+        Reads Windows Time, macOS timed, or the active Linux chrony or systemd-timesyncd service.
+        On macOS, run as root to see whether automatic time is enabled. A configured server alone does not confirm synchronization.
+    #>
+    [CmdletBinding()]
+    param()
+
+    if ($IsWindows) { Get-WindowsTimeSource }
+    elseif ($IsMacOS) { Get-MacTimeSource }
+    else { Get-LinuxTimeSource }
+}
+
 function Set-TimeSource {
     <#
     .SYNOPSIS
-        Makes this Windows computer get its time from the servers you choose.
+        Sets automatic clock synchronization using a regional time service or your own NTP servers.
+    .DESCRIPTION
+        Run without arguments to choose a location and provider. Use -TimeServer to supply custom servers directly.
+        Requires administrator or root privileges. Windows domain members keep domain time. On Linux the existing
+        chrony or systemd-timesyncd service must be active. macOS uses the first server of a regional service.
+    .PARAMETER Location
+        Choose the computer's region, or Custom to enter your own NTP servers. This leaves the time zone unchanged.
+    .PARAMETER Provider
+        Choose a time service in the selected region. Australia's NMI requires registration and a static IP. Registered users can use Custom.
     .PARAMETER TimeServer
-        Time servers, such as time.windows.com or pool.ntp.org.
+        Custom DNS names or IP addresses. Enter one server on macOS.
     .PARAMETER Reliable
-        Announce this computer as a reliable time source. Only for the domain controller that leads the domain's time.
+        Windows only. Announce this computer as a reliable time source. Requires the forest root PDC emulator and the ActiveDirectory module.
+    .EXAMPLE
+        Set-TimeSource -Location 'North America' -Provider 'United States (NIST)'
+    .EXAMPLE
+        Set-TimeSource -TimeServer 'ntp.example.org'
     #>
-    [CmdletBinding()]
+    [CmdletBinding(PositionalBinding = $false)]
     param(
-        [Parameter(Mandatory)]
-        [ValidatePattern('^[A-Za-z0-9.:\-]+$', ErrorMessage = 'Enter server names or IP addresses.')]
+        [ValidateSet('North America', 'Europe', 'Asia', 'Australia and Oceania', 'South America', 'Africa', 'Custom')]
+        [string]$Location,
+
+        [ValidateNotNullOrEmpty()]
+        [string]$Provider,
+
+        [Parameter(Position = 0)]
+        [ValidateNotNullOrEmpty()]
         [string[]]$TimeServer,
 
         [switch]$Reliable
     )
 
-    # The 0x8 flag makes Windows ask as a client, which public time servers expect.
-    $servers = ($TimeServer | ForEach-Object { "$_,0x8" }) -join ' '
-    if ((Get-Service -Name W32Time).Status -ne 'Running') { Start-Service -Name W32Time -ErrorAction Stop }
-    $null = Invoke-NativeTool w32tm.exe '/config', "/manualpeerlist:$servers", '/syncfromflags:manual', "/reliable:$(if ($Reliable) { 'yes' } else { 'no' })", '/update'
-    Restart-Service -Name W32Time -ErrorAction Stop
-    try { $null = Invoke-NativeTool w32tm.exe '/resync' }
-    catch { Write-Warning "The servers are saved, but the first update did not work yet. $($_.Exception.Message)" }
-    Get-TimeSource
+    if ($Reliable -and -not $IsWindows) { throw '-Reliable applies only to a Windows forest root PDC emulator.' }
+    if (-not $Provider -and -not $TimeServer) {
+        $initial = [ordered]@{}
+        if ($Location) { $initial.Location = $Location }
+        if ($PSBoundParameters.ContainsKey('Reliable')) { $initial.Reliable = $Reliable }
+        $selection = Read-ToolboxArgument -Tool @{ Command = 'Set-TimeSource' } -Argument $initial
+        if ($null -eq $selection) { return }
+        return Set-TimeSource @selection
+    }
+    $servers = @(Resolve-TimeServer -Location $Location -Provider $Provider -TimeServer $TimeServer)
+    if (-not (Test-ToolboxAdministrator)) { throw 'Run PowerShell as an administrator or root to change time servers.' }
+    if ($IsWindows) { Set-WindowsTimeSource -TimeServer $servers -Reliable:$Reliable }
+    elseif ($IsMacOS) { Set-MacTimeSource -TimeServer $servers[0] }
+    else { Set-LinuxTimeSource -TimeServer $servers }
+}
+
+function Sync-ComputerTime {
+    <#
+    .SYNOPSIS
+        Requests a clock update from the configured time source without replacing the time servers.
+    .DESCRIPTION
+        Requires administrator or root privileges. Windows asks Windows Time to resynchronize. macOS uses sntp for a
+        one-time adjustment. Linux requests a fresh chrony measurement or restarts systemd-timesyncd. The clock may
+        change immediately or adjust gradually. A request can still be pending when the command returns.
+    #>
+    [CmdletBinding()]
+    param()
+
+    if (-not (Test-ToolboxAdministrator)) { throw 'Run PowerShell as an administrator or root to synchronize time.' }
+    if ($IsWindows) { Sync-WindowsComputerTime }
+    elseif ($IsMacOS) { Sync-MacComputerTime }
+    else { Sync-LinuxComputerTime }
 }
 
 function Set-HibernationState {
@@ -12194,11 +12602,15 @@ $script:ToolboxCatalog = @(
         Warning = 'This changes the partition table. Make sure there is a backup.'
     }
     @{ Command = 'Get-TimeSource'; Title = 'Time source'; Category = 'System settings'; Group = 'Date and time'
-        Platform = 'Windows'; Keywords = 'ntp w32time clock sync'
+        Platform = 'Windows', 'Linux', 'MacOS'; Keywords = 'ntp w32time chrony timesyncd timed clock sync'
     }
     @{ Command = 'Set-TimeSource'; Title = 'Set time servers'; Category = 'System settings'; Group = 'Date and time'
-        Platform = 'Windows'; Admin = $true; Risk = 'Change'; Keywords = 'ntp w32time clock sync'
-        Warning = 'Computers in a domain normally get their time from the domain. Only change this on the domain controller that leads the time, or on a computer outside a domain.'
+        Platform = 'Windows', 'Linux', 'MacOS'; Admin = $true; Risk = 'Change'; Keywords = 'ntp w32time chrony timesyncd timed clock sync location nist ptb npl nrc nict msl sanren'
+        Warning = 'This replaces the time servers and can change the clock. In a Windows domain, only the forest root PDC emulator can change sources.'
+    }
+    @{ Command = 'Sync-ComputerTime'; Title = 'Synchronize the clock now'; Category = 'System settings'; Group = 'Date and time'
+        Platform = 'Windows', 'Linux', 'MacOS'; Admin = $true; Risk = 'Change'; Keywords = 'ntp w32time chrony timesyncd timed sntp resync'
+        Warning = 'The clock may jump forward or backward, affecting logs and scheduled tasks. Linux may restart systemd-timesyncd.'
     }
     @{ Command = 'Set-ComputerTimeZone'; Title = 'Set the time zone'; Category = 'System settings'; Group = 'Date and time'
         Platform = 'Windows'; Admin = $true; Risk = 'Change'; Keywords = 'clock remote'
@@ -12931,6 +13343,7 @@ function Get-ToolboxParameter {
     foreach ($parameterAst in $ast.Body.ParamBlock.Parameters) {
         $name = $parameterAst.Name.VariablePath.UserPath
         if ($name -in 'ExpectedTenantId', 'ExpectedAccount', 'ExpectedCsvHash', 'ExpectedFileHash', 'ConvertToUtf8') { continue }
+        if ($Command -eq 'Set-TimeSource' -and $name -eq 'Reliable' -and -not $IsWindows) { continue }
         $metadata = $function.Parameters[$name]
         $default = $null
         $literal = $parameterAst.DefaultValue
@@ -12944,6 +13357,8 @@ function Get-ToolboxParameter {
         }
         $type = $metadata.ParameterType
         $choices = @($metadata.Attributes | Where-Object { $_ -is [ValidateSet] }).ValidValues
+        $timeInput = $Command -eq 'Set-TimeSource' -and $name -ne 'Reliable'
+        if ($timeInput -and $name -eq 'Provider') { $choices = @($script:TimeSources.Values | ForEach-Object { $_.Keys }) }
         [pscustomobject]@{
             Name        = $name
             Label       = ($name -creplace '(?<=[a-z])(?=[A-Z])', ' ' -creplace '(?<=[A-Z])(?=[A-Z][a-z])', ' ')
@@ -12956,7 +13371,7 @@ function Get-ToolboxParameter {
             elseif ($choices) { 'Choice' }
             else { 'Text' }
             Choices     = $choices
-            Mandatory   = @($metadata.Attributes | Where-Object { $_ -is [Parameter] -and $_.Mandatory }).Count -gt 0
+            Mandatory   = $timeInput -or @($metadata.Attributes | Where-Object { $_ -is [Parameter] -and $_.Mandatory }).Count -gt 0
             Default     = $default
             RemoteOnly  = $type -eq [pscredential] -and $function.Parameters.ContainsKey('ComputerName') -and
             ($name -eq 'LocalCredential' -or ($name -eq 'Credential' -and $Command -notin 'Join-ComputerToDomain', 'Join-ComputerToWorkgroup'))
@@ -13094,6 +13509,10 @@ function Get-ToolboxRunPlan {
     if ($Command -eq 'Set-DomainPasswordPolicy') {
         $summary = "Complexity enabled: $(-not $Argument.NoComplexity). Reversible password storage enabled: $([bool]$Argument.ReversibleEncryptionEnabled)."
     }
+    if ($Command -eq 'Set-TimeSource') {
+        $servers = Resolve-TimeServer -Location $Argument.Location -Provider $Argument.Provider -TimeServer $Argument.TimeServer
+        $summary = "The computer will use $($servers -join ', ') for network time."
+    }
     [pscustomobject]@{ Argument = $Argument; Summary = $summary }
 }
 
@@ -13197,13 +13616,21 @@ function Write-ToolboxHeader {
 
 function Read-ToolboxArgument {
     # Asks for each input of a tool. Returns the values the user entered, or nothing if they cancelled.
-    param([Parameter(Mandatory)][object]$Tool)
+    param([Parameter(Mandatory)][object]$Tool, [Collections.IDictionary]$Argument = [ordered]@{})
 
-    $argument = [ordered]@{}
     $parameters = @(Get-ToolboxParameter $Tool.Command)
     if ($parameters) { Write-Host "Press Enter to keep the value in [brackets]. Type 'cancel' to go back.`n" -ForegroundColor DarkGray }
 
     foreach ($parameter in $parameters) {
+        if ($argument.Contains($parameter.Name)) { continue }
+        if ($Tool.Command -eq 'Set-TimeSource') {
+            if ($parameter.Name -eq 'TimeServer' -and $argument.Location -ne 'Custom') { continue }
+            if ($parameter.Name -eq 'Provider') {
+                if ($argument.Location -eq 'Custom') { continue }
+                $parameter.Choices = @($script:TimeSources[$argument.Location].Keys)
+                $parameter.Validation = @([ValidateSet]::new([string[]]$parameter.Choices))
+            }
+        }
         if ($parameter.RemoteOnly -and -not $parameter.Mandatory) {
             $remote = @($argument.ComputerName | Where-Object { -not (Test-LocalComputerName $_) })
             if (-not $remote) { continue }
@@ -13216,7 +13643,8 @@ function Read-ToolboxArgument {
         }
         if ($parameter.Choices) {
             $number = 0
-            Write-Host ('  ' + (@($parameter.Choices | ForEach-Object { $number++; "$number = $_" }) -join '   '))
+            $separator = if ($Tool.Command -eq 'Set-TimeSource') { [Environment]::NewLine + '  ' } else { '   ' }
+            Write-Host ('  ' + (@($parameter.Choices | ForEach-Object { $number++; "$number = $_" }) -join $separator))
         }
 
         $prompt = switch ($parameter.Kind) {

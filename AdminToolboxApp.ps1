@@ -468,6 +468,21 @@ function Read-AppForm {
 }
 
 function Update-AppForm {
+    if ($script:Tool.Command -eq 'Set-TimeSource') {
+        $fields = @{}
+        foreach ($entry in $script:Inputs) { $fields[$entry.Parameter.Name] = $entry }
+        $location = $fields.Location.Control.SelectedItem
+        $regional = $location -and $location -ne 'Custom'
+        Set-AppVisible $fields.TimeServer.Panel ($location -eq 'Custom')
+        Set-AppVisible $fields.Provider.Panel $regional
+        if ($regional) {
+            $choices = @($script:TimeSources[$location].Keys)
+            if (($fields.Provider.Parameter.Choices -join '|') -ne ($choices -join '|')) {
+                $fields.Provider.Parameter.Choices = $choices
+                $fields.Provider.Control.ItemsSource = $choices
+            }
+        }
+    }
     # Only remoting credentials depend on ComputerName. Directory credentials also apply locally.
     $targets = @($script:Inputs | Where-Object { $_.Parameter.Name -eq 'ComputerName' })
     if ($targets) {
@@ -845,7 +860,8 @@ $ui.RunButton.Add_Click({
             Start-AppTool -Argument $argument -Prepare
         }
         else {
-            $plan = Get-ToolboxRunPlan -Command $script:Tool.Command -Argument $argument
+            try { $plan = Get-ToolboxRunPlan -Command $script:Tool.Command -Argument $argument -ErrorAction Stop }
+            catch { Add-AppMessage "Unable to prepare the command. $($_.Exception.Message)" -Kind Error; return }
             Show-AppConfirmation -Argument $plan.Argument -Summary $plan.Summary
         }
     })

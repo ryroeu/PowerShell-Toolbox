@@ -70,6 +70,28 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             $observations.Role = (Get-SmokeInput Role).Control.SelectedItem
             $observations.DiskDefault = (Get-SmokeInput DiskSizeGB).Control.Text
 
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Set-TimeSource')
+            $region = (Get-SmokeInput Location).Control
+            $provider = Get-SmokeInput Provider
+            $custom = Get-SmokeInput TimeServer
+            $observations.NoTimeDefault = $null -eq $region.SelectedItem -and $provider.Panel.Visibility -eq 'Collapsed' -and $custom.Panel.Visibility -eq 'Collapsed'
+            $region.SelectedItem = 'North America'
+            $provider.Control.SelectedItem = 'United States (NIST)'
+            $observations.NistPreview = $ui.CommandText.Text
+            $region.SelectedItem = 'Europe'
+            $observations.ProviderChanged = $provider.Panel.Visibility -eq 'Visible' -and $null -eq $provider.Control.SelectedItem -and
+                $provider.Control.Items.Contains('Germany (PTB)') -and -not $provider.Control.Items.Contains('United States (NIST)')
+            $provider.Control.SelectedItem = 'Germany (PTB)'
+            Invoke-SmokeClick $ui.RunButton
+            $observations.TimeConfirmation = $ui.ConfirmText.Text
+            Invoke-SmokeClick $ui.CancelButton
+            $region.SelectedItem = 'Custom'
+            $custom.Control.Text = 'time.example.org'
+            $observations.CustomVisible = $custom.Panel.Visibility -eq 'Visible' -and $provider.Panel.Visibility -eq 'Collapsed'
+            $observations.CustomPreview = $ui.CommandText.Text
+            $region.SelectedItem = 'Asia'
+            $observations.HiddenServer = $ui.CommandText.Text
+
             Show-AppTool ($script:Tools | Where-Object Command -EQ 'Restart-RemoteComputer')
             'first.invalid' | Set-Content -LiteralPath 'targets.txt'
             (Get-SmokeInput ComputerName).Control.Text = '@targets.txt'
@@ -120,6 +142,17 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
 
     It 'starts the worker in the same directory as the form' {
         $observed.WorkerPath | Should -Be $testLocation
+    }
+
+    It 'filters time providers by region and excludes hidden time source inputs' {
+        $observed.NoTimeDefault | Should -BeTrue
+        $observed.NistPreview | Should -Match 'United States \(NIST\)'
+        $observed.ProviderChanged | Should -BeTrue
+        $observed.TimeConfirmation | Should -Match 'ptbtime1\.ptb\.de'
+        $observed.CustomVisible | Should -BeTrue
+        $observed.CustomPreview | Should -Match 'time\.example\.org'
+        $observed.CustomPreview | Should -Not -Match 'Provider'
+        $observed.HiddenServer | Should -Not -Match 'TimeServer'
     }
 
     It 'preselects the effective list defaults and includes them in the command' {

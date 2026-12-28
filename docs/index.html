@@ -22,7 +22,7 @@
   <div class="intro">
     <div class="contain intro-inner">
       <h1>PowerShell Toolbox</h1>
-      <p class="description">Explore <span id="tool-total">255</span> PowerShell tools for system administration, Active Directory and Microsoft 365. Use the terminal on Windows, Linux or macOS, or open the Windows app.</p>
+      <p class="description">Explore <span id="tool-total">256</span> PowerShell tools for system administration, Active Directory and Microsoft 365. Use the terminal on Windows, Linux or macOS, or open the Windows app.</p>
     </div>
   </div>
   <nav class="tabs" aria-label="Page sections">
@@ -70,7 +70,7 @@ Get-Help Get-UptimeReport -Full</code></pre>
         <thead><tr><th scope="col">Risk</th><th scope="col" class="num">Tools</th><th scope="col">Menu and app behavior</th></tr></thead>
         <tbody>
           <tr><td><a href="functions/?risk=Read">Read</a></td><td class="num" data-risk="Read">119</td><td>Runs immediately. Some tools save reports or backups. Opting in to Microsoft Update registers the service without a prompt.</td></tr>
-          <tr><td><a class="Change" href="functions/?risk=Change">Change</a></td><td class="num" data-risk="Change">89</td><td>Shows a warning. Answer <code>y</code> in the terminal or select <strong>Go ahead</strong> in the app to continue.</td></tr>
+          <tr><td><a class="Change" href="functions/?risk=Change">Change</a></td><td class="num" data-risk="Change">90</td><td>Shows a warning. Answer <code>y</code> in the terminal or select <strong>Go ahead</strong> in the app to continue.</td></tr>
           <tr><td><a class="Disruptive" href="functions/?risk=Disruptive">Disruptive</a></td><td class="num" data-risk="Disruptive">47</td><td>Requires you to type <code>RUN</code> in capitals. These tools can delete data, lock users out or interrupt connectivity.</td></tr>
         </tbody>
       </table></div>
@@ -97,12 +97,12 @@ Get-Help Get-UptimeReport -Full</code></pre>
 
       <div class="prose">
         <h2>Platforms</h2>
-        <p>The catalog lists <span id="platform-counts">255 tools for Windows, 71 for Linux and 70 for macOS</span>. Both interfaces explain why a tool is unavailable in your session. Some Windows tools require a specific edition, server role or domain. Check <a href="status/">test history</a> for the platforms and options exercised.</p>
+        <p>The catalog lists <span id="platform-counts">256 tools for Windows, 74 for Linux and 73 for macOS</span>. Both interfaces explain why a tool is unavailable in your session. Some Windows tools require a specific edition, server role or domain. Check <a href="status/">test history</a> for the platforms and options exercised.</p>
         <p>The Windows Server 2025 lab ran <a href="status/?run=server">90 checks across 86 commands</a>. Review the <a href="status/?run=server&amp;text=Get-VirtualDiskHealth">virtual disk result</a> and <a href="status/?run=gaps">10 remaining gaps</a> before planning Hyper-V or domain recovery work.</p>
 
         <h2>Permissions</h2>
         <ul>
-          <li><strong>Administrator access.</strong> <span id="admin-count">93</span> tools require an elevated session on Windows. Of these, <span id="root-count">5</span> also run on Linux and macOS, where they require root.</li>
+          <li><strong>Administrator access.</strong> <span id="admin-count">94</span> tools require an elevated session on Windows. Of these, <span id="root-count">7</span> also run on Linux and macOS, where they require root.</li>
           <li><strong>Remote computers.</strong> Many remote tasks require PowerShell remoting and an account with rights on each target.</li>
           <li><strong>Active Directory.</strong> The account you use needs permission for the operation in the target domain.</li>
           <li><strong>Microsoft 365 and Azure.</strong> Tools can reuse an existing session or ask you to sign in. Check the active account and organization.</li>
