@@ -66,13 +66,14 @@
   function list(name, tools, body, extra, { views = {}, onFilter } = {}) {
     const inputs = [...$(name + "-filters").querySelectorAll("[data-filter]")];
     const clear = $(name + "-clear");
-    const categories = [...new Set(tools.map((tool) => tool.category))]
-      .sort((a, b) => a.localeCompare(b, "en"));
+    const compare = new Intl.Collator("en", { sensitivity: "base" }).compare;
+    const categories = [...new Set(tools.map((tool) => tool.category))].sort(compare);
     const select = inputs.find((input) => input.dataset.filter === "category");
     select.append(...categories.map((category) => new Option(category, category)));
     const records = new Map();
     for (const [run, items] of Object.entries({ "": tools, ...views })) {
-      records.set(run, items.map((tool) => ({
+      const sorted = [...items].sort((a, b) => compare(a.title, b.title) || compare(a.command, b.command));
+      records.set(run, sorted.map((tool) => ({
         tool, text: [tool.title, tool.command, tool.category, extra(tool)].join(" ").toLowerCase()
       })));
     }

@@ -257,7 +257,7 @@ function Update-AppToolList {
         else { $script:Tools | Where-Object Category -EQ $script:Category })
 
     $view = [Windows.Data.ListCollectionView]::new([Collections.ArrayList]$shown)
-    $view.GroupDescriptions.Add([Windows.Data.PropertyGroupDescription]::new($(if ($isWide) { 'FullGroup' } else { 'Group' })))
+    if ($isWide) { $view.GroupDescriptions.Add([Windows.Data.PropertyGroupDescription]::new('Category')) }
     $script:IsUpdatingList = $true
     # A search covers every category, so none is marked while there is one.
     $script:ui.CategoryList.SelectedItem = if (-not $search) { $script:ui.CategoryList.ItemsSource | Where-Object Name -EQ $script:Category }
@@ -273,7 +273,7 @@ function Update-AppToolList {
 
 function Import-AppTool {
     # Reads the catalog. Runs again after a tool changes something, because that can make other tools available.
-    $script:Tools = @(Get-ToolboxTool | Select-Object *, @{ Name = 'State'; Expression = { if ($_.Unavailable) { 'Unavailable' } else { 'Ready' } } }, @{ Name = 'FullGroup'; Expression = { "$($_.Category) > $($_.Group)" } })
+    $script:Tools = @(Get-ToolboxTool | Select-Object *, @{ Name = 'State'; Expression = { if ($_.Unavailable) { 'Unavailable' } else { 'Ready' } } })
     if (-not $script:ui.CategoryList.ItemsSource) {
         $script:ui.CategoryList.ItemsSource = @(
             [pscustomobject]@{ Name = $script:AllCategory; Count = $script:Tools.Count }

@@ -27,6 +27,13 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             $observations = [ordered]@{}
             $observations.Categories = $ui.CategoryList.ItemsSource.Name
             $observations.SelectedCategory = $ui.CategoryList.SelectedItem.Name
+            $observations.CategoryTitles = $ui.ToolList.Items.Title
+            $ui.CategoryList.SelectedIndex = 0
+            $observations.AllHeadings = $ui.ToolList.Items.Groups.Name
+            $observations.AllFirstTitles = $ui.ToolList.Items.Groups[0].Items.Title
+            $ui.SearchBox.Text = $observations.SelectedCategory
+            $observations.SearchFirstTitles = $ui.ToolList.Items.Groups[0].Items.Title
+            $ui.CategoryList.SelectedIndex = 1
             $null = $script:Loading.Shell.EndInvoke($script:Loading.Handle)
             $script:Loading.Shell.Dispose()
             $script:Loading = $null
@@ -138,6 +145,13 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
         $observed.Categories[0] | Should -Be 'All tools'
         $names | Should -Be ($names | Sort-Object -Unique)
         $observed.SelectedCategory | Should -Be $names[0]
+    }
+
+    It 'keeps titles alphabetical across subgroups in a category, All tools and search' {
+        $observed.CategoryTitles | Should -Be ($observed.CategoryTitles | Sort-Object -Culture en-US)
+        $observed.AllHeadings | Should -Be ($observed.Categories | Select-Object -Skip 1)
+        $observed.AllFirstTitles | Should -Be $observed.CategoryTitles
+        $observed.SearchFirstTitles | Should -Be $observed.CategoryTitles
     }
 
     It 'starts the worker in the same directory as the form' {

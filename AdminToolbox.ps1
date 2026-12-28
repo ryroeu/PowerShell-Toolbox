@@ -13289,8 +13289,8 @@ function Get-ToolboxTool {
         $hasModule[$name] = $manifests -and (Test-Path -Path $manifests -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1)
     }
     if (-not $script:ToolboxDescription) { Import-ToolboxDescription }
-    # Both menus use this order. Keep the catalog's groups and tools in order within each category.
-    foreach ($entry in $script:ToolboxCatalog | Sort-Object Category -Stable) {
+    # Both menus show titles. Use the command to break ties between identical titles.
+    foreach ($entry in $script:ToolboxCatalog | Sort-Object Category, Title, Command -Culture en-US) {
         if (-not $script:ToolboxDescription[$entry.Command]) {
             $script:ToolboxDescription[$entry.Command] = (Get-Command $entry.Command -CommandType Function).ScriptBlock.Ast.GetHelpContent().Synopsis.Trim() -replace '\s*\r?\n\s*', ' '
         }
@@ -13832,9 +13832,8 @@ function Show-ToolboxList {
         $heading = $null
         for ($i = 0; $i -lt $Tool.Count; $i++) {
             $item = $Tool[$i]
-            $itemHeading = if ($ShowCategory) { "$($item.Category) > $($item.Group)" } else { $item.Group }
-            if ($itemHeading -ne $heading) {
-                $heading = $itemHeading
+            if ($ShowCategory -and $item.Category -ne $heading) {
+                $heading = $item.Category
                 Write-Host "`n  $heading" -ForegroundColor Cyan
             }
             $mark = switch ($item.Risk) { 'Read' { ' ' } 'Change' { '*' } 'Disruptive' { '!' } }

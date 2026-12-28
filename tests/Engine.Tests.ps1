@@ -11,13 +11,12 @@ Describe 'Tool discovery and parameter handling' {
         @($tools | Where-Object { (Get-Command $_.Command).Parameters.ContainsKey('WhatIf') }).Count | Should -Be 0
     }
 
-    It 'lists categories alphabetically and keeps each category in catalog order' {
+    It 'lists categories alphabetically and sorts tools by display title within each category' {
         $tools = @(Get-ToolboxTool)
-        $categories = $script:ToolboxCatalog.Category | Sort-Object -Unique
-        $expected = foreach ($category in $categories) {
-            ($script:ToolboxCatalog | Where-Object Category -EQ $category).Command
+        $tools.Category | Should -Be ($tools.Category | Sort-Object -Culture en-US)
+        foreach ($group in $tools | Group-Object Category) {
+            $group.Group.Title | Should -Be ($group.Group.Title | Sort-Object -Culture en-US)
         }
-        $tools.Command | Should -Be $expected
     }
 
     It 'reports the real default list for <Command>' -ForEach @(

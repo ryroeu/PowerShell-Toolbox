@@ -46,8 +46,8 @@ Describe 'Local Windows capabilities' {
     It 'finds all three tools and validates exact names before confirmation' {
         $tools = Find-ToolboxTool -Tool (Get-ToolboxTool) -Text 'Windows capabilities' |
             Where-Object Command -Like '*-LocalWindowsCapability'
-        $tools.Command | Should -Be @('Get-LocalWindowsCapability', 'Add-LocalWindowsCapability', 'Remove-LocalWindowsCapability')
-        $tools.Risk | Should -Be @('Read', 'Change', 'Disruptive')
+        $tools.Command | Should -Be @('Add-LocalWindowsCapability', 'Remove-LocalWindowsCapability', 'Get-LocalWindowsCapability')
+        $tools.Risk | Should -Be @('Change', 'Disruptive', 'Read')
         foreach ($command in 'Add-LocalWindowsCapability', 'Remove-LocalWindowsCapability') {
             $field = Get-ToolboxParameter $command | Where-Object Name -EQ Name
             $field.Mandatory | Should -BeTrue
