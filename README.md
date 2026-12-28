@@ -131,10 +131,33 @@ For changes, use the menu or app to review the command first.
 - **Domain password policy.** `Set-DomainPasswordPolicy` applies a complete preset. It requires complexity and at least 12 characters, remembers nine passwords, and sets minimum and maximum ages of one and 180 days. Five failed attempts within 20 minutes lock the account for 30 minutes. Reversible password storage is disabled unless you explicitly select `-ReversibleEncryptionEnabled`. Generated reset passwords appear in the interactive result and are redacted from toolbox exports.
 - **Replication reports.** `Get-ReplicationDetail -Report Partners` normally returns text. If Repadmin returns error 234, the tool retries once in CSV format. Scripts that process this report should handle both formats.
 - **Text files.** `Edit-TextInFile` makes a byte-for-byte backup next to the file. UTF-8 keeps its existing BOM convention. Other encodings require approval to save the edited file as UTF-8. An unmarked file is tried as UTF-8 first, then Windows-1252 is proposed. If that assumption is wrong, cancel and use `-SourceEncoding` with the correct encoding. For unattended conversions pass `-ConvertToUtf8`. Invalid marked text is rejected.
-- **Linux certificates.** Removing an expired certificate follows file symlinks to the actual certificate, including targets outside the selected folder. The link can remain dangling. Files containing multiple certificates or additional data such as a private key are kept.
+- **Expired certificates.** [Review and back up individual certificates](#expired-certificate-cleanup) before removal. A path-only call now previews the selection. Linux cleanup skips symbolic links.
 - **Windows capabilities.** Run `Get-LocalWindowsCapability` to list all capabilities. Filter by name with `-Name 'Rsat.*'` or show installed items with `-InstalledOnly`. Pass one or more full names to `Add-LocalWindowsCapability -Name` or `Remove-LocalWindowsCapability -Name`. Both check all names before making changes and report the resulting state and any required restart. If an RSAT tool is missing from the list, try "Add a Windows management tool (RSAT)", which also checks Windows features.
 - **Windows Update.** `Get-AvailableUpdate -IncludeMicrosoftProduct` requests administrator access to register Microsoft Update. A normal scan omits this step.
 - **Partial failures.** Results from successful computers remain available after an error. Stopping a tool or receiving an error does not roll back earlier changes. Inspect the error messages and per-item results before retrying.
+
+### Expired certificate cleanup
+
+In **Certificates → Delete expired certificates**, leave the path blank to scan your Windows Personal store (`Cert:\CurrentUser\My`), your macOS login keychain, or the Linux certificate folders shown on this computer. Enter a specific location to change the scope. Windows computer stores and the macOS System keychain require an explicit path.
+
+Enter individual numbers separated by commas or check the boxes in the Windows app. Nothing is selected initially. Review the locations, thumbprints and warnings, then type `RUN` to proceed. An expired certificate can still be needed to read encrypted data or run a service. Automatic recovery is not guaranteed.
+
+Toolbox protects certificate authorities, Windows trust stores, detected private keys, known service bindings and files with additional data. It checks HTTP.sys (including IIS), Remote Desktop and WinRM on Windows, keychain identities on macOS, and common nginx and Apache configuration files on Linux. Missing checks are reported. Other applications, separate keys and dynamic configurations can escape detection.
+
+**Scripts** must specify a path. Review the output before passing individual selection IDs. Direct calls skip the interactive `RUN` prompt.
+
+```powershell
+$store = 'Cert:\CurrentUser\My'
+$review = @(Remove-ExpiredCertificate -Path $store)
+$review | Format-Table Number, Subject, Expires, Location, PrivateKey, Status
+# Example only, after independently verifying certificate number 2
+$chosen = $review | Where-Object { $_.Number -eq 2 -and $_.CanDelete }
+if ($chosen) { Remove-ExpiredCertificate -Path $store -SelectionId $chosen.SelectionId }
+```
+
+Each ID identifies the reviewed location and exact certificate contents. A changed or protected selection requires another review. Before deleting anything, Toolbox verifies backups of all selections in a new subfolder of `$HOME/PowerShell-Toolbox/CertificateBackups` or your chosen `-BackupFolder`. If verification fails, deletion stops.
+
+**Recovery.** Match the backup file to its original location in `restore.json` and check its SHA-256 with `Get-FileHash`. On Linux, copy the file back to the original path after checking for a replacement. For Windows or macOS, give the backup a `.cer` extension and import it into the recorded store or keychain. Backups preserve the public certificate or original single-certificate file. They do not restore private keys, permissions, trust settings or application bindings.
 
 ### Microsoft Graph changes
 

@@ -12,7 +12,23 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
         # display a modal window or dispatch a command, even if a confirmation regresses.
         $probe = {
             $script:DispatchCount = 0
-            function Start-AppTool { $script:DispatchCount++ }
+            function Start-AppTool {
+                param($Argument, [switch]$Prepare)
+                if ($Prepare -and $script:Tool.Command -eq 'Remove-ExpiredCertificate') {
+                    $script:PreparedArgument = $Argument
+                    Show-AppCertificateReview $script:TestPlan
+                    return
+                }
+                $script:DispatchCount++
+            }
+            function Complete-CertificateRemovalPlan {
+                [CmdletBinding()]
+                param($Plan, [int[]]$Number)
+                [pscustomobject]@{
+                    Argument = @{ Path = $Plan.Argument.Path; Selected = $Number }
+                    Summary = "Selected $($Number -join ',')"
+                }
+            }
             function Test-ToolboxAdministrator { $false }
             Import-AppTool
             function Get-SmokeInput {
@@ -103,7 +119,50 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             $region.SelectedItem = 'Asia'
             $observations.HiddenServer = $ui.CommandText.Text
 
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Remove-ExpiredCertificate')
+            $observations.CertificateDefault = (Get-SmokeInput Path).Control.Text
+            $observations.CertificateBackupPicker = Get-AppPathKind (Get-SmokeInput BackupFolder).Parameter
+            (Get-SmokeInput Path).Control.Text = ''
+            $script:TestPlan = [pscustomobject]@{
+                Argument = @{ Path = @('Cert:\CurrentUser\My') }
+                Summary = 'Test scan'
+                Candidates = @()
+            }
+            Invoke-SmokeClick $ui.RunButton
+            $observations.EmptyScan = $null -ne $script:PreparedArgument -and $ui.CertificateHeading.Text -match 'No expired' -and
+                -not $ui.ReviewButton.IsEnabled -and $null -eq $script:PendingArgument
+            Invoke-SmokeClick $ui.BackButton
+            $script:TestPlan.Candidates = @(
+                [pscustomobject]@{ Number = 1; Display = '1. Protected'; CanDelete = $false }
+                [pscustomobject]@{ Number = 2; Display = '2. Test'; CanDelete = $true }
+                [pscustomobject]@{ Number = 3; Display = '3. Other'; CanDelete = $true }
+            )
+            Invoke-SmokeClick $ui.RunButton
+            $boxes = $ui.CertificateChoices.Children
+            $observations.CertificateReview = $boxes.Count -eq 3 -and -not $boxes[0].IsEnabled -and $boxes[1].IsEnabled -and
+                $true -notin $boxes.IsChecked -and -not $ui.ReviewButton.IsEnabled -and $ui.FormScroll.Visibility -eq 'Collapsed'
+            $boxes[1].IsChecked = $true
+            Invoke-SmokeClick $ui.BackButton
+            $observations.ScanCancelled = $null -eq $script:CertificatePlan -and $boxes.Count -eq 0 -and $ui.FormScroll.Visibility -eq 'Visible'
+            Invoke-SmokeClick $ui.RunButton
+            $boxes[1].IsChecked = $true
+            $boxes[1].IsChecked = $false
+            $observations.ClearedSelection = -not $ui.ReviewButton.IsEnabled
+            $boxes[1].IsChecked = $true
+            $observations.ReviewEnabled = $ui.ReviewButton.IsEnabled
+            Invoke-SmokeClick $ui.ReviewButton
+            $observations.CertificatePending = $script:PendingArgument.Selected -join ','
+            $observations.CertificateConfirmation = $ui.ConfirmPanel.Visibility -eq 'Visible' -and $ui.ConfirmText.Text -match 'Selected 2' -and
+                -not $ui.ConfirmButton.IsEnabled -and $null -eq $script:CertificatePlan
+            $ui.ConfirmWord.Text = 'RUN'
+            $observations.CertificateConfirmed = $ui.ConfirmButton.IsEnabled
+            Invoke-SmokeClick $ui.CancelButton
+            $observations.CertificateCancelled = $null -eq $script:PendingArgument -and $ui.CommandText.Text -notmatch 'Selected'
+
+            Invoke-SmokeClick $ui.RunButton
+            $boxes[1].IsChecked = $true
             Show-AppTool ($script:Tools | Where-Object Command -EQ 'Restart-RemoteComputer')
+            $observations.SelectionDiscarded = $null -eq $script:CertificatePlan -and $boxes.Count -eq 0 -and $ui.CertificateReview.Visibility -eq 'Collapsed'
             'first.invalid' | Set-Content -LiteralPath 'targets.txt'
             (Get-SmokeInput ComputerName).Control.Text = '@targets.txt'
             $observations.Before = $ui.CommandText.Text
@@ -179,6 +238,24 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
         $observed.Stages | Should -Be 'Forest,Domain'
         $observed.StagePreview | Should -Match "-Stage 'Forest', 'Domain'"
         $observed.Items | Should -Be 'WindowsTemp'
+    }
+
+    It 'scans the personal store by default and offers no deletion for an empty scan' {
+        $observed.CertificateDefault | Should -Be 'Cert:\CurrentUser\My'
+        $observed.CertificateBackupPicker | Should -Be 'Folder'
+        $observed.EmptyScan | Should -BeTrue
+    }
+
+    It 'reviews only selected certificates and clears the review when cancelled' {
+        $observed.CertificateReview | Should -BeTrue
+        $observed.ScanCancelled | Should -BeTrue
+        $observed.ClearedSelection | Should -BeTrue
+        $observed.ReviewEnabled | Should -BeTrue
+        $observed.CertificatePending | Should -Be '2'
+        $observed.CertificateConfirmation | Should -BeTrue
+        $observed.CertificateConfirmed | Should -BeTrue
+        $observed.CertificateCancelled | Should -BeTrue
+        $observed.SelectionDiscarded | Should -BeTrue
     }
 
     It 'rejects clearing every selection when omission would reactivate a default' {

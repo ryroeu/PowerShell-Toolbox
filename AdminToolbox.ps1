@@ -10151,35 +10151,80 @@ function Install-DhcpRole {
 
 #region 2. Tools: Certificates
 
+function Get-CertificateStorageType {
+    if ($IsWindows) { 'Store' } elseif ($IsMacOS) { 'Keychain' } else { 'File' }
+}
+
+function Get-CertificateCleanupPath {
+    # Never use the inventory's recursive Windows roots or both keychains for cleanup.
+    switch (Get-CertificateStorageType) {
+        Store { 'Cert:\CurrentUser\My' }
+        Keychain { Join-Path $HOME 'Library/Keychains/login.keychain-db' }
+        File {
+            '/etc/ssl/certs', '/etc/pki/tls/certs', '/usr/local/share/ca-certificates', '/etc/pki/ca-trust/source/anchors' |
+                Where-Object { [IO.Directory]::Exists($_) -and -not (Test-CertificateLink ([IO.DirectoryInfo]::new($_))) }
+        }
+    }
+}
+
+function Test-CertificateLink {
+    # A linked parent can redirect an otherwise ordinary file outside the reviewed folder.
+    param([IO.FileSystemInfo]$Item)
+
+    while ($Item) {
+        if ($Item.LinkTarget) { return $true }
+        $Item = if ($Item -is [IO.FileInfo]) { $Item.Directory } else { $Item.Parent }
+    }
+    $false
+}
+
 function Get-CertificateItem {
     # Not in the menu. Reads certificates from stores (Windows), keychains (macOS) or files (Linux).
     # Alone is false for a file that holds more than one certificate, or a key as well.
-    param([string[]]$Path)
+    param([string[]]$Path, [switch]$ForRemoval)
+
+    $storage = Get-CertificateStorageType
+    if ($ForRemoval -and -not $Path) { throw 'Choose a certificate location first.' }
 
     $pemPattern = '(?s)-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----'
     $result = {
-        param($Certificate, $Location, $ItemPath, $Alone)
-        [pscustomobject]@{
+        param($Certificate, $Location, $ItemPath, $Alone, $FileBytes, $ContainsKey)
+        $row = [ordered]@{
             Location = $Location; Subject = $Certificate.Subject; Issuer = $Certificate.Issuer; Expires = $Certificate.NotAfter; DaysLeft = [int][math]::Floor(($Certificate.NotAfter - (Get-Date)).TotalDays)
             HasPrivateKey = $Certificate.HasPrivateKey; Thumbprint = $Certificate.Thumbprint; ItemPath = $ItemPath; Alone = $Alone
         }
+        if ($ForRemoval) {
+            $row.IsAuthority = [bool]($Certificate.Extensions | Where-Object { $_ -is [Security.Cryptography.X509Certificates.X509BasicConstraintsExtension] -and $_.CertificateAuthority })
+            $row.HasPrivateKey = $row.HasPrivateKey -or $ContainsKey
+            # Only standalone public certificates can reach the backup writer.
+            if ($Alone) { $row.Bytes = $FileBytes ?? $Certificate.RawData }
+        }
+        [pscustomobject]$row
     }
-    if ($IsWindows) {
+    if ($storage -eq 'Store') {
         if (-not $Path) { $Path = 'Cert:\LocalMachine', 'Cert:\CurrentUser' }
         foreach ($store in $Path) {
             if (-not (Test-Path -LiteralPath $store)) { Write-Error "The store $store was not found."; continue }
-            foreach ($item in Get-ChildItem -LiteralPath $store -Recurse -ErrorAction SilentlyContinue) {
-                if ($item -is [Security.Cryptography.X509Certificates.X509Certificate2]) { & $result $item ($item.PSParentPath -replace '^.*::') $item.PSPath $true }
+            $onError = if ($ForRemoval) { 'Stop' } else { 'SilentlyContinue' }
+            foreach ($item in Get-ChildItem -LiteralPath $store -Recurse:(-not $ForRemoval) -ErrorAction $onError) {
+                if ($item -is [Security.Cryptography.X509Certificates.X509Certificate2]) {
+                    $location = if ($ForRemoval) { $store } else { $item.PSParentPath -replace '^.*::' }
+                    & $result $item $location $item.PSPath $true
+                }
             }
         }
         return
     }
-    if ($IsMacOS) {
+    if ($storage -eq 'Keychain') {
         if (-not $Path) { $Path = (Join-Path $HOME 'Library/Keychains/login.keychain-db'), '/Library/Keychains/System.keychain' }
         foreach ($keychain in $Path) {
             if (-not (Test-Path -LiteralPath $keychain)) { Write-Error "The keychain $keychain was not found."; continue }
-            $text = @(Invoke-UnixTool security 'find-certificate', '-a', '-p', $keychain) -join "`n"
-            foreach ($match in [regex]::Matches($text, $pemPattern)) { & $result ([Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPem($match.Value)) $keychain $keychain $true }
+            $text = @(Invoke-UnixTool /usr/bin/security 'find-certificate', '-a', '-p', $keychain) -join "`n"
+            foreach ($match in [regex]::Matches($text, $pemPattern)) {
+                $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPem($match.Value)
+                try { & $result $certificate $keychain $keychain $true }
+                finally { $certificate.Dispose() }
+            }
         }
         return
     }
@@ -10187,13 +10232,15 @@ function Get-CertificateItem {
     $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($file in $Path | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -File -ErrorAction Stop } | Where-Object Extension -In '.pem', '.crt', '.cer') {
         try {
-            # Follow links even outside the search path and process each Linux path once.
-            $target = $file.ResolveLinkTarget($true)?.FullName ?? $file.FullName
+            # Inventory may follow links. Cleanup never follows one or removes its target.
+            if ($ForRemoval -and (Test-CertificateLink $file)) { continue }
+            $target = if ($ForRemoval) { $file.FullName } else { $file.ResolveLinkTarget($true)?.FullName ?? $file.FullName }
             if (-not $seen.Add($target)) { continue }
             $bytes = [IO.File]::ReadAllBytes($target)
             if ($bytes.Count -and $bytes[0] -eq 0x30) {
+                if ([Security.Cryptography.X509Certificates.X509Certificate2]::GetCertContentType($bytes) -ne 'Cert') { continue }
                 $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($bytes)
-                try { & $result $certificate $target $target ($bytes.Length -eq $certificate.RawData.Length) }
+                try { & $result $certificate $target $target ($bytes.Length -eq $certificate.RawData.Length) $bytes }
                 finally { $certificate.Dispose() }
                 continue
             }
@@ -10202,7 +10249,7 @@ function Get-CertificateItem {
             $alone = $found.Count -eq 1 -and -not $text.Replace($found[0].Value, '').Trim()
             foreach ($match in $found) {
                 $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::CreateFromPem($match.Value)
-                try { & $result $certificate $target $target $alone }
+                try { & $result $certificate $target $target $alone $bytes ($text -match '-----BEGIN [^-]*PRIVATE KEY-----') }
                 finally { $certificate.Dispose() }
             }
         }
@@ -10322,39 +10369,350 @@ function Test-EndpointCertificate {
     }
 }
 
+function Get-WindowsCertificateBinding {
+    # Query local bindings without elevating during a preview. An empty thumbprint reports a gap in coverage.
+    $ErrorActionPreference = 'Stop'
+    try {
+        # The field names in netsh output are localized. Match only a complete SHA-1 value.
+        $lines = Invoke-NativeTool netsh.exe http, show, sslcert
+        if (-not $lines) { throw 'No response from netsh.' }
+        foreach ($line in $lines) {
+            if ($line -match ':\s*([0-9a-f]{40})\s*$') {
+                [pscustomobject]@{ Thumbprint = $Matches[1].ToUpperInvariant(); Description = 'HTTP.sys HTTPS binding (including IIS)' }
+            }
+        }
+    }
+    catch { [pscustomobject]@{ Thumbprint = ''; Description = 'Could not check HTTP.sys HTTPS bindings (including IIS).' } }
+
+    try {
+        $settings = Get-CimInstance -Namespace root\cimv2\TerminalServices -ClassName Win32_TSGeneralSetting -ErrorAction Stop
+        foreach ($setting in $settings) {
+            if ($setting.SSLCertificateSHA1Hash) {
+                [pscustomobject]@{ Thumbprint = $setting.SSLCertificateSHA1Hash.Trim().ToUpperInvariant(); Description = "Remote Desktop listener $($setting.TerminalName)" }
+            }
+        }
+    }
+    catch { [pscustomobject]@{ Thumbprint = ''; Description = 'Could not check Remote Desktop listeners.' } }
+
+    try {
+        if ((Get-Service -Name WinRM -ErrorAction Stop).Status -ne 'Running') { throw 'WinRM is stopped.' }
+        $listeners = Get-WSManInstance -ResourceURI winrm/config/listener -Enumerate -ErrorAction Stop
+        foreach ($listener in $listeners) {
+            if ($listener.CertificateThumbprint) {
+                [pscustomobject]@{ Thumbprint = $listener.CertificateThumbprint.Trim().ToUpperInvariant(); Description = "WinRM listener on port $($listener.Port)" }
+            }
+        }
+    }
+    catch { [pscustomobject]@{ Thumbprint = ''; Description = 'Could not check WinRM listeners.' } }
+}
+
+function Get-LinuxCertificateBinding {
+    # Static hints only. Never run a server, expand includes or read a referenced certificate or key.
+    param([string[]]$ConfigurationDirectory = @('/etc/nginx', '/etc/apache2', '/etc/httpd'))
+
+    $nginx = '(?:(?:proxy|grpc|uwsgi)_)?ssl_(?:client_|trusted_)?certificate'
+    $apache = 'SSL(?:Certificate(?:Chain)?|(?:Proxy)?CACertificate|ProxyMachineCertificate)File'
+    $directive = "(?im)^[ \t]*(?<name>$nginx|$apache)[ \t]+(?<value>[^\r\n]*)"
+    $literal = '^(?:"([^"]+)"|''([^'']+)''|([^\s;#"'']+))\s*(?:;\s*)?(?:#.*)?$'
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $remaining = 512
+    $budget = 8MB
+    $references = 2048
+    $partial = $false
+    :roots foreach ($root in $ConfigurationDirectory) {
+        foreach ($sub in '', 'conf', 'conf.d', 'conf-enabled', 'mods-enabled', 'sites-enabled', 'snippets') {
+            $folder = [IO.DirectoryInfo]::new([IO.Path]::Combine($root, $sub))
+            if (-not $folder.Exists) { continue }
+            try {
+                if ($folder.LinkTarget) { $partial = $true; continue }
+                foreach ($entry in $folder.EnumerateFiles()) {
+                    if (--$remaining -lt 0) { $partial = $true; break roots }
+                    if ($entry.Extension -ne '.conf' -and $sub -ne 'sites-enabled') { continue }
+                    try {
+                        # Allow enabled links to sibling *-available directories, never arbitrary link targets.
+                        $file = $entry.ResolveLinkTarget($true) ?? $entry
+                        if ($file.FullName -cne $entry.FullName) {
+                            $available = [IO.Path]::Combine($root, ($sub -replace '-enabled$', '-available'))
+                            if ($sub -notlike '*-enabled' -or $file.DirectoryName -cne $available -or $file.Directory.LinkTarget) {
+                                $partial = $true; continue
+                            }
+                        }
+                        if ($file.Extension -ne '.conf' -and ($sub -ne 'sites-enabled' -or $file.Extension)) { $partial = $true; continue }
+                        if (-not $seen.Add($file.FullName)) { continue }
+                        if ($file.Length -gt 256KB -or $file.Length -gt $budget) { $partial = $true; continue }
+                        if (-not $file.Length) { continue }
+                        $reader = [IO.BinaryReader]::new($file.OpenRead())
+                        try { $bytes = $reader.ReadBytes($file.Length + 1) }
+                        finally { $reader.Dispose() }
+                        $budget -= $bytes.Length
+                        if ($bytes.Length -ne $file.Length) { $partial = $true; continue }
+                        $text = [Text.Encoding]::UTF8.GetString($bytes)
+                        foreach ($match in [regex]::Matches($text, $directive)) {
+                            if (--$references -lt 0) { $partial = $true; break roots }
+                            if ($match.Groups['value'].Value -notmatch $literal) { $partial = $true; continue }
+                            $path = $Matches[1] ?? $Matches[2] ?? $Matches[3]
+                            if (-not $path.StartsWith('/') -or $path -match '[$*?\\]') { $partial = $true; continue }
+                            $name = $match.Groups['name'].Value
+                            $server = if ($name -match '_') { 'nginx' } else { 'Apache' }
+                            if (-not $IsWindows -and [IO.File]::Exists($path)) {
+                                $target = [IO.FileInfo]::new($path)
+                                $path = $target.ResolveLinkTarget($true)?.FullName ?? $target.FullName
+                            }
+                            [pscustomobject]@{ Path = $path; Description = "$server $name in $($entry.FullName)" }
+                        }
+                    }
+                    catch { $partial = $true }
+                }
+            }
+            catch { $partial = $true }
+        }
+    }
+    if ($partial) {
+        [pscustomobject]@{ Path = ''; Description = 'Some nginx or Apache configurations or certificate paths could not be checked.' }
+    }
+}
+
+function Get-KeychainIdentityHash {
+    param([string]$Path)
+
+    # A PEM export never includes its key. Query identities separately, including expired ones (no -v).
+    $output = @(Invoke-UnixTool /usr/bin/security 'find-identity', '-p', 'basic', $Path) -join "`n"
+    if ($output -notmatch '(?im)^\s*(\d+) identit(?:y|ies) found\s*$') { throw 'Unrecognized keychain identity report.' }
+    $count = [int]$Matches[1]
+    $identities = [regex]::Matches($output, '(?im)^\s*\d+\)\s+([a-f0-9]{40})\s+')
+    if ($identities.Count -lt $count) { throw 'Incomplete keychain identity report.' }
+    foreach ($identity in $identities) { $identity.Groups[1].Value }
+}
+
+function Get-CertificateRemovalPlan {
+    [CmdletBinding()]
+    param([string[]]$Path, [string]$BackupFolder, [switch]$IncludeContent)
+
+    $ErrorActionPreference = 'Stop'
+    $storage = Get-CertificateStorageType
+    if (-not $Path) { $Path = @(Get-CertificateCleanupPath) }
+    if (-not $Path) { throw 'No default certificate location was found. Enter a custom path.' }
+    if (-not $BackupFolder) { $BackupFolder = Join-Path $HOME 'PowerShell-Toolbox/CertificateBackups' }
+    $provider = $drive = $null
+    $backup = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($BackupFolder, [ref]$provider, [ref]$drive)
+    if ($provider.Name -ne 'FileSystem' -or -not [IO.Path]::IsPathFullyQualified($backup)) { throw 'Choose a filesystem folder for the backup.' }
+    if ([IO.File]::Exists($backup)) { throw 'Choose a folder for the backup, not an existing file.' }
+
+    $paths = [Collections.Generic.List[string]]::new()
+    foreach ($value in $Path) {
+        if ([string]::IsNullOrWhiteSpace($value) -or $value -match '[\p{Cc}]') { throw 'Enter a valid certificate location.' }
+        if ($storage -eq 'Store') {
+            if ($value -notmatch '^Cert:[\\/](CurrentUser|LocalMachine)[\\/]([\w .-]+)[\\/]?$' -or $Matches[2] -in '.', '..') {
+                throw 'Choose one named store per path, such as Cert:\CurrentUser\My.'
+            }
+            $location = "Cert:\$($Matches[1])\$($Matches[2])"
+            if ($location -in $paths) { continue }
+        }
+        else {
+            $entry = Get-Item -LiteralPath $value -Force
+            if ($storage -eq 'Keychain' -and ($entry -isnot [IO.FileInfo] -or (Test-CertificateLink $entry))) { throw "Choose a keychain file without symbolic links. Check $value." }
+            if ($storage -eq 'File' -and ($entry -isnot [IO.FileSystemInfo] -or (Test-CertificateLink $entry))) { throw "Choose a regular file or folder without symbolic links. Check $value." }
+            $location = $entry.FullName
+            if ($paths.Contains($location)) { continue }
+        }
+        $paths.Add($location)
+    }
+
+    $expired = @(Get-CertificateItem -Path $paths.ToArray() -ForRemoval | Where-Object DaysLeft -LT 0 | Sort-Object Expires, Location, Thumbprint)
+    $notes = [Collections.Generic.List[string]]::new()
+    $notes.Add("Scanned $($paths -join ', ')")
+    $notes.Add("Verified backups will be saved under $backup before deletion.")
+    $bindings = @()
+    $identities = [Collections.Generic.Dictionary[string,string[]]]::new([StringComparer]::Ordinal)
+    if ($storage -eq 'File') { $notes.Add('Symbolic links are skipped. Separate private keys may exist.') }
+    if ($expired) {
+        if ($storage -eq 'Store') {
+            $bindings = @(Get-WindowsCertificateBinding)
+            foreach ($binding in $bindings) { if (-not $binding.Thumbprint) { $notes.Add($binding.Description) } }
+        }
+        elseif ($storage -eq 'File') {
+            $bindings = @(Get-LinuxCertificateBinding)
+            foreach ($binding in $bindings) { if (-not $binding.Path) { $notes.Add($binding.Description) } }
+        }
+        else {
+            foreach ($keychain in $paths) {
+                try { $identities[$keychain] = @(Get-KeychainIdentityHash $keychain) }
+                catch { $notes.Add("Could not check private keys in $keychain. Its certificates are protected.") }
+            }
+        }
+        $notes.Add('Dependency checks are limited. Verify that applications and older encrypted data no longer need each selection.')
+    }
+
+    $number = 0
+    $candidates = @(foreach ($item in $expired) {
+        $number++
+        $reasons = [Collections.Generic.List[string]]::new()
+        $location = $item.Location
+        $key = 'No'
+        if ($item.IsAuthority) { $reasons.Add('Certificate authority') }
+        if (-not $item.Alone) { $reasons.Add('File contains other data or certificates') }
+        if ($storage -eq 'Keychain') {
+            if (-not $identities.ContainsKey($location)) {
+                $key = 'Unknown'
+                $reasons.Add('Identity check unavailable')
+            }
+            elseif ($item.Thumbprint -in $identities[$location]) { $key = 'Yes' }
+        }
+        elseif ($storage -eq 'Store') {
+            if ($location -match '\\(Root|AuthRoot|CA|Disallowed|TrustedPeople|TrustedPublisher)$') { $reasons.Add('Windows trust store') }
+            foreach ($binding in $bindings) { if ($binding.Thumbprint -eq $item.Thumbprint) { $reasons.Add($binding.Description) } }
+        }
+        else {
+            $key = 'None in file'
+            if ([IO.File]::Exists([IO.Path]::ChangeExtension($location, '.key'))) { $reasons.Add('Possible matching .key file') }
+            foreach ($binding in $bindings) { if ($binding.Path -ceq $location) { $reasons.Add($binding.Description) } }
+        }
+        if ($item.HasPrivateKey) { $key = 'Yes' }
+        if ($key -eq 'Yes') { $reasons.Add('Associated private key') }
+
+        # Bind the selection to this location and exact bytes, independent of numbering or scan order.
+        $id = $hash = $null
+        if (-not $reasons.Count) {
+            $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($item.Bytes))
+            $id = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes("$hash $location")))
+        }
+        $status = if ($reasons.Count) { "Protected. $($reasons -join ', ')" } else { 'Review before deletion' }
+        $display = @(
+            "$number. $($item.Subject)   Expired $($item.Expires.ToString('yyyy-MM-dd HH:mm'))"
+            "   $location   Private key: $key"
+            "   $($item.Thumbprint)   $status"
+        ) -replace '[\p{Cc}\p{Cf}]', '?'
+        $row = [ordered]@{
+            Number = $number; Subject = $item.Subject; Expires = $item.Expires; Location = $location
+            Thumbprint = $item.Thumbprint; PrivateKey = $key; Status = $status; CanDelete = [bool]$id
+            SelectionId = $id; Display = $display -join [Environment]::NewLine
+        }
+        if ($IncludeContent -and $id) {
+            $row.ItemPath = $item.ItemPath
+            $row.Bytes = $item.Bytes
+            $row.Hash = $hash
+        }
+        [pscustomobject]$row
+    })
+    [pscustomobject]@{
+        Argument = [ordered]@{ Path = $paths.ToArray(); BackupFolder = $backup }
+        Summary = $notes -join [Environment]::NewLine
+        Candidates = $candidates
+    }
+}
+
+function Complete-CertificateRemovalPlan {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)]$Plan, [Parameter(Mandatory)][int[]]$Number)
+
+    $chosen = @(foreach ($index in $Number) {
+        if ($index -lt 1 -or $index -gt $Plan.Candidates.Count) { throw "There is no certificate numbered $index." }
+        $row = $Plan.Candidates[$index - 1]
+        if (-not $row.CanDelete) { throw "Certificate $index is protected. Choose another number or cancel." }
+        $row
+    })
+    if (-not $chosen -or @($chosen.SelectionId | Sort-Object -Unique).Count -ne $chosen.Count) { throw 'Select each certificate once.' }
+    $locations = [Collections.Generic.List[string]]::new()
+    foreach ($row in $chosen) { if (-not $locations.Contains($row.Location)) { $locations.Add($row.Location) } }
+    [pscustomobject]@{
+        Argument = [ordered]@{ Path = $locations.ToArray(); SelectionId = [string[]]$chosen.SelectionId; BackupFolder = $Plan.Argument.BackupFolder }
+        Summary = @($Plan.Summary; "Selected for deletion ($($chosen.Count))"; $chosen.Display) -join [Environment]::NewLine
+    }
+}
+
+function Save-CertificateBackup {
+    # Back up the entire selection as the originating user before requesting any elevation.
+    param([object[]]$Certificate, [string]$Folder)
+
+    $directory = Join-Path $Folder ("{0:yyyyMMdd-HHmmss}-{1:N}" -f (Get-Date), [guid]::NewGuid())
+    if ($IsWindows) { $null = [IO.Directory]::CreateDirectory($directory) }
+    else { $null = [IO.Directory]::CreateDirectory($directory, [IO.UnixFileMode]'UserRead, UserWrite, UserExecute') }
+    $manifest = @(foreach ($row in $Certificate) {
+        $file = "$($row.SelectionId).bak"
+        $path = Join-Path $directory $file
+        $stream = [IO.File]::Open($path, 'CreateNew', 'Write', 'None')
+        try { $stream.Write($row.Bytes, 0, $row.Bytes.Length) }
+        finally { $stream.Dispose() }
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash -ne $row.Hash) {
+            throw "Could not verify the backup of $($row.Location)."
+        }
+        [pscustomobject]@{
+            File = $file; Location = $row.Location; Subject = $row.Subject; Expires = $row.Expires
+            Thumbprint = $row.Thumbprint; SHA256 = $row.Hash
+        }
+    })
+    $metadata = Join-Path $directory 'restore.json'
+    $json = ConvertTo-Json -InputObject $manifest -Depth 3
+    $writer = [IO.StreamWriter]::new([IO.File]::Open($metadata, 'CreateNew', 'Write', 'None'))
+    try { $writer.Write($json) }
+    finally { $writer.Dispose() }
+    if ([IO.File]::ReadAllText($metadata) -cne $json) { throw 'Could not verify the backup manifest.' }
+    $directory
+}
+
 function Remove-ExpiredCertificate {
     <#
     .SYNOPSIS
-        Deletes certificates that have expired from this computer.
+        Reviews expired certificates and backs up only the ones you select before deleting them.
     .PARAMETER Path
-        Where to delete. On Windows a store such as Cert:\LocalMachine\My, on Linux a folder, on macOS a keychain file.
+        Where to scan. The menu offers a default. In scripts, specify a named Windows store, macOS keychain or Linux file or folder.
+    .PARAMETER SelectionId
+        Exact IDs from a previous review of these paths. Without IDs this command only previews expired certificates.
+    .PARAMETER BackupFolder
+        Leave blank to save verified backups and original locations in the default folder.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string[]]$Path
+        [ValidateNotNullOrEmpty()]
+        [string[]]$Path,
+
+        [ValidateNotNullOrEmpty()]
+        [ValidatePattern('^[0-9A-Fa-f]{64}$')]
+        [string[]]$SelectionId,
+
+        [string]$BackupFolder
     )
 
-    # Keep personal stores in the original account if UAC uses a different administrator.
+    $ErrorActionPreference = 'Stop'
+    $plan = Get-CertificateRemovalPlan -Path $Path -BackupFolder $BackupFolder -IncludeContent:([bool]$SelectionId)
+    if (-not $SelectionId) {
+        if ($plan.Candidates) { Write-Warning $plan.Summary }
+        return $plan.Candidates
+    }
+
+    # Never substitute a newly expired certificate or one with the same subject in a different store.
+    $selected = @($plan.Candidates | Where-Object { $_.CanDelete -and $_.SelectionId -in $SelectionId })
+    if ($selected.Count -ne $SelectionId.Count -or @($selected.SelectionId | Sort-Object -Unique).Count -ne $SelectionId.Count) {
+        throw 'A selected certificate changed, is missing, is protected or was selected twice. Review the certificates again.'
+    }
+    $backup = $plan.Argument.BackupFolder
+    if ($script:ElevatedCommand -ne 'Remove-ExpiredCertificate') {
+        $backup = Save-CertificateBackup -Certificate $selected -Folder $backup
+    }
     if (-not (Test-ToolboxAdministrator)) {
-        $system, $personal = $Path.Where({ Test-ToolboxSystemStore $_ }, 'Split')
+        $system, $personal = $selected.Where({ Test-ToolboxSystemStore $_.Location }, 'Split')
         if ($system.Count) {
-            Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument @{ Path = [string[]]$system }
+            $parameters = @{ Path = [string[]]$system.Location; SelectionId = [string[]]$system.SelectionId; BackupFolder = $backup }
+            Invoke-ToolboxElevated -Command $MyInvocation.MyCommand.Name -Argument $parameters
             if (-not $personal.Count) { return }
-            $Path = $personal
+            $selected = $personal
         }
     }
-    foreach ($item in Get-CertificateItem -Path $Path | Where-Object DaysLeft -LT 0) {
-        $result = if (-not $item.Alone) { 'Kept, because the file contains more than this certificate' }
-        else {
-            try {
-                if ($IsMacOS) { $null = Invoke-UnixTool security 'delete-certificate', '-Z', $item.Thumbprint, $item.ItemPath }
-                else { Remove-Item -LiteralPath $item.ItemPath -Force -ErrorAction Stop }
-                'Deleted'
-            }
-            catch { $_.Exception.Message }
+
+    $storage = Get-CertificateStorageType
+    foreach ($row in $selected) {
+        # Recheck the selection and its backup after any UAC/sudo delay. Never write backups as the elevated worker.
+        $copy = Join-Path $backup "$($row.SelectionId).bak"
+        $current = Get-CertificateRemovalPlan -Path $row.Location -BackupFolder $backup
+        if ($row.SelectionId -notin $current.Candidates.SelectionId) { throw "Certificate changed or protected. Stopped at $($row.Location)." }
+        if ((Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash -ne $row.Hash) { throw "Backup verification failed for $copy." }
+        if ($storage -eq 'Keychain') { $null = Invoke-UnixTool /usr/bin/security 'delete-certificate', '-Z', $row.Hash, $row.ItemPath }
+        else { Remove-Item -LiteralPath $row.ItemPath -Force -ErrorAction Stop }
+        [pscustomobject]@{
+            Subject = $row.Subject; Expires = $row.Expires; Result = 'Deleted'
+            Location = $row.Location; Thumbprint = $row.Thumbprint; Backup = $copy
         }
-        $item | Select-Object Subject, Expires, @{ Name = 'Result'; Expression = { $result } }, Location, Thumbprint
     }
 }
 
@@ -13105,7 +13463,7 @@ $script:ToolboxCatalog = @(
     }
     @{ Command = 'Remove-ExpiredCertificate'; Title = 'Delete expired certificates'; Category = 'Certificates'; Group = 'Add and remove'
         Platform = 'Windows', 'Linux', 'MacOS'; Risk = 'Disruptive'; Keywords = 'cleanup remove old'
-        Warning = 'Linux links lead to the actual certificate file, even outside the selected folder. Deletion can prevent decryption or verification of old signatures. Review expired certificates first.'
+        Warning = 'Expired certificates may still be in use. Deletion can interrupt services or permanently prevent access to encrypted files, email or databases. Automatic recovery is not guaranteed. Backups preserve certificates only, without private keys or application settings.'
     }
     @{ Command = 'Import-CertificateFile'; Title = 'Import a certificate'; Category = 'Certificates'; Group = 'Add and remove'
         Platform = 'Windows'; Admin = $true; Risk = 'Change'; Keywords = 'pfx cer install trust root'
@@ -13933,6 +14291,7 @@ function Get-ToolboxParameter {
     foreach ($parameterAst in $ast.Body.ParamBlock.Parameters) {
         $name = $parameterAst.Name.VariablePath.UserPath
         if ($name -in 'ExpectedTenantId', 'ExpectedAccount', 'ExpectedCsvHash', 'ExpectedFileHash', 'ConvertToUtf8') { continue }
+        if ($Command -eq 'Remove-ExpiredCertificate' -and $name -eq 'SelectionId') { continue }
         if ($Command -eq 'Set-TimeSource' -and $name -eq 'Reliable' -and -not $IsWindows) { continue }
         $metadata = $function.Parameters[$name]
         $default = $null
@@ -13949,10 +14308,26 @@ function Get-ToolboxParameter {
         $choices = @($metadata.Attributes | Where-Object { $_ -is [ValidateSet] }).ValidValues
         $timeInput = $Command -eq 'Set-TimeSource' -and $name -ne 'Reliable'
         if ($timeInput -and $name -eq 'Provider') { $choices = @($script:TimeSources.Values | ForEach-Object { $_.Keys }) }
+        $description = "$($help[$name.ToUpperInvariant()])".Trim() -replace '\s*\r?\n\s*', ' '
+        $cleanupPath = $Command -eq 'Remove-ExpiredCertificate' -and $name -eq 'Path'
+        if ($cleanupPath) {
+            $default = @(Get-CertificateCleanupPath)
+            $description = switch (Get-CertificateStorageType) {
+                Store { 'Leave blank to scan your Personal store, or enter another named certificate store.' }
+                Keychain { 'Leave blank to scan your login keychain, or enter another keychain file.' }
+                File {
+                    if ($default) { 'Leave blank to scan the folders below, or enter another certificate folder or file. Links are skipped.' }
+                    else { 'No default folders found. Enter a certificate folder or file.' }
+                }
+            }
+        }
+        if ($Command -eq 'Remove-ExpiredCertificate' -and $name -eq 'BackupFolder') {
+            $default = Join-Path $HOME 'PowerShell-Toolbox/CertificateBackups'
+        }
         [pscustomobject]@{
             Name        = $name
             Label       = ($name -creplace '(?<=[a-z])(?=[A-Z])', ' ' -creplace '(?<=[A-Z])(?=[A-Z][a-z])', ' ')
-            Description = "$($help[$name.ToUpperInvariant()])".Trim() -replace '\s*\r?\n\s*', ' '
+            Description = $description
             Type        = $type
             Kind        = if ($type -eq [switch]) { 'Switch' }
             elseif ($type -eq [pscredential]) { 'Credential' }
@@ -13961,11 +14336,11 @@ function Get-ToolboxParameter {
             elseif ($choices) { 'Choice' }
             else { 'Text' }
             Choices     = $choices
-            Mandatory   = $timeInput -or @($metadata.Attributes | Where-Object { $_ -is [Parameter] -and $_.Mandatory }).Count -gt 0
+            Mandatory   = if ($cleanupPath) { -not $default } else { $timeInput -or @($metadata.Attributes | Where-Object { $_ -is [Parameter] -and $_.Mandatory }).Count -gt 0 }
             Default     = $default
             RemoteOnly  = $type -eq [pscredential] -and $function.Parameters.ContainsKey('ComputerName') -and
             ($name -eq 'LocalCredential' -or ($name -eq 'Credential' -and $Command -notin 'Join-ComputerToDomain', 'Join-ComputerToWorkgroup'))
-            ShowDefault = $type.IsArray -or $Command -eq 'Set-DomainPasswordPolicy'
+            ShowDefault = ($type.IsArray -and -not $cleanupPath) -or $Command -eq 'Set-DomainPasswordPolicy'
             Validation  = @($metadata.Attributes | Where-Object { $_ -is [Management.Automation.ValidateArgumentsAttribute] })
         }
     }
@@ -14086,6 +14461,7 @@ function Get-ToolboxRunPlan {
     param([string]$Command, [Collections.IDictionary]$Argument)
 
     if (Test-CloudWriteCommand $Command) { return Get-CloudWritePlan -Command $Command -Argument $Argument }
+    if ($Command -eq 'Remove-ExpiredCertificate') { return Get-CertificateRemovalPlan @Argument }
     $summary = ''
     if ($Command -eq 'Edit-TextInFile') {
         $file = Read-EditableText -Path $Argument.Path -SourceEncoding ($Argument.SourceEncoding ?? 'Auto')
@@ -14242,7 +14618,8 @@ function Read-ToolboxArgument {
             'Credential' { if ($parameter.Mandatory) { '  Press Enter to type the account' } else { '  Enter an account? y/n [n]' } }
             'List' {
                 $suffix = if ($parameter.Mandatory) { '(required)' } elseif ($parameter.Default) { "[$($parameter.Default -join ', ')]" } else { '[none]' }
-                "  Separate with commas, double-quote items containing commas, or use @file.txt $suffix"
+                if ($Tool.Command -eq 'Remove-ExpiredCertificate') { "  Path $suffix" }
+                else { "  Separate with commas, double-quote items containing commas, or use @file.txt $suffix" }
             }
             default { if ($parameter.Mandatory) { '  Value (required)' } else { '  Value [{0}]' -f ($parameter.Default ?? 'none') } }
         }
@@ -14261,7 +14638,7 @@ function Read-ToolboxArgument {
             if ($parameter.Kind -eq 'Credential' -and $parameter.Mandatory) { $text = 'y' }
             if (-not $text) {
                 if (-not $parameter.Mandatory) {
-                    if ($parameter.ShowDefault -and $null -ne $parameter.Default) { $argument[$parameter.Name] = $parameter.Default }
+                    if (($parameter.ShowDefault -or $Tool.Command -eq 'Remove-ExpiredCertificate') -and $null -ne $parameter.Default) { $argument[$parameter.Name] = $parameter.Default }
                     break
                 }
                 Write-Host '  This one is required.' -ForegroundColor Yellow
@@ -14281,6 +14658,29 @@ function Read-ToolboxArgument {
         }
     }
     $argument
+}
+
+function Read-CertificateSelection {
+    param([Parameter(Mandatory)]$Plan)
+
+    Write-Host "`n$($Plan.Summary)" -ForegroundColor Yellow
+    foreach ($row in $Plan.Candidates) {
+        Write-Host "`n$($row.Display)" -ForegroundColor $(if ($row.CanDelete) { 'White' } else { 'Yellow' })
+    }
+    if ($true -notin $Plan.Candidates.CanDelete) {
+        $message = if ($Plan.Candidates) { 'All expired certificates are protected.' } else { 'No expired certificates found.' }
+        $null = Read-ToolboxLine "$message Press Enter to go back"
+        return
+    }
+    while ($true) {
+        $answer = Read-ToolboxLine 'Numbers to delete (for example 1,3), or press Enter to cancel'
+        if (-not $answer -or $answer -eq 'cancel') { return }
+        try {
+            if ($answer -notmatch '^[0-9]+(\s*,\s*[0-9]+)*$') { throw 'Enter certificate numbers separated by commas.' }
+            return Complete-CertificateRemovalPlan -Plan $Plan -Number ($answer -split '\s*,\s*')
+        }
+        catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
+    }
 }
 
 function Confirm-ToolboxRun {
@@ -14361,6 +14761,10 @@ function Invoke-ToolboxMenuTool {
     if ($null -eq $argument) { return }
     try {
         $plan = Get-ToolboxRunPlan -Command $Tool.Command -Argument $argument -ErrorAction Stop
+        if ($Tool.Command -eq 'Remove-ExpiredCertificate') {
+            $plan = Read-CertificateSelection -Plan $plan
+            if (-not $plan) { return }
+        }
         $argument = $plan.Argument
         if ($plan.Summary) { Write-Host $plan.Summary -ForegroundColor Yellow }
     }

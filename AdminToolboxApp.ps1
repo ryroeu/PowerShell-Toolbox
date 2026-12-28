@@ -137,8 +137,15 @@ $xaml = @'
                        Foreground="{DynamicResource SystemFillColorCautionBrush}"/>
           </StackPanel>
 
-          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <ScrollViewer x:Name="FormScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel x:Name="Form" Margin="0,0,16,0"/>
+          </ScrollViewer>
+          <ScrollViewer x:Name="CertificateReview" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock x:Name="CertificateHeading" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock x:Name="CertificateSummary" TextWrapping="Wrap" Margin="0,6,0,12"/>
+              <StackPanel x:Name="CertificateChoices"/>
+            </StackPanel>
           </ScrollViewer>
 
           <StackPanel Grid.Row="2" Margin="0,12,0,0">
@@ -147,7 +154,7 @@ $xaml = @'
             <Border x:Name="ConfirmPanel" Visibility="Collapsed" CornerRadius="6" Padding="14,12" Margin="0,10,0,0"
                     BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
               <StackPanel>
-                <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer x:Name="ConfirmScroll" MaxHeight="150" VerticalScrollBarVisibility="Auto">
                   <TextBlock x:Name="ConfirmText" TextWrapping="Wrap"/>
                 </ScrollViewer>
                 <StackPanel x:Name="ConfirmWordPanel" Orientation="Horizontal" Margin="0,10,0,0">
@@ -160,6 +167,10 @@ $xaml = @'
                 </StackPanel>
               </StackPanel>
             </Border>
+            <StackPanel x:Name="CertificateActions" Visibility="Collapsed" Orientation="Horizontal" Margin="0,10,0,0">
+              <Button x:Name="ReviewButton" Content="Review selection" IsEnabled="False" Padding="14,6" Margin="0,0,8,0"/>
+              <Button x:Name="BackButton" Content="Back" Padding="14,6"/>
+            </StackPanel>
             <DockPanel x:Name="ActionPanel" Margin="0,10,0,0">
               <Button x:Name="RunButton" Content="Run" MinWidth="90" Padding="14,6" Margin="0,0,8,0"/>
               <Button x:Name="StopButton" Content="Stop" MinWidth="90" Padding="14,6" Margin="0,0,8,0" Visibility="Collapsed"/>
@@ -214,7 +225,7 @@ foreach ($match in [regex]::Matches($xaml, 'x:Name="(\w+)"')) {
 # WPF has the Windows 11 look from .NET 9, which came with PowerShell 7.5.
 if ($script:Window.PSObject.Properties['ThemeMode']) {
     $script:Window.ThemeMode = [Windows.ThemeMode]::System
-    foreach ($button in $script:ui.RunButton, $script:ui.ConfirmButton) { $button.SetResourceReference([Windows.FrameworkElement]::StyleProperty, 'AccentButtonStyle') }
+    foreach ($button in $script:ui.RunButton, $script:ui.ReviewButton, $script:ui.ConfirmButton) { $button.SetResourceReference([Windows.FrameworkElement]::StyleProperty, 'AccentButtonStyle') }
 }
 # Screen readers announce the name of a list item, which would otherwise be the text of the whole object.
 foreach ($list in @{ Control = $script:ui.CategoryList; Path = 'Name' }, @{ Control = $script:ui.ToolList; Path = 'Title' }) {
@@ -504,7 +515,8 @@ function Show-AppTool {
     $script:ui.ToolUnavailable.Text = "You can't run this here: it $($Tool.Unavailable). $($Tool.Fix)".Trim()
     Set-AppVisible $script:ui.ToolUnavailable ($Tool.State -eq 'Unavailable')
     $script:ui.RunButton.IsEnabled = $Tool.State -eq 'Ready'
-    $script:ui.RunButton.Content = if ($Tool.NeedsElevation) { 'Run as administrator' } else { 'Run' }
+    $script:ui.RunButton.Content = if ($Tool.Command -eq 'Remove-ExpiredCertificate') { 'Scan for expired certificates' }
+    elseif ($Tool.NeedsElevation) { 'Run as administrator' } else { 'Run' }
     $script:ui.StatusText.Text = ''
 
     $script:ui.Form.Children.Clear()
@@ -512,6 +524,7 @@ function Show-AppTool {
     foreach ($entry in $script:Inputs) { $null = $script:ui.Form.Children.Add($entry.Panel) }
     if (-not $script:Inputs) { $null = $script:ui.Form.Children.Add((New-AppText 'This tool needs no input.' -Opacity 0.75)) }
     Clear-AppResult
+    Hide-AppCertificateReview
     Hide-AppConfirmation
     Update-AppForm
 }
@@ -535,6 +548,45 @@ function Set-AppBusy {
     $script:ui.StopButton.Content = 'Stop'
 }
 
+function Show-AppCertificateReview {
+    param([Parameter(Mandatory)][object]$Plan)
+
+    $script:CertificatePlan = $Plan
+    $script:ui.CertificateSummary.Text = @($Plan.Summary, $script:Tool.Warning) -join [Environment]::NewLine
+    $script:ui.CertificateChoices.Children.Clear()
+    $script:ui.ReviewButton.IsEnabled = $false
+    $script:ui.CertificateHeading.Text = if (-not $Plan.Candidates) { 'No expired certificates found.' }
+    elseif ($true -notin $Plan.Candidates.CanDelete) { 'All expired certificates are protected.' }
+    else { 'Select the expired certificates to delete. You will review your choices before anything changes.' }
+    $refresh = { $script:ui.ReviewButton.IsEnabled = $true -in $script:ui.CertificateChoices.Children.IsChecked }
+    foreach ($item in $Plan.Candidates) {
+        $box = [Windows.Controls.CheckBox]@{
+            Content = New-AppText $item.Display
+            Tag = $item.Number
+            IsEnabled = $item.CanDelete
+            IsChecked = $false
+            Margin = '0,4,0,12'
+        }
+        [Windows.Automation.AutomationProperties]::SetName($box, $item.Display)
+        $box.Add_Checked($refresh)
+        $box.Add_Unchecked($refresh)
+        $null = $script:ui.CertificateChoices.Children.Add($box)
+    }
+    Set-AppVisible $script:ui.FormScroll, $script:ui.ActionPanel $false
+    Set-AppVisible $script:ui.CertificateReview, $script:ui.CertificateActions $true
+    $script:ui.CertificateReview.ScrollToTop()
+    $null = $script:ui.CertificateReview.Focus()
+}
+
+function Hide-AppCertificateReview {
+    $script:CertificatePlan = $null
+    $script:ui.ReviewButton.IsEnabled = $false
+    $script:ui.CertificateChoices.Children.Clear()
+    $script:ui.CertificateSummary.Text = ''
+    Set-AppVisible $script:ui.CertificateReview, $script:ui.CertificateActions $false
+    Set-AppVisible $script:ui.FormScroll, $script:ui.ActionPanel $true
+}
+
 function Show-AppConfirmation {
     param([Parameter(Mandatory)][Collections.IDictionary]$Argument, [string]$Summary)
 
@@ -542,6 +594,7 @@ function Show-AppConfirmation {
     $isDisruptive = $script:Tool.Risk -eq 'Disruptive'
     $script:PendingArgument = $Argument
     $script:ui.ConfirmText.Text = (@($script:Tool.Warning, $Summary) | Where-Object { $_ }) -join [Environment]::NewLine
+    $script:ui.ConfirmScroll.ScrollToTop()
     $script:ui.ConfirmButton.Content = if ($Argument.ConvertToUtf8) { 'Yes, convert and edit' } else { 'Go ahead' }
     $script:ui.CancelButton.Content = if ($Argument.ConvertToUtf8) { 'No, cancel' } else { 'Cancel' }
     $script:ui.ConfirmPanel.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, $(if ($isDisruptive) { 'SystemFillColorCriticalBackgroundBrush' } else { 'SystemFillColorCautionBackgroundBrush' }))
@@ -603,7 +656,7 @@ function Start-AppTool {
     $shell = [powershell]::Create()
     $shell.Runspace = $script:Runspace
     if ($Prepare) {
-        # Resolve Graph identities and read file metadata in the same worker that will perform the change.
+        # Inspect certificates, Graph identities and files in the worker that will perform the change.
         $null = $shell.AddCommand('Get-ToolboxRunPlan').AddParameter('Command', $script:Tool.Command).AddParameter('Argument', $Argument).AddParameter('ErrorAction', 'Stop')
     }
     else {
@@ -678,7 +731,8 @@ function Update-AppRun {
     if ($preparing) {
         if ($state.State -eq 'Completed' -and -not $hadErrors -and $output.Count -eq 1 -and $null -ne $output[0].Argument) {
             $script:ui.StatusText.Text = ''
-            Show-AppConfirmation -Argument $output[0].Argument -Summary $output[0].Summary
+            if ($script:Tool.Command -eq 'Remove-ExpiredCertificate') { Show-AppCertificateReview $output[0] }
+            else { Show-AppConfirmation -Argument $output[0].Argument -Summary $output[0].Summary }
         }
         else { $script:ui.StatusText.Text = 'Preparation stopped or failed. The command was not run.' }
         return
@@ -869,7 +923,7 @@ $ui.RunButton.Add_Click({
         if ($null -eq $argument) { return }
         $script:ui.CommandText.Text = Get-ToolboxCommandText -Command $script:Tool.Command -Argument $argument
         if ($script:Tool.Risk -eq 'Read') { Start-AppTool $argument }
-        elseif ($script:Tool.Command -eq 'Edit-TextInFile' -or (Test-CloudWriteCommand $script:Tool.Command)) {
+        elseif ($script:Tool.Command -in 'Edit-TextInFile', 'Remove-ExpiredCertificate' -or (Test-CloudWriteCommand $script:Tool.Command)) {
             Start-AppTool -Argument $argument -Prepare
         }
         else {
@@ -877,6 +931,15 @@ $ui.RunButton.Add_Click({
             catch { Add-AppMessage "Unable to prepare the command. $($_.Exception.Message)" -Kind Error; return }
             Show-AppConfirmation -Argument $plan.Argument -Summary $plan.Summary
         }
+    })
+$ui.BackButton.Add_Click({ Hide-AppCertificateReview })
+$ui.ReviewButton.Add_Click({
+        $numbers = @($script:ui.CertificateChoices.Children | Where-Object { $_.IsEnabled -and $_.IsChecked } | ForEach-Object Tag)
+        if (-not $numbers) { return }
+        try { $plan = Complete-CertificateRemovalPlan -Plan $script:CertificatePlan -Number $numbers -ErrorAction Stop }
+        catch { Add-AppMessage "Unable to prepare the command. $($_.Exception.Message)" -Kind Error; return }
+        Hide-AppCertificateReview
+        Show-AppConfirmation -Argument $plan.Argument -Summary $plan.Summary
     })
 $ui.ConfirmWord.Add_TextChanged({ $script:ui.ConfirmButton.IsEnabled = $script:ui.ConfirmWord.Text -ceq 'RUN' })
 $ui.ConfirmButton.Add_Click({
@@ -886,6 +949,7 @@ $ui.ConfirmButton.Add_Click({
     })
 $ui.CancelButton.Add_Click({
         Hide-AppConfirmation
+        if ($script:Tool.Command -eq 'Remove-ExpiredCertificate') { Update-AppForm }
         $script:ui.StatusText.Text = 'Cancelled. Nothing was changed.'
     })
 $ui.StopButton.Add_Click({
