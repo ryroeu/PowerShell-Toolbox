@@ -163,7 +163,7 @@
       make("li", "", make("strong", key, String(counts.get(key))), statuses[key])));
   }
 
-  function renderHistory(history, server, azure, capabilities, titles) {
+  function renderHistory(history, server, azure, capabilities, time, titles) {
     // Historical records keep their pinned source lines. Links to main use the current catalog.
     const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
       command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
@@ -176,16 +176,20 @@
     const tested = datedRun(server);
     const followUp = datedRun(azure);
     const capabilityRun = datedRun(capabilities);
+    const timeRun = datedRun(time);
     const archive = datedRun(server.archive);
-    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun];
+    // Only the combined result belongs in Latest. Individual platforms can have different coverage.
+    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun, ...timeRun];
     const latest = [...new Map(runs.map((tool) => [tool.command, tool])).values()];
     const exceptions = (notes) => earlier.filter((tool) => notes[tool.command]).map((tool) => ({
       ...tool, note: notes[tool.command]
     }));
     const gaps = exceptions(server.gaps);
     const skipped = exceptions(server.skipped);
+    const views = { time: timeRun, capabilities: capabilityRun, azure: followUp, server: tested, earlier, gaps, skipped, archive };
     const about = {
       "": "Each function shows its latest result. A system run covers the platform and options described in the test record.",
+      time: "Each command counts once. Select a platform under Network time in Test records to see its live checks and simulations.",
       capabilities: "These checks ran on " + capabilities.platform + " with PowerShell " + capabilities.powerShell + ". Source links open the tested version.",
       azure: "These 19 commands passed on " + azure.platform + " in Azure with PowerShell " + azure.powerShell + ". Source links open the tested version.",
       server: "Each row summarizes one command on " + server.platform + " with PowerShell " + server.powerShell + ". Source links open main. The expanded run used a working copy.",
@@ -194,8 +198,14 @@
       archive: "The earlier Windows Server 2025 run passed 75 checks across 73 commands. Each link opens that tested revision.",
       earlier: history.about
     };
-    const used = Object.keys(statuses).filter((status) => latest.some((tool) => tool.status === status) ||
-      earlier.some((tool) => tool.status === status));
+    for (const [key, run] of Object.entries(time.platforms)) {
+      views["time-" + key] = timeRun.map((tool) => ({
+        ...tool, platform: run.platform, ...run.functions[tool.command]
+      }));
+      about["time-" + key] = run.about;
+    }
+    const used = Object.keys(statuses).filter((status) =>
+      Object.values(views).some((rows) => rows.some((tool) => tool.status === status)));
     $("status-filters").querySelector('[data-filter="status"]').append(...used.map((status) =>
       new Option(statuses[status], status)));
     list("status", latest, (own) => {
@@ -210,7 +220,7 @@
         make("td", "", (tool.retry ? "Passed on retry. " : "") + tool.note)));
       return make("div", "table-wrap", make("table", "", make("thead", "", head), make("tbody", "", ...rows)));
     }, (tool) => [tool.note, tool.platform, tool.retry ? "Passed on retry" : ""].join(" "), {
-      views: { capabilities: capabilityRun, azure: followUp, server: tested, earlier, gaps, skipped, archive },
+      views,
       onFilter(found, run) {
         $("status-about").textContent = about[run];
         renderTotals(found);
@@ -245,7 +255,7 @@
     return new Map();
   });
   if (!$("panel-status")) return;
-  Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"), read("windows-capabilities.json"), catalog])
-    .then(([history, server, azure, capabilities, titles]) => renderHistory(history, server, azure, capabilities, titles))
+  Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"), read("windows-capabilities.json"), read("network-time.json"), catalog])
+    .then(([history, server, azure, capabilities, time, titles]) => renderHistory(history, server, azure, capabilities, time, titles))
     .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));
 })();

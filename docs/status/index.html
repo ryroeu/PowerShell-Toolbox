@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="Browse PowerShell Toolbox test history, Windows 11 and Windows Server results, and coverage gaps.">
+  <meta name="description" content="Browse PowerShell Toolbox test history for Windows, Debian Linux and macOS, including live checks, simulations and coverage gaps.">
   <title>Status · PowerShell Toolbox</title>
   <link rel="canonical" href="https://pwshtoolbox.com/status/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../toolbox.css">
-  <script defer src="../toolbox.js?v=6"></script>
+  <script defer src="../toolbox.js?v=7"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,6 +36,9 @@
     <noscript><p class="note">Enable JavaScript to search the catalog, or read the <a href="https://github.com/ryroeu/PowerShell-Toolbox#tool-categories">category list on GitHub</a>.</p></noscript>
     <section class="panel" id="panel-status" aria-labelledby="tab-status">
       <div class="prose">
+        <h2>Network time</h2>
+        <p>On December 28, 2026, we checked the <a href="?run=time">three network time commands</a> on <a href="?run=time-windows">Windows 11</a>, <a href="?run=time-debian">Debian 13</a> and <a href="?run=time-macos">macOS</a>. All three systems reported their configured time servers.</p>
+        <p>Windows and Debian synchronized with Germany’s PTB and the US NIST time service. We restored and verified both systems’ original settings. On macOS we simulated the settings change and clock adjustment.</p>
         <h2>Windows 11 capabilities</h2>
         <p>On December 28, 2026, <a href="?run=capabilities">all three Windows capability commands passed</a> on Windows 11 ARM64. The tests checked the RSAT filter, then installed and removed XPS Viewer. All 370 capabilities ended in their original states.</p>
         <h2>Azure follow-up</h2>
@@ -59,6 +62,12 @@
         <label>Search<input type="search" data-filter="text" placeholder="Name, function or test note" autocomplete="off"></label>
         <label>Test records<select data-filter="run">
           <option value="">Latest by function</option>
+          <optgroup label="Network time">
+            <option value="time">Network time · All</option>
+            <option value="time-windows">Time · Windows 11</option>
+            <option value="time-debian">Time · Debian 13</option>
+            <option value="time-macos">Time · macOS</option>
+          </optgroup>
           <option value="capabilities">Windows 11 capabilities</option>
           <option value="azure">Azure follow-up</option>
           <option value="server">Expanded server run</option>

@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-28",
+  "commit": "de083ed6a090c6f3d6d4f2a1769d0f18b5b7742b",
+  "toolboxSHA256": "F6F6A067B7C0035A4CF60080D23CD4261BEC37BDE37740FF9F8CEDF39066C38C",
+  "platform": "Windows 11, Debian 13 Linux and macOS",
+  "functions": {
+    "Get-TimeSource": {
+      "line": 3816,
+      "status": "working",
+      "note": "Read the time settings on Windows 11, Debian 13 and macOS. Windows and Debian also reported the selected server. The Mac check ran without root access."
+    },
+    "Set-TimeSource": {
+      "line": 3832,
+      "status": "working",
+      "note": "Selected Germany’s PTB servers, then entered time.nist.gov as a custom server on Windows 11 and Debian 13. Both systems synced and returned to their original settings. The macOS change was simulated."
+    },
+    "Sync-ComputerTime": {
+      "line": 3884,
+      "status": "working",
+      "note": "Requested a fresh sync with PTB through Windows Time on Windows 11 and systemd-timesyncd on Debian 13. Both kept their configured servers. The macOS clock adjustment was simulated."
+    }
+  },
+  "platforms": {
+    "windows": {
+      "platform": "Windows 11 ARM64",
+      "liveToolboxSHA256": "5F5284B283B322A779001ADA676C01CA59B343C3D557FD965240FFBA4AEE38CC",
+      "about": "The live Windows 11 tests used a working copy. The linked revision removed the peer flag from the source display. We checked the display again and all 42 focused offline tests passed, including the Windows app forms.",
+      "functions": {
+        "Get-TimeSource": {
+          "status": "working",
+          "note": "Reported Windows Time service state, configured peers, active source and last successful sync. After restoration, the source was time.windows.com."
+        },
+        "Set-TimeSource": {
+          "status": "working",
+          "note": "Windows Time loaded three German PTB peers and synced with ptbtime2.ptb.de. It then synced with the custom server time.nist.gov. The original time.windows.com configuration and time zone were verified afterward."
+        },
+        "Sync-ComputerTime": {
+          "status": "working",
+          "note": "Windows Time completed the resync request. The active source stayed on ptbtime2.ptb.de and the three configured peers were unchanged."
+        }
+      }
+    },
+    "debian": {
+      "platform": "Debian 13 Linux",
+      "about": "Debian 13 ran the live checks with systemd-timesyncd. The focused offline suite passed 33 tests and skipped nine Windows app tests. It covered chrony through simulations.",
+      "functions": {
+        "Get-TimeSource": {
+          "status": "working",
+          "note": "Read the four Debian pool servers, the selected server, the time zone and the synchronization state from systemd-timesyncd."
+        },
+        "Set-TimeSource": {
+          "status": "working",
+          "note": "Confirmed accepted replies from Germany’s PTB and then the custom server time.nist.gov. The NIST minimum poll interval was 256 seconds. After restoration, Debian synchronized with its original pool."
+        },
+        "Sync-ComputerTime": {
+          "status": "working",
+          "note": "Restarted systemd-timesyncd without changing the configured servers. Its new packet counter showed an accepted measurement from ptbtime1.ptb.de."
+        }
+      }
+    },
+    "macos": {
+      "platform": "macOS",
+      "about": "On macOS, the full offline suite passed 188 tests and skipped 13. The live checks were read-only. The Mac kept its time settings and clock unchanged.",
+      "functions": {
+        "Get-TimeSource": {
+          "status": "working",
+          "note": "Read time.apple.com from /etc/ntp.conf and confirmed timed was running. The check ran without root access, so automatic time was reported as unknown."
+        },
+        "Set-TimeSource": {
+          "status": "simulated",
+          "note": "Simulated systemsetup to verify server selection, enabling automatic time, checking the saved settings and restoring the previous settings after a failed change."
+        },
+        "Sync-ComputerTime": {
+          "status": "simulated",
+          "note": "Simulated the sntp adjustment and timeout handling. A separate read-only query received a reply from time.apple.com without setting the clock."
+        }
+      }
+    }
+  }
+}
