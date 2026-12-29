@@ -12811,7 +12811,7 @@ function Get-SharePointRecycleItem {
 function Get-SharePointDeletedSiteRecord {
     param($Context, $Admin)
 
-    $cursor = $null
+    $cursor = [NullString]::Value # PowerShell converts ordinary $null to an empty string, which SharePoint rejects.
     $seen = [Collections.Generic.HashSet[string]]::new()
     do {
         $page = $Admin.GetDeletedSitePropertiesFromSharePoint($cursor)

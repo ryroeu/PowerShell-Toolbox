@@ -172,7 +172,9 @@ Describe 'SharePoint reports and changes' {
             $other = [pscustomobject]@{ Url = "$siteUrl-other"; SiteId = [guid]::NewGuid() }
             $script:pages = @{ '' = New-TestPage @($deleted) 'next'; next = New-TestPage @($other) }
             $script:tenantApi | Add-Member ScriptMethod GetDeletedSitePropertiesFromSharePoint {
-                param([string]$Cursor)
+                param($Cursor)
+                if ($Cursor -is [NullString]) { return ,$script:pages[''] }
+                if (-not $Cursor) { throw 'SharePoint rejects an empty string as the starting index.' }
                 return ,$script:pages[$Cursor]
             }
             $script:tenantApi | Add-Member ScriptMethod RemoveDeletedSitePreferId {
@@ -180,6 +182,12 @@ Describe 'SharePoint reports and changes' {
                 $script:writes.Add("$Url $Id")
                 [pscustomobject]@{ IsComplete = $true; HasTimedout = $false }
             }
+        }
+
+        It 'sends a null string on the first request even when there are no deleted sites' {
+            $script:pages[''] = New-TestPage @()
+            @(Get-DeletedSharePointSite @adminArgs).Count | Should -Be 0
+            $script:writes.Count | Should -Be 0
         }
 
         It 'reads every page and removes only the requested URL by its site ID' {
