@@ -8,8 +8,8 @@
   <title>Status · PowerShell Toolbox</title>
   <link rel="canonical" href="https://pwshtoolbox.com/status/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../toolbox.css?v=13">
-  <script defer src="../toolbox.js?v=14"></script>
+  <link rel="stylesheet" href="../toolbox.css?v=14">
+  <script defer src="../toolbox.js?v=15"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -30,35 +30,13 @@
       <a class="tab" id="tab-overview" href="../">Overview</a>
       <a class="tab" id="tab-functions" href="../functions/">Functions</a>
       <a class="tab" id="tab-status" href="../status/" aria-current="page">Status</a>
+      <a class="tab" id="tab-log" href="../log/">Log</a>
     </div>
   </nav>
   <main class="contain" id="main" tabindex="-1">
     <noscript><p class="note">Enable JavaScript to search the catalog, or read the <a href="https://github.com/ryroeu/PowerShell-Toolbox#tool-categories">category list on GitHub</a>.</p></noscript>
     <section class="panel" id="panel-status" aria-labelledby="tab-status">
       <div class="prose">
-        <h2>Microsoft 365 on macOS</h2>
-        <p>On December 29, 2026, we ran <a href="?run=m365-macos">five read-only reports</a> against a live Microsoft 365 tenant. We verified the output of the <a href="?run=m365-macos&amp;status=working">license and app permission reports</a>. The <a href="?run=m365-macos&amp;status=partial">app secret, deleted user and MFA queries</a> completed but returned no records to verify.</p>
-        <p>Exchange Online PowerShell returned HTTP 500 during connection setup. The <a href="?category=Microsoft+365+and+Entra&amp;text=HTTP+500">mailbox auditing and inbox rule reports</a> retain their earlier simulation results because neither report ran.</p>
-        <h2>Azure tools on macOS</h2>
-        <p>On December 29, 2026, we tested <a href="?run=azure-macos">22 Azure functions</a> using PowerShell 7.7.1 on macOS with live queries and offline simulations. The VM stop command ran in preview mode. No Azure resources changed.</p>
-        <h2>Network time</h2>
-        <p>On December 28, 2026, we checked the <a href="?run=time">three network time commands</a> on <a href="?run=time-windows">Windows 11</a>, <a href="?run=time-debian">Debian 13</a> and <a href="?run=time-macos">macOS</a>. All three systems reported their configured time servers.</p>
-        <p>Windows and Debian synchronized with Germany’s PTB and the US NIST time service. We restored and verified both systems’ original settings. On macOS we simulated the settings change and clock adjustment.</p>
-        <h2>Windows 11 capabilities</h2>
-        <p>On December 28, 2026, <a href="?run=capabilities">all three Windows capability commands passed</a> on Windows 11 ARM64. The tests checked the RSAT filter, then installed and removed XPS Viewer. All 370 capabilities ended in their original states.</p>
-        <h2>Azure follow-up</h2>
-        <p>On December 27, 2026, <a href="?run=azure">19 of the 23 commands with partial tests passed in Azure</a> and moved to System run. Twelve passed on the first attempt and seven on retry. The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/partial-results.md">lab report</a> describes each check.</p>
-        <p>Four of those 23 commands still need further testing. Two need Wi-Fi hardware. One needs a computer that has been inactive for a full day. The last needs a DNS record older than a day.</p>
-        <details>
-          <summary>Earlier Windows Server 2025 results and lab setup</summary>
-          <p>On December 27, 2026, the expanded lab ran <a href="../status/?run=server">90 checks across 86 commands</a> on Windows Server 2025 Datacenter with PowerShell 7.7.1. <strong>89 checks passed on the first run.</strong> The <a href="../status/?run=server&amp;text=Get-VirtualDiskHealth">Hyper-V disk chain check</a> passed on a second host after the test was updated to wait for Hyper-V to report the new disk path.</p>
-          <p>Of 69 previously untested or simulated server commands, 59 now have live results. <a href="../status/?run=gaps">Ten gaps remain</a>. The lab also recorded <a href="../status/?run=skipped">10 checks it did not run</a> separately from the 90 checks.</p>
-          <p><a href="../status/?run=server&amp;status=partial">Nine commands had limited tests</a> in that run. For example, the inactive computer check used a newly created account. Those Hyper-V tests used powered-off VMs without a guest OS. <a href="../status/?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
-          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/README.md">expanded lab</a> used two domain controllers and a member server with nested Hyper-V. Domain joins, Group Policy reports, offboarding and server triage each had two cases. The results below count each command once.</p>
-          <p>A separate check on the second controller verified the revised setup checklist and triage output. It also loaded 11 Windows app forms, ran the checklist in the background and verified the audit log. Opening a form did not exercise the underlying command.</p>
-          <p>The <a href="../status/?run=archive">earlier server run</a> passed all 75 checks across 73 commands at the <a href="https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39">earlier revision</a>. All 119 selected standalone scripts passed in a separate suite.</p>
-          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/52071986449">earlier December 27 GitHub Actions run</a> passed 101 Pester tests on Windows, 97 on Linux and 94 on macOS, with no failures. These regression tests use temporary files and simulated services. Some require a particular platform or a second checkout.</p>
-        </details>
         <h2 id="status-results" tabindex="-1">Results by function</h2>
         <p id="status-about"></p>
       </div>

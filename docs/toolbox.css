@@ -96,10 +96,12 @@ tbody tr { border-top: 1px solid var(--soft-line); }
 .Change { color: var(--warn); }
 .Disruptive { color: var(--bad); }
 
+#panel-log h2:not(:first-child) { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 28px; }
+#panel-log h3 + p { margin-top: 0; }
+#panel-log summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+
 .totals { display: flex; flex-wrap: wrap; gap: 12px 34px; margin: 16px 0 0; padding: 0; list-style: none; }
 .totals strong { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-#panel-status summary { cursor: pointer; color: var(--accent); font-weight: 650; }
-#panel-status h2:not(:first-child) { margin-top: 32px; }
 .record-date { display: block; margin-top: 3px; font-size: 12px; }
 .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; }
 .status::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: currentColor; }

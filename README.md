@@ -1,6 +1,6 @@
 # PowerShell-Toolbox
 
-[Get started](https://pwshtoolbox.com/) · [Functions](https://pwshtoolbox.com/functions/) · [Status](https://pwshtoolbox.com/status/) · [Windows Server results](#windows-server-2025)
+[Get started](https://pwshtoolbox.com/) · [Functions](https://pwshtoolbox.com/functions/) · [Status](https://pwshtoolbox.com/status/) · [Log](https://pwshtoolbox.com/log/) · [Windows Server results](#windows-server-2025)
 
 The toolbox offers 279 administration tools in 24 categories, from finding a MAC address to managing Active Directory, Azure, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
@@ -350,7 +350,9 @@ For category-by-category editing, run `./scripts/Sync-ToolboxSource.ps1 Expand`.
 
 ## Website
 
-GitHub Pages publishes [Overview](https://pwshtoolbox.com/), [Functions](https://pwshtoolbox.com/functions/) and [Status](https://pwshtoolbox.com/status/) from the [docs](docs) directory on this repository’s main branch.
+GitHub Pages publishes [Overview](https://pwshtoolbox.com/), [Functions](https://pwshtoolbox.com/functions/), [Status](https://pwshtoolbox.com/status/) and [Log](https://pwshtoolbox.com/log/) from the [docs](docs) directory on this repository’s main branch.
+
+Add project notes to [Log](docs/log/index.html) with the newest date first. Link to filtered results on Status using a relative URL such as `../status/?run=azure`.
 
 To preview the site locally, serve `docs` with an HTTP server such as `python3 -m http.server 8000 --directory docs --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/).
 

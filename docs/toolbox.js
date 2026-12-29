@@ -5,7 +5,7 @@
 
   // Keep bookmarked tab links and their filters working on the new paths.
   function followBookmark() {
-    const route = /^#(overview|functions|status)(\?.*)?$/.exec(location.hash);
+    const route = /^#(overview|functions|status|log)(\?.*)?$/.exec(location.hash);
     const upgrade = location.hostname === "pwshtoolbox.com" && location.protocol === "http:";
     if (!route && !upgrade) return false;
     const target = new URL(route ? $("tab-" + route[1]).href : location.href);

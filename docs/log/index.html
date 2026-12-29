@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Read PowerShell Toolbox project notes, including test runs, lab setups and coverage gaps.">
+  <title>Log · PowerShell Toolbox</title>
+  <link rel="canonical" href="https://pwshtoolbox.com/log/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../toolbox.css?v=14">
+  <script defer src="../toolbox.js?v=15"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="contain masthead-inner">
+      <span class="wordmark"><span class="mark" aria-hidden="true">&gt;_</span>PowerShell Toolbox</span>
+      <a href="https://github.com/ryroeu/PowerShell-Toolbox">View on GitHub</a>
+    </div>
+  </header>
+  <div class="intro">
+    <div class="contain intro-inner">
+      <h1>PowerShell Toolbox</h1>
+      <p class="description">Explore <span id="tool-total">279</span> PowerShell tools for system administration, Active Directory, Azure and Microsoft 365. Use the terminal on Windows, Linux or macOS, or open the Windows app.</p>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Page sections">
+    <div class="contain tablist">
+      <a class="tab" id="tab-overview" href="../">Overview</a>
+      <a class="tab" id="tab-functions" href="../functions/">Functions</a>
+      <a class="tab" id="tab-status" href="../status/">Status</a>
+      <a class="tab" id="tab-log" href="../log/" aria-current="page">Log</a>
+    </div>
+  </nav>
+  <main class="contain" id="main" tabindex="-1">
+    <section class="panel" id="panel-log" aria-labelledby="tab-log">
+      <div class="prose">
+        <h2><time datetime="2026-12-29">December 29, 2026</time></h2>
+        <h3>Microsoft 365 on macOS</h3>
+        <p>We ran <a href="../status/?run=m365-macos">five read-only reports</a> against a live Microsoft 365 tenant. We verified the output of the <a href="../status/?run=m365-macos&amp;status=working">license and app permission reports</a>. The <a href="../status/?run=m365-macos&amp;status=partial">app secret, deleted user and MFA queries</a> completed but returned no records to verify.</p>
+        <p>Exchange Online PowerShell returned HTTP 500 during connection setup. The <a href="../status/?category=Microsoft+365+and+Entra&amp;text=HTTP+500">mailbox auditing and inbox rule reports</a> retain their earlier simulation results because neither report ran.</p>
+
+        <h3>Azure tools on macOS</h3>
+        <p>We tested <a href="../status/?run=azure-macos">22 Azure functions</a> using PowerShell 7.7.1 on macOS with live queries and offline simulations. The VM stop command ran in preview mode. No Azure resources changed.</p>
+
+        <h2><time datetime="2026-12-28">December 28, 2026</time></h2>
+        <h3>Network time</h3>
+        <p>We checked the <a href="../status/?run=time">three network time commands</a> on <a href="../status/?run=time-windows">Windows 11</a>, <a href="../status/?run=time-debian">Debian 13</a> and <a href="../status/?run=time-macos">macOS</a>. All three systems reported their configured time servers.</p>
+        <p>Windows and Debian synchronized with Germany’s PTB and the US NIST time service. We restored and verified both systems’ original settings. On macOS we simulated the settings change and clock adjustment.</p>
+
+        <h3>Windows 11 capabilities</h3>
+        <p><a href="../status/?run=capabilities">All three Windows capability commands passed</a> on Windows 11 ARM64. The tests checked the RSAT filter, then installed and removed XPS Viewer. All 370 capabilities ended in their original states.</p>
+
+        <h2><time datetime="2026-12-27">December 27, 2026</time></h2>
+        <h3>Azure follow-up</h3>
+        <p><a href="../status/?run=azure">19 of the 23 commands with partial tests passed in Azure</a> and moved to System run. Twelve passed on the first attempt and seven on retry. The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/partial-results.md">lab report</a> describes each check.</p>
+        <p>Four of those 23 commands still need further testing. Two need Wi-Fi hardware. One needs a computer that has been inactive for a full day. The last needs a DNS record older than a day.</p>
+
+        <details>
+          <summary>Earlier Windows Server 2025 results and lab setup</summary>
+          <p>The expanded lab ran <a href="../status/?run=server">90 checks across 86 commands</a> on Windows Server 2025 Datacenter with PowerShell 7.7.1. <strong>89 checks passed on the first run.</strong> The <a href="../status/?run=server&amp;text=Get-VirtualDiskHealth">Hyper-V disk chain check</a> passed on a second host after the test was updated to wait for Hyper-V to report the new disk path.</p>
+          <p>Of 69 previously untested or simulated server commands, 59 now have live results. <a href="../status/?run=gaps">Ten gaps remain</a>. The lab also recorded <a href="../status/?run=skipped">10 checks it did not run</a> separately from the 90 checks.</p>
+          <p><a href="../status/?run=server&amp;status=partial">Nine commands had limited tests</a> in that run. For example, the inactive computer check used a newly created account. Those Hyper-V tests used powered-off VMs without a guest OS. <a href="../status/?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
+          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/README.md">expanded lab</a> used two domain controllers and a member server with nested Hyper-V. Domain joins, Group Policy reports, offboarding and server triage each had two cases. Status counts each command once.</p>
+          <p>A separate check on the second controller verified the revised setup checklist and triage output. It also loaded 11 Windows app forms, ran the checklist in the background and verified the audit log. Opening a form did not exercise the underlying command.</p>
+          <p>The <a href="../status/?run=archive">earlier server run</a> passed all 75 checks across 73 commands at the <a href="https://github.com/ryroeu/PowerShell-Toolbox/tree/b5fab933f4297f61aac3fec3e5b5314804126b39">earlier revision</a>. All 119 selected standalone scripts passed in a separate suite.</p>
+          <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/actions/runs/52071986449">earlier December 27 GitHub Actions run</a> passed 101 Pester tests on Windows, 97 on Linux and 94 on macOS, with no failures. These regression tests use temporary files and simulated services. Some require a particular platform or a second checkout.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="contain footer-inner"><a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/LICENSE">MIT License</a><a href="https://github.com/ryroeu/PowerShell-Toolbox/issues">Report a problem</a></div>
+  </footer>
+</body>
+</html>
