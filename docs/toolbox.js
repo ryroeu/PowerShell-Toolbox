@@ -168,7 +168,7 @@
       make("li", "", make("strong", key, String(counts.get(key))), statuses[key])));
   }
 
-  function renderHistory(history, server, azure, capabilities, time, azureMac, m365Mac, sharePointMac, titles) {
+  function renderHistory(history, server, azure, capabilities, time, azureMac, m365Mac, sharePointMac, exchangeMac, titles) {
     // Historical records keep their pinned source lines. Links to main use the current catalog.
     const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
       command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
@@ -185,15 +185,12 @@
     const azureMacRun = datedRun(azureMac);
     const m365MacRun = datedRun(m365Mac);
     const sharePointMacRun = datedRun(sharePointMac);
+    const exchangeMacRun = datedRun(exchangeMac);
     const archive = datedRun(server.archive);
     // Only the combined result belongs in Latest. Individual platforms can have different coverage.
-    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun, ...timeRun, ...azureMacRun, ...m365MacRun, ...sharePointMacRun];
+    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun, ...timeRun, ...azureMacRun, ...m365MacRun,
+      ...sharePointMacRun, ...exchangeMacRun];
     const results = new Map(runs.map((tool) => [tool.command, tool]));
-    // A blocked connection adds context to Latest, but leaves the last test and its history intact.
-    for (const [command, note] of Object.entries(m365Mac.blocked)) {
-      const prior = results.get(command);
-      if (prior?.status === "simulated") results.set(command, { ...prior, note: prior.note + " " + note });
-    }
     // Include new commands in Latest without adding them to a historical run.
     for (const [command, tool] of titles) {
       if (!results.has(command)) {
@@ -207,6 +204,7 @@
     const gaps = exceptions(server.gaps);
     const skipped = exceptions(server.skipped);
     const views = {
+      "exchange-macos": exchangeMacRun,
       "sharepoint-macos": sharePointMacRun,
       "m365-macos": m365MacRun,
       "azure-macos": azureMacRun, time: timeRun, capabilities: capabilityRun, azure: followUp,
@@ -214,8 +212,9 @@
     };
     const about = {
       "": "Each function shows its latest result. A system run covers the platform and options described in the test record.",
+      "exchange-macos": "We retried both reports on " + exchangeMac.platform + " with PowerShell " + exchangeMac.powerShell + " and ExchangeOnlineManagement " + exchangeMac.exchangeOnlineManagement + ". The mailbox audit report passed. The inbox rule report still needs a live event.",
       "sharepoint-macos": "All nine SharePoint functions passed live checks on " + sharePointMac.platform + " with PowerShell " + sharePointMac.powerShell + ". Changes were limited to one test site and one file. Bulk actions and multi-page results were not tested live.",
-      "m365-macos": "Five Microsoft Graph reports ran on " + m365Mac.platform + " with PowerShell " + m365Mac.powerShell + ". An HTTP 500 error prevented the two Exchange Online reports from running.",
+      "m365-macos": "Five Microsoft Graph reports ran on " + m365Mac.platform + " with PowerShell " + m365Mac.powerShell + ". An HTTP 500 error blocked both Exchange Online reports on the first attempt. Select Exchange Online · macOS for the retry.",
       "azure-macos": "Azure checks on " + azureMac.platform + " with PowerShell " + azureMac.powerShell + ". Source links open the tested version.",
       time: "Each command counts once. Select a platform under Network time in Test records to see its live checks and simulations.",
       capabilities: "These checks ran on " + capabilities.platform + " with PowerShell " + capabilities.powerShell + ". Source links open the tested version.",
@@ -285,7 +284,7 @@
   if (!$("panel-status")) return;
   Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"),
     read("windows-capabilities.json"), read("network-time.json"), read("azure-macos.json"), read("m365-macos.json"),
-    read("sharepoint-macos.json"), catalog])
+    read("sharepoint-macos.json"), read("exchange-macos.json"), catalog])
     .then((datasets) => renderHistory(...datasets))
     .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));
 })();

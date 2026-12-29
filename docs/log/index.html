@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://pwshtoolbox.com/log/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../toolbox.css?v=14">
-  <script defer src="../toolbox.js?v=17"></script>
+  <script defer src="../toolbox.js?v=18"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -37,6 +37,9 @@
     <section class="panel" id="panel-log" aria-labelledby="tab-log">
       <div class="prose">
         <h2><time datetime="2026-12-29">December 29, 2026</time></h2>
+        <h3>Exchange Online on macOS</h3>
+        <p>We <a href="../status/?run=exchange-macos">retried both Exchange reports</a> after the connection succeeded. The mailbox audit report matched the live organization settings. The inbox rule search returned a Bad Request warning, so we could not verify a live event. Its filters, paging and duplicate handling passed in simulation.</p>
+
         <h3>SharePoint Online on macOS</h3>
         <p><a href="../status/?run=sharepoint-macos">All nine SharePoint functions passed live checks</a>. We verified five reports and tested four changes on a temporary site. We checked the restored file’s ID, path and contents before permanently deleting it. We also made the site read-only and confirmed we could unlock it again.</p>
         <p>SharePoint rejected an empty string on the first request for deleted sites. We <a href="https://github.com/ryroeu/PowerShell-Toolbox/commit/38031278238d79e2564764628ec591329ec2afbb">fixed the query</a> to send a null value and added a regression test. The <a href="../status/?run=sharepoint-macos&amp;text=Get-DeletedSharePointSite">deleted-site report</a> then found the test site before we permanently removed it.</p>
@@ -44,7 +47,7 @@
 
         <h3>Microsoft 365 on macOS</h3>
         <p>We ran <a href="../status/?run=m365-macos">five read-only reports</a> against a live Microsoft 365 tenant. We verified the output of the <a href="../status/?run=m365-macos&amp;status=working">license and app permission reports</a>. The <a href="../status/?run=m365-macos&amp;status=partial">app secret, deleted user and MFA queries</a> completed but returned no records to verify.</p>
-        <p>Exchange Online PowerShell returned HTTP 500 during connection setup. The <a href="../status/?category=Microsoft+365+and+Entra&amp;text=HTTP+500">mailbox auditing and inbox rule reports</a> retain their earlier simulation results because neither report ran.</p>
+        <p>Exchange Online PowerShell returned HTTP 500 during the first connection attempt. The <a href="../status/?run=exchange-macos">Exchange Online retry</a> records the later results.</p>
 
         <h3>Azure tools on macOS</h3>
         <p>We tested <a href="../status/?run=azure-macos">22 Azure functions</a> using PowerShell 7.7.1 on macOS with live queries and offline simulations. The VM stop command ran in preview mode. No Azure resources changed.</p>

@@ -1,0 +1,21 @@
+{
+  "commit": "38031278238d79e2564764628ec591329ec2afbb",
+  "date": "2026-12-29",
+  "platform": "macOS 27.3.1",
+  "powerShell": "7.7.1",
+  "exchangeOnlineManagement": "3.11.1",
+  "toolboxSHA256": "38D63151A2245AD81D8AE8D7A9513DF7E39399C0814E7027249E4EB750EDFAFD",
+  "functions": {
+    "Get-MailboxAuditStatus": {
+      "line": 12428,
+      "status": "working",
+      "retry": true,
+      "note": "The report showed mailbox auditing was enabled. Get-OrganizationConfig confirmed that AuditDisabled was false."
+    },
+    "Get-InboxRuleEvent": {
+      "line": 12453,
+      "status": "simulated",
+      "note": "The report and a direct Search-UnifiedAuditLog query both returned Bad Request warnings. Enabling unified auditing required a one-time change to the test tenant, so the live event check is pending. The simulation verified user and date filters and returned 5,001 unique events across two pages after removing a duplicate."
+    }
+  }
+}
