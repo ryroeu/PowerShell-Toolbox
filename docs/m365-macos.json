@@ -1,0 +1,38 @@
+{
+  "commit": "ca323a88341509cf24890de970712edbe439918a",
+  "date": "2026-12-29",
+  "platform": "macOS 27.3.1",
+  "powerShell": "7.7.1",
+  "toolboxSHA256": "16031713D98B8123415B54637C6F9367C84E54644C2785C1816B84B845B136FB",
+  "functions": {
+    "Get-AppPermissionRisk": {
+      "line": 11943,
+      "status": "working",
+      "note": "The live Microsoft Graph query returned one permission record. We verified that the record had the expected fields."
+    },
+    "Get-AppSecretExpiry": {
+      "line": 12036,
+      "status": "partial",
+      "note": "The query returned no app secrets or certificates even with -All. We could not verify expiry calculations. The check excluded SAML signing certificates."
+    },
+    "Get-DeletedCloudUser": {
+      "line": 12288,
+      "status": "partial",
+      "note": "Microsoft Graph returned no deleted users, so we could not verify the sign-in names or deletion dates in the report."
+    },
+    "Get-LicenseReport": {
+      "line": 12147,
+      "status": "working",
+      "note": "The report showed an enabled subscription. Its total, assigned and available license counts matched the Microsoft 365 admin center."
+    },
+    "Get-MfaReport": {
+      "line": 12103,
+      "status": "partial",
+      "note": "Both queries returned no registration records. We could not verify the reported sign-in methods or MFA ratings."
+    }
+  },
+  "blocked": {
+    "Get-MailboxAuditStatus": "On December 29, 2026, Exchange Online PowerShell returned HTTP 500 during connection setup before Get-OrganizationConfig could run.",
+    "Get-InboxRuleEvent": "On December 29, 2026, Exchange Online PowerShell returned HTTP 500 during connection setup before Search-UnifiedAuditLog could run."
+  }
+}

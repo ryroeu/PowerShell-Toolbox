@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://pwshtoolbox.com/status/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../toolbox.css?v=13">
-  <script defer src="../toolbox.js?v=13"></script>
+  <script defer src="../toolbox.js?v=14"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,6 +36,9 @@
     <noscript><p class="note">Enable JavaScript to search the catalog, or read the <a href="https://github.com/ryroeu/PowerShell-Toolbox#tool-categories">category list on GitHub</a>.</p></noscript>
     <section class="panel" id="panel-status" aria-labelledby="tab-status">
       <div class="prose">
+        <h2>Microsoft 365 on macOS</h2>
+        <p>On December 29, 2026, we ran <a href="?run=m365-macos">five read-only reports</a> against a live Microsoft 365 tenant. We verified the output of the <a href="?run=m365-macos&amp;status=working">license and app permission reports</a>. The <a href="?run=m365-macos&amp;status=partial">app secret, deleted user and MFA queries</a> completed but returned no records to verify.</p>
+        <p>Exchange Online PowerShell returned HTTP 500 during connection setup. The <a href="?category=Microsoft+365+and+Entra&amp;text=HTTP+500">mailbox auditing and inbox rule reports</a> retain their earlier simulation results because neither report ran.</p>
         <h2>Azure tools on macOS</h2>
         <p>On December 29, 2026, we tested <a href="?run=azure-macos">22 Azure functions</a> using PowerShell 7.7.1 on macOS with live queries and offline simulations. The VM stop command ran in preview mode. No Azure resources changed.</p>
         <h2>Network time</h2>
@@ -64,6 +67,7 @@
         <label>Search<input type="search" data-filter="text" placeholder="Name, function or test note" autocomplete="off"></label>
         <label>Test records<select data-filter="run">
           <option value="">Latest by function</option>
+          <option value="m365-macos">Microsoft 365 · macOS</option>
           <option value="azure-macos">Azure tools · macOS</option>
           <optgroup label="Network time">
             <option value="time">Network time · All</option>

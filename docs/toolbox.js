@@ -167,7 +167,7 @@
       make("li", "", make("strong", key, String(counts.get(key))), statuses[key])));
   }
 
-  function renderHistory(history, server, azure, capabilities, time, azureMac, titles) {
+  function renderHistory(history, server, azure, capabilities, time, azureMac, m365Mac, titles) {
     // Historical records keep their pinned source lines. Links to main use the current catalog.
     const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
       command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
@@ -182,10 +182,16 @@
     const capabilityRun = datedRun(capabilities);
     const timeRun = datedRun(time);
     const azureMacRun = datedRun(azureMac);
+    const m365MacRun = datedRun(m365Mac);
     const archive = datedRun(server.archive);
     // Only the combined result belongs in Latest. Individual platforms can have different coverage.
-    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun, ...timeRun, ...azureMacRun];
+    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun, ...timeRun, ...azureMacRun, ...m365MacRun];
     const results = new Map(runs.map((tool) => [tool.command, tool]));
+    // A blocked connection adds context to Latest, but leaves the last test and its history intact.
+    for (const [command, note] of Object.entries(m365Mac.blocked)) {
+      const prior = results.get(command);
+      if (prior?.status === "simulated") results.set(command, { ...prior, note: prior.note + " " + note });
+    }
     // Include new commands in Latest without adding them to a historical run.
     for (const [command, tool] of titles) {
       if (!results.has(command)) {
@@ -199,11 +205,13 @@
     const gaps = exceptions(server.gaps);
     const skipped = exceptions(server.skipped);
     const views = {
+      "m365-macos": m365MacRun,
       "azure-macos": azureMacRun, time: timeRun, capabilities: capabilityRun, azure: followUp,
       server: tested, earlier, gaps, skipped, archive
     };
     const about = {
       "": "Each function shows its latest result. A system run covers the platform and options described in the test record.",
+      "m365-macos": "Five Microsoft Graph reports ran on " + m365Mac.platform + " with PowerShell " + m365Mac.powerShell + ". An HTTP 500 error prevented the two Exchange Online reports from running.",
       "azure-macos": "Azure checks on " + azureMac.platform + " with PowerShell " + azureMac.powerShell + ". Source links open the tested version.",
       time: "Each command counts once. Select a platform under Network time in Test records to see its live checks and simulations.",
       capabilities: "These checks ran on " + capabilities.platform + " with PowerShell " + capabilities.powerShell + ". Source links open the tested version.",
@@ -272,7 +280,7 @@
   });
   if (!$("panel-status")) return;
   Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"),
-    read("windows-capabilities.json"), read("network-time.json"), read("azure-macos.json"), catalog])
+    read("windows-capabilities.json"), read("network-time.json"), read("azure-macos.json"), read("m365-macos.json"), catalog])
     .then((datasets) => renderHistory(...datasets))
     .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));
 })();
