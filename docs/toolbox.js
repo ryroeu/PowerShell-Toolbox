@@ -31,6 +31,7 @@
   const platformName = (name) => name === "MacOS" ? "macOS" : name;
   const statuses = {
     working: "System run", partial: "Partial test", simulated: "Simulation only",
+    returned: "Returned data", empty: "No matches", skipped: "Skipped",
     untested: "No verified run", failing: "Failed"
   };
 
@@ -167,7 +168,7 @@
       make("li", "", make("strong", key, String(counts.get(key))), statuses[key])));
   }
 
-  function renderHistory(history, server, azure, capabilities, time, titles) {
+  function renderHistory(history, server, azure, capabilities, time, azureMac, titles) {
     // Historical records keep their pinned source lines. Links to main use the current catalog.
     const snapshot = (data, date) => Object.entries(data.functions).map(([command, record]) => ({
       command, category: titles.get(command)?.category || "Archived", title: titles.get(command)?.title || command,
@@ -181,9 +182,10 @@
     const followUp = datedRun(azure);
     const capabilityRun = datedRun(capabilities);
     const timeRun = datedRun(time);
+    const azureMacRun = datedRun(azureMac);
     const archive = datedRun(server.archive);
     // Only the combined result belongs in Latest. Individual platforms can have different coverage.
-    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun, ...timeRun];
+    const runs = [...earlier, ...tested, ...followUp, ...capabilityRun, ...timeRun, ...azureMacRun];
     const results = new Map(runs.map((tool) => [tool.command, tool]));
     // Include new commands in Latest without adding them to a historical run.
     for (const [command, tool] of titles) {
@@ -197,9 +199,13 @@
     }));
     const gaps = exceptions(server.gaps);
     const skipped = exceptions(server.skipped);
-    const views = { time: timeRun, capabilities: capabilityRun, azure: followUp, server: tested, earlier, gaps, skipped, archive };
+    const views = {
+      "azure-macos": azureMacRun, time: timeRun, capabilities: capabilityRun, azure: followUp,
+      server: tested, earlier, gaps, skipped, archive
+    };
     const about = {
       "": "Each function shows its latest result. A system run covers the platform and options described in the test record.",
+      "azure-macos": "Azure checks on " + azureMac.platform + " with PowerShell " + azureMac.powerShell + ". “No matches” means the query or preview completed without returning rows. “Skipped” means the required resource was unavailable.",
       time: "Each command counts once. Select a platform under Network time in Test records to see its live checks and simulations.",
       capabilities: "These checks ran on " + capabilities.platform + " with PowerShell " + capabilities.powerShell + ". Source links open the tested version.",
       azure: "These 19 commands passed on " + azure.platform + " in Azure with PowerShell " + azure.powerShell + ". Source links open the tested version.",
@@ -266,7 +272,8 @@
     return new Map();
   });
   if (!$("panel-status")) return;
-  Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"), read("windows-capabilities.json"), read("network-time.json"), catalog])
-    .then(([history, server, azure, capabilities, time, titles]) => renderHistory(history, server, azure, capabilities, time, titles))
+  Promise.all([read("status.json"), read("server-2025.json"), read("azure-follow-up.json"),
+    read("windows-capabilities.json"), read("network-time.json"), read("azure-macos.json"), catalog])
+    .then((datasets) => renderHistory(...datasets))
     .catch((error) => unavailable("status", "Test history could not be loaded. Reload the page to try again.", error));
 })();

@@ -8,8 +8,8 @@
   <title>Status · PowerShell Toolbox</title>
   <link rel="canonical" href="https://pwshtoolbox.com/status/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../toolbox.css">
-  <script defer src="../toolbox.js?v=11"></script>
+  <link rel="stylesheet" href="../toolbox.css?v=12">
+  <script defer src="../toolbox.js?v=12"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -36,6 +36,9 @@
     <noscript><p class="note">Enable JavaScript to search the catalog, or read the <a href="https://github.com/ryroeu/PowerShell-Toolbox#tool-categories">category list on GitHub</a>.</p></noscript>
     <section class="panel" id="panel-status" aria-labelledby="tab-status">
       <div class="prose">
+        <h2>Azure tools on macOS</h2>
+        <p>Of the <a href="?run=azure-macos">22 Azure functions</a> in the December 29, 2026 test plan, <a href="?run=azure-macos&amp;status=returned">11 returned data</a>, <a href="?run=azure-macos&amp;status=empty">8 found no matching resources</a> and <a href="?run=azure-macos&amp;status=skipped">3 were skipped</a> because no Function App or Azure SQL logical server was available.</p>
+        <p>We used PowerShell 7.7.1 on macOS. Ten functions returned Azure data and one verified the local Azure context. We previewed the VM stop command and excluded Blob sync. No Azure resources changed.</p>
         <h2>Network time</h2>
         <p>On December 28, 2026, we checked the <a href="?run=time">three network time commands</a> on <a href="?run=time-windows">Windows 11</a>, <a href="?run=time-debian">Debian 13</a> and <a href="?run=time-macos">macOS</a>. All three systems reported their configured time servers.</p>
         <p>Windows and Debian synchronized with Germany’s PTB and the US NIST time service. We restored and verified both systems’ original settings. On macOS we simulated the settings change and clock adjustment.</p>
@@ -62,6 +65,7 @@
         <label>Search<input type="search" data-filter="text" placeholder="Name, function or test note" autocomplete="off"></label>
         <label>Test records<select data-filter="run">
           <option value="">Latest by function</option>
+          <option value="azure-macos">Azure tools · macOS</option>
           <optgroup label="Network time">
             <option value="time">Network time · All</option>
             <option value="time-windows">Time · Windows 11</option>
