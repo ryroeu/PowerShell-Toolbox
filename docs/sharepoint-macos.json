@@ -1,0 +1,61 @@
+{
+  "commit": "38031278238d79e2564764628ec591329ec2afbb",
+  "date": "2026-12-29",
+  "platform": "macOS 27.3.1",
+  "powerShell": "7.7.1",
+  "toolboxSHA256": "38D63151A2245AD81D8AE8D7A9513DF7E39399C0814E7027249E4EB750EDFAFD",
+  "functions": {
+    "Get-SharePointSite": {
+      "commit": "45dedb245c1ddbc43ed8d5d6a6f40bea1109470d",
+      "toolboxSHA256": "29626B8A85218DDA621E78555A0DEE1B33F7B472EF8D1D2AC95D56CB06307B31",
+      "line": 12869,
+      "status": "working",
+      "note": "Listed four site collections with storage figures. The lock filter matched the inventory. The tenant had no subsites or additional OneDrive sites to verify."
+    },
+    "Set-SharePointSiteLock": {
+      "line": 12928,
+      "status": "working",
+      "note": "Made the test site read-only, then unlocked it. A fresh query confirmed each state. We did not test NoAccess."
+    },
+    "Get-SharePointUser": {
+      "commit": "45dedb245c1ddbc43ed8d5d6a6f40bea1109470d",
+      "toolboxSHA256": "29626B8A85218DDA621E78555A0DEE1B33F7B472EF8D1D2AC95D56CB06307B31",
+      "line": 12986,
+      "status": "working",
+      "note": "Returned seven user records from the root site. A case-insensitive search found the expected user."
+    },
+    "Get-SharePointGroupMember": {
+      "commit": "45dedb245c1ddbc43ed8d5d6a6f40bea1109470d",
+      "toolboxSHA256": "29626B8A85218DDA621E78555A0DEE1B33F7B472EF8D1D2AC95D56CB06307B31",
+      "line": 13024,
+      "status": "working",
+      "note": "Returned three group memberships. A separate query for one named group matched its member count in the full report."
+    },
+    "Get-SharePointDeletedItem": {
+      "line": 13056,
+      "status": "working",
+      "note": "Queried both recycle bin stages and found the test file by name and recycle bin ID."
+    },
+    "Restore-SharePointItem": {
+      "line": 13089,
+      "status": "working",
+      "note": "Restored one file by ID. Its original file ID, path and contents matched, and its recycle bin entry was gone."
+    },
+    "Clear-SharePointRecycleBin": {
+      "line": 13123,
+      "status": "working",
+      "note": "Recycled the file again and permanently deleted it using its new recycle bin ID. Neither stage contained it afterwards."
+    },
+    "Get-DeletedSharePointSite": {
+      "line": 13157,
+      "status": "working",
+      "retry": true,
+      "note": "After the first-page fix, the report returned an empty list, then found the test site exactly once after deletion. Its site ID matched the original."
+    },
+    "Remove-DeletedSharePointSite": {
+      "line": 13189,
+      "status": "working",
+      "note": "Permanently removed the test site after checking its URL and ID. Both inventories returned to their starting counts of four active sites and zero deleted sites."
+    }
+  }
+}
