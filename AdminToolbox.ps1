@@ -4818,7 +4818,7 @@ function Install-GalleryModule {
     .SYNOPSIS
         Installs PowerShell modules from the PowerShell Gallery, or updates them.
     .PARAMETER Name
-        Modules to install, such as Microsoft.Graph.Authentication, ExchangeOnlineManagement, PnP.PowerShell or SqlServer.
+        Modules to install, such as Microsoft.Graph.Authentication, ExchangeOnlineManagement or SqlServer.
     .PARAMETER Scope
         Install for you only, or for all users of this computer. All users requires administrator approval.
     .PARAMETER UpdateExisting
@@ -12627,7 +12627,7 @@ function Disconnect-CloudService {
         }
     }
     catch { Write-Error "Azure sign-out failed. $($_.Exception.Message)" }
-    # These are private -ReturnConnection objects. Dropping them does not clear browser tokens.
+    # Release the Toolbox's in-memory MSAL sessions without clearing the browser's sign-ins.
     $count = $script:ToolboxSharePoint.Count
     $script:ToolboxSharePoint = @{}
     "Forgot $count SharePoint connections in this toolbox. Browser sign-ins are unchanged."
@@ -12639,15 +12639,231 @@ function Disconnect-CloudService {
 
 $script:ToolboxSharePoint = @{}
 
-function Connect-SharePointSite {
-    # Not in the menu. Signs in to a SharePoint site and remembers the connection.
-    param([uri]$Url, [string]$ClientId)
+function Get-SharePointSdkFile {
+    # Never search the working directory or download libraries when a tool runs.
+    $folder = $env:SHAREPOINT_SDK_PATH
+    if (-not $folder) { $folder = Join-Path $HOME '.sharepoint-sdk' }
+    if (-not [IO.Path]::IsPathFullyQualified($folder)) { throw 'SHAREPOINT_SDK_PATH must be an absolute directory.' }
+    foreach ($name in 'Microsoft.IdentityModel.Abstractions', 'Microsoft.Bcl.Cryptography', 'Microsoft.Identity.Client',
+        'Microsoft.SharePoint.Client.Runtime', 'Microsoft.SharePoint.Client', 'Microsoft.Online.SharePoint.Client.Tenant') {
+        [IO.Path]::Combine($folder, "$name.dll")
+    }
+}
 
-    Import-Module -Name PnP.PowerShell -ErrorAction Stop
-    if ($Url.Scheme -ne 'https') { throw 'Enter an address that starts with https://.' }
-    $key = "$($Url.AbsoluteUri.TrimEnd('/')) $ClientId"
-    if (-not $script:ToolboxSharePoint[$key]) { $script:ToolboxSharePoint[$key] = Connect-PnPOnline -Url $Url.AbsoluteUri -ClientId $ClientId -Interactive -ReturnConnection -ErrorAction Stop }
-    $script:ToolboxSharePoint[$key]
+function Import-SharePointSdk {
+    $files = Get-SharePointSdkFile
+    foreach ($file in $files) {
+        if (-not [IO.File]::Exists($file)) {
+            throw "Missing $file. Follow the SharePoint Online setup in the README to publish the Microsoft SDK libraries."
+        }
+    }
+    foreach ($file in $files) {
+        $null = [Reflection.Assembly]::LoadFrom($file)
+    }
+}
+
+function Assert-SharePointAddress {
+    param([uri]$Url, [switch]$Admin)
+
+    if (-not $Url.IsAbsoluteUri -or $Url.Scheme -ne 'https' -or -not $Url.IsDefaultPort -or
+        $Url.UserInfo -or $Url.Query -or $Url.Fragment -or $Url.Host -notmatch '^[a-z0-9][a-z0-9-]*\.sharepoint\.com$') {
+        throw 'Enter an HTTPS SharePoint Online site URL under sharepoint.com without credentials, query or fragment.'
+    }
+    if ($Admin -and ($Url.Host -notlike '*-admin.sharepoint.com' -or $Url.AbsolutePath -ne '/')) {
+        throw 'Enter the tenant administration URL, such as https://contoso-admin.sharepoint.com.'
+    }
+}
+
+function Connect-SharePointSite {
+    # Only the MSAL application and selected account survive a command. Each operation owns its context.
+    param([uri]$Url, [string]$ClientId, [string]$Tenant, [switch]$Admin)
+
+    Assert-SharePointAddress -Url $Url -Admin:$Admin
+    if (-not $Tenant) { $Tenant = 'organizations' }
+    if ($Tenant -notmatch '^[a-z0-9][a-z0-9.-]*$') { throw 'Enter the tenant ID or domain.' }
+    $appId = ([guid]$ClientId).ToString()
+    Import-SharePointSdk
+    $key = "$Tenant/$appId"
+    $session = $script:ToolboxSharePoint[$key]
+    $scopes = [string[]]@("https://$($Url.Host)/.default")
+    if (-not $session) {
+        $app = [Microsoft.Identity.Client.PublicClientApplicationBuilder]::Create($appId).
+            WithAuthority("https://login.microsoftonline.com/$Tenant").WithRedirectUri('http://localhost').Build()
+        $login = $app.AcquireTokenInteractive($scopes).WithPrompt([Microsoft.Identity.Client.Prompt]::SelectAccount).ExecuteAsync().GetAwaiter().GetResult()
+        $session = @{ App = $app; Account = $login.Account }
+        $script:ToolboxSharePoint[$key] = $session
+    }
+    # Reuse only this account. Never switch identities or open another login during a write.
+    $context = [Microsoft.SharePoint.Client.ClientContext]::new($Url.AbsoluteUri.TrimEnd('/'))
+    $context.add_ExecutingWebRequest({
+        $ErrorActionPreference = 'Stop'
+        $request = $args[1].WebRequestExecutor
+        if ($request.WebRequest.RequestUri.GetLeftPart('Authority') -ne $Url.GetLeftPart('Authority')) {
+            throw 'The SharePoint request destination changed.'
+        }
+        $token = $session.App.AcquireTokenSilent($scopes, $session.Account).ExecuteAsync().GetAwaiter().GetResult()
+        if (-not $token.AccessToken) { throw 'Microsoft sign-in did not return a SharePoint access token.' }
+        $request.WebRequest.AllowAutoRedirect = $false
+        $request.RequestHeaders['Authorization'] = 'Bearer ' + $token.AccessToken
+    }.GetNewClosure())
+    $context
+}
+
+function Confirm-SharePointWeb {
+    param($Context, [uri]$Url)
+
+    $Context.Web.Retrieve([string[]]@('Url'))
+    $Context.Site.Retrieve([string[]]@('Url'))
+    $Context.ExecuteQuery()
+    if (-not $Context.Web.Url -or ([uri]$Context.Web.Url).AbsoluteUri.TrimEnd('/') -ne $Url.AbsoluteUri.TrimEnd('/')) {
+        throw "The connection resolved to '$($Context.Web.Url)' instead of '$Url'."
+    }
+    # The recycle bin belongs to the whole site collection, even for a subsite context.
+    if (-not $Context.Site.Url -or ([uri]$Context.Site.Url).AbsoluteUri.TrimEnd('/') -ne $Url.AbsoluteUri.TrimEnd('/')) {
+        throw 'Use the site collection root URL for recycle bin operations.'
+    }
+}
+
+function New-SharePointTenant {
+    param($Context)
+
+    [Microsoft.Online.SharePoint.TenantAdministration.Tenant]::new($Context)
+}
+
+function Get-SharePointSiteRecord {
+    param($Context, [switch]$IncludeOneDrive, [switch]$Detailed, [string]$Filter)
+
+    $admin = New-SharePointTenant $Context
+    $options = [Microsoft.Online.SharePoint.TenantAdministration.SPOSitePropertiesEnumerableFilter]::new()
+    $options.IncludeDetail = $Detailed.IsPresent
+    $options.IncludePersonalSite = if ($IncludeOneDrive) { 'Include' } else { 'Exclude' }
+    if ($Filter) { $options.Filter = $Filter }
+    $seen = [Collections.Generic.HashSet[string]]::new()
+    do {
+        $page = $admin.GetSitePropertiesFromSharePointByFilters($options)
+        $Context.Load($page)
+        $Context.ExecuteQuery()
+        $options.StartIndex = $page.NextStartIndexFromSharePoint
+        if ($options.StartIndex -and -not $seen.Add($options.StartIndex)) { throw 'SharePoint repeated a site page.' }
+        foreach ($site in $page) { $site }
+    } while ($options.StartIndex)
+}
+
+function Get-SharePointSubweb {
+    param($Context, $Web)
+
+    $children = $Web.Webs
+    $Context.Load($children)
+    $Context.ExecuteQuery()
+    foreach ($child in $children) {
+        $child.Retrieve([string[]]@('Url', 'Title', 'WebTemplate'))
+    }
+    if ($children.Count) { $Context.ExecuteQuery() }
+    foreach ($child in $children) {
+        $child
+        Get-SharePointSubweb -Context $Context -Web $child
+    }
+}
+
+function Get-SharePointGroupUser {
+    param($Context, [string[]]$GroupName)
+
+    $siteGroups = $Context.Web.SiteGroups
+    if ($GroupName) {
+        $groups = foreach ($name in $GroupName) { $siteGroups.GetByName($name) }
+    }
+    else {
+        $Context.Load($siteGroups)
+        $Context.ExecuteQuery()
+        $groups = $siteGroups
+    }
+    foreach ($group in $groups) {
+        $Context.Load($group)
+        $Context.Load($group.Users)
+        $Context.ExecuteQuery()
+        foreach ($member in $group.Users) {
+            [pscustomobject]@{ Group = $group.Title; Name = $member.Title; Email = $member.Email; Type = "$($member.PrincipalType)"; LoginName = $member.LoginName }
+        }
+    }
+}
+
+function Get-SharePointRecycleItem {
+    param($Context)
+
+    $ids = [Collections.Generic.HashSet[guid]]::new()
+    foreach ($stage in 'FirstStageRecycleBin', 'SecondStageRecycleBin') {
+        $cursor = $null
+        $seen = [Collections.Generic.HashSet[string]]::new()
+        do {
+            $page = $Context.Site.GetRecycleBinItems($cursor, 200, $false, 'DeletedDate', $stage)
+            $Context.Load($page)
+            $Context.ExecuteQuery()
+            $cursor = $page.PagingInfo
+            if ($cursor -and -not $seen.Add($cursor)) { throw 'SharePoint repeated a recycle bin page.' }
+            foreach ($item in $page) {
+                if (-not $item.Id -or $item.Id -eq [guid]::Empty) { throw 'A recycle bin item is missing its ID.' }
+                if ($ids.Add($item.Id)) { $item }
+            }
+        } while ($cursor)
+    }
+}
+
+function Get-SharePointDeletedSiteRecord {
+    param($Context, $Admin)
+
+    $cursor = $null
+    $seen = [Collections.Generic.HashSet[string]]::new()
+    do {
+        $page = $Admin.GetDeletedSitePropertiesFromSharePoint($cursor)
+        $Context.Load($page)
+        $Context.ExecuteQuery()
+        $cursor = $page.NextStartIndexFromSharePoint
+        if ($cursor -and -not $seen.Add($cursor)) { throw 'SharePoint repeated a deleted site page.' }
+        foreach ($site in $page) { $site }
+    } while ($cursor)
+}
+
+function Wait-SharePointOperation {
+    param($Context, $Operation)
+
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $Context.Load($Operation)
+    $Context.ExecuteQuery()
+    while (-not $Operation.IsComplete) {
+        if ($Operation.HasTimedout -or $timer.Elapsed.TotalMinutes -ge 5) {
+            throw 'SharePoint did not confirm completion. Check the site state before retrying.'
+        }
+        Start-Sleep -Milliseconds ([math]::Clamp([int]$Operation.PollingInterval, 500, 10000))
+        $Operation.RefreshLoad()
+        $Context.ExecuteQuery()
+    }
+    if ($Operation.HasTimedout) { throw 'The SharePoint operation timed out. Check the site state before retrying.' }
+}
+
+function Invoke-SharePointRecycleAction {
+    param([uri]$SiteUrl, [string]$ClientId, [string]$Tenant, [guid[]]$Id, [switch]$All,
+        [Parameter(Mandatory)][ValidateSet('Restore', 'Delete')][string]$Action)
+
+    if (($All -and $PSBoundParameters.ContainsKey('Id')) -or (-not $All -and -not $Id)) { throw 'Enter either identifiers or choose all.' }
+    $context = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId -Tenant $Tenant
+    try {
+        Confirm-SharePointWeb $context $SiteUrl
+        # Freeze the selection and validate every ID before queuing the first operation.
+        $items = @(Get-SharePointRecycleItem $context)
+        if ($Id) {
+            $wanted = [Collections.Generic.HashSet[guid]]::new($Id)
+            $items = @($items | Where-Object { $wanted.Contains($_.Id) })
+            if ($items.Count -ne $wanted.Count) { throw 'One or more IDs are not in the recycle bin. Nothing was changed.' }
+        }
+        foreach ($item in $items) {
+            $target = $context.Site.RecycleBin.GetById($item.Id)
+            if ($Action -eq 'Restore') { $target.Restore() }
+            else { $target.DeleteObject() }
+            $context.ExecuteQuery()
+            [pscustomobject]@{ Name = $item.LeafName; Folder = $item.DirName; Result = if ($Action -eq 'Restore') { 'Restored' } else { 'Deleted for good' } }
+        }
+    }
+    finally { $context.Dispose() }
 }
 
 function Get-SharePointSite {
@@ -12657,7 +12873,9 @@ function Get-SharePointSite {
     .PARAMETER AdminUrl
         Address of the admin center, such as https://contoso-admin.sharepoint.com.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     .PARAMETER LockState
         Only list sites with this lock.
     .PARAMETER IncludeOneDrive
@@ -12678,19 +12896,33 @@ function Get-SharePointSite {
 
         [switch]$IncludeOneDrive,
 
-        [switch]$IncludeSubsites
+        [switch]$IncludeSubsites,
+
+        [string]$Tenant
     )
 
-    $connection = Connect-SharePointSite -Url $AdminUrl -ClientId $ClientId
-    foreach ($site in Get-PnPTenantSite -IncludeOneDriveSites:$IncludeOneDrive -Connection $connection -ErrorAction Stop | Where-Object { $LockState -in 'Any', "$($_.LockState)" }) {
-        [pscustomobject]@{ Type = 'Site'; Url = $site.Url; Title = $site.Title; Template = $site.Template; LockState = "$($site.LockState)"; StorageMB = $site.StorageUsageCurrent; Owner = $site.Owner }
-        if (-not $IncludeSubsites) { continue }
-        try {
-            $siteConnection = Connect-SharePointSite -Url $site.Url -ClientId $ClientId
-            foreach ($web in Get-PnPSubWeb -Recurse -Connection $siteConnection -ErrorAction Stop) { [pscustomobject]@{ Type = 'Subsite'; Url = $web.Url; Title = $web.Title; Template = $web.WebTemplate; LockState = "$($site.LockState)"; StorageMB = $null; Owner = $null } }
-        }
-        catch { Write-Error "$($site.Url): $($_.Exception.Message)" }
+    $ErrorActionPreference = 'Stop'
+    $context = Connect-SharePointSite -Url $AdminUrl -ClientId $ClientId -Tenant $Tenant -Admin
+    try {
+        Get-SharePointSiteRecord -Context $context -IncludeOneDrive:$IncludeOneDrive -Detailed |
+            Where-Object { $LockState -eq 'Any' -or $_.LockState -eq $LockState } | ForEach-Object {
+                $site = $_
+                [pscustomobject]@{ Type = 'Site'; Url = $site.Url; Title = $site.Title; Template = $site.Template; LockState = $site.LockState; StorageMB = $site.StorageUsage; Owner = $site.Owner }
+                if ($IncludeSubsites) {
+                    try {
+                        $childContext = Connect-SharePointSite -Url $site.Url -ClientId $ClientId -Tenant $Tenant
+                        try {
+                            Get-SharePointSubweb $childContext $childContext.Web | ForEach-Object {
+                                [pscustomobject]@{ Type = 'Subsite'; Url = $_.Url; Title = $_.Title; Template = $_.WebTemplate; LockState = $site.LockState; StorageMB = $null; Owner = $null }
+                            }
+                        }
+                        finally { $childContext.Dispose() }
+                    }
+                    catch { Write-Error "$($site.Url): $($_.Exception.Message)" -ErrorAction Continue }
+                }
+            }
     }
+    finally { $context.Dispose() }
 }
 
 function Set-SharePointSiteLock {
@@ -12702,7 +12934,9 @@ function Set-SharePointSiteLock {
     .PARAMETER SiteUrl
         Address of the site, such as https://contoso.sharepoint.com/sites/sales.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     .PARAMETER LockState
         New state of the site.
     #>
@@ -12719,12 +12953,34 @@ function Set-SharePointSiteLock {
 
         [Parameter(Mandatory)]
         [ValidateSet('Unlock', 'ReadOnly', 'NoAccess')]
-        [string]$LockState
+        [string]$LockState,
+
+        [string]$Tenant
     )
 
-    $connection = Connect-SharePointSite -Url $AdminUrl -ClientId $ClientId
-    Set-PnPTenantSite -Identity $SiteUrl.AbsoluteUri.TrimEnd('/') -LockState $LockState -Connection $connection -ErrorAction Stop
-    Get-PnPTenantSite -Identity $SiteUrl.AbsoluteUri.TrimEnd('/') -Connection $connection -ErrorAction Stop | Select-Object Url, Title, @{ Name = 'LockState'; Expression = { "$($_.LockState)" } }
+    $ErrorActionPreference = 'Stop'
+    Assert-SharePointAddress $SiteUrl
+    $url = $SiteUrl.AbsoluteUri.TrimEnd('/')
+    $context = Connect-SharePointSite -Url $AdminUrl -ClientId $ClientId -Tenant $Tenant -Admin
+    try {
+        $admin = New-SharePointTenant $context
+        $site = $admin.GetSitePropertiesByUrl($url, $true)
+        $context.Load($site)
+        $context.ExecuteQuery()
+        if ($site.Url.TrimEnd('/') -ne $url) { throw 'SharePoint returned a different site. No lock change was requested.' }
+        if ($site.LockState -ne $LockState) {
+            $site.LockState = $LockState
+            Wait-SharePointOperation $context ($site.Update())
+            $site = $admin.GetSitePropertiesByUrl($url, $true)
+            $context.Load($site)
+            $context.ExecuteQuery()
+            if ($site.Url.TrimEnd('/') -ne $url -or $site.LockState -ne $LockState) {
+                throw 'SharePoint has not confirmed the requested lock state. Check the site before retrying.'
+            }
+        }
+        $site | Select-Object Url, Title, LockState
+    }
+    finally { $context.Dispose() }
 }
 
 function Get-SharePointUser {
@@ -12734,7 +12990,9 @@ function Get-SharePointUser {
     .PARAMETER SiteUrl
         Address of the site, such as https://contoso.sharepoint.com/sites/sales.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     .PARAMETER Search
         Part of a name or email address.
     #>
@@ -12746,12 +13004,21 @@ function Get-SharePointUser {
         [Parameter(Mandatory)]
         [string]$ClientId,
 
-        [string]$Search
+        [string]$Search,
+
+        [string]$Tenant
     )
 
-    $connection = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId
-    Get-PnPUser -Connection $connection -ErrorAction Stop | Where-Object { -not $Search -or "$($_.Title) $($_.Email) $($_.LoginName)".Contains($Search, [StringComparison]::OrdinalIgnoreCase) } |
-        Select-Object Title, Email, @{ Name = 'Type'; Expression = { "$($_.PrincipalType)" } }, IsSiteAdmin, LoginName
+    $ErrorActionPreference = 'Stop'
+    $context = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId -Tenant $Tenant
+    try {
+        $users = $context.Web.SiteUsers
+        $context.Load($users)
+        $context.ExecuteQuery()
+        $users | Where-Object { -not $Search -or "$($_.Title) $($_.Email) $($_.LoginName)".Contains($Search, [StringComparison]::OrdinalIgnoreCase) } |
+            Select-Object Title, Email, @{ Name = 'Type'; Expression = { "$($_.PrincipalType)" } }, IsSiteAdmin, LoginName
+    }
+    finally { $context.Dispose() }
 }
 
 function Get-SharePointGroupMember {
@@ -12761,7 +13028,9 @@ function Get-SharePointGroupMember {
     .PARAMETER SiteUrl
         Address of the site, such as https://contoso.sharepoint.com/sites/sales.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     .PARAMETER GroupName
         Groups to list. Leave blank for all.
     #>
@@ -12773,14 +13042,15 @@ function Get-SharePointGroupMember {
         [Parameter(Mandatory)]
         [string]$ClientId,
 
-        [string[]]$GroupName
+        [string[]]$GroupName,
+
+        [string]$Tenant
     )
 
-    $connection = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId
-    $groups = if ($GroupName) { foreach ($name in $GroupName) { Get-PnPGroup -Identity $name -Connection $connection -ErrorAction Stop } } else { Get-PnPGroup -Connection $connection -ErrorAction Stop }
-    foreach ($group in $groups) {
-        foreach ($member in Get-PnPGroupMember -Group $group.Title -Connection $connection) { [pscustomobject]@{ Group = $group.Title; Name = $member.Title; Email = $member.Email; Type = "$($member.PrincipalType)"; LoginName = $member.LoginName } }
-    }
+    $ErrorActionPreference = 'Stop'
+    $context = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId -Tenant $Tenant
+    try { Get-SharePointGroupUser -Context $context -GroupName $GroupName }
+    finally { $context.Dispose() }
 }
 
 function Get-SharePointDeletedItem {
@@ -12788,9 +13058,11 @@ function Get-SharePointDeletedItem {
     .SYNOPSIS
         Lists the files and folders in the recycle bin of a SharePoint or OneDrive site.
     .PARAMETER SiteUrl
-        Address of the site, such as https://contoso.sharepoint.com/sites/sales.
+        Site collection root URL. The report includes both recycle bin stages.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     #>
     [CmdletBinding()]
     param(
@@ -12798,12 +13070,20 @@ function Get-SharePointDeletedItem {
         [uri]$SiteUrl,
 
         [Parameter(Mandatory)]
-        [string]$ClientId
+        [string]$ClientId,
+
+        [string]$Tenant
     )
 
-    $connection = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId
-    Get-PnPRecycleBinItem -Connection $connection -ErrorAction Stop | Select-Object @{ Name = 'Name'; Expression = { $_.LeafName } }, @{ Name = 'Folder'; Expression = { $_.DirName } }, @{ Name = 'Type'; Expression = { "$($_.ItemType)" } },
-    @{ Name = 'DeletedBy'; Expression = { $_.DeletedByName } }, @{ Name = 'Deleted'; Expression = { $_.DeletedDate } }, @{ Name = 'SizeMB'; Expression = { [math]::Round($_.Size / 1MB, 2) } }, Id
+    $ErrorActionPreference = 'Stop'
+    $context = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId -Tenant $Tenant
+    try {
+        Confirm-SharePointWeb $context $SiteUrl
+        Get-SharePointRecycleItem $context | Select-Object @{ Name = 'Name'; Expression = { $_.LeafName } }, @{ Name = 'Folder'; Expression = { $_.DirName } },
+            @{ Name = 'Type'; Expression = { "$($_.ItemType)" } }, @{ Name = 'DeletedBy'; Expression = { $_.DeletedByName } },
+            @{ Name = 'Deleted'; Expression = { $_.DeletedDate } }, @{ Name = 'SizeMB'; Expression = { [math]::Round($_.Size / 1MB, 2) } }, Id
+    }
+    finally { $context.Dispose() }
 }
 
 function Restore-SharePointItem {
@@ -12811,13 +13091,15 @@ function Restore-SharePointItem {
     .SYNOPSIS
         Restores files and folders from the recycle bin of a site.
     .PARAMETER SiteUrl
-        Address of the site, such as https://contoso.sharepoint.com/sites/sales.
+        Site collection root URL. The recycle bin covers the entire collection.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     .PARAMETER Id
         Identifiers from the list of deleted files.
     .PARAMETER All
-        Use everything in the recycle bin.
+        Restore everything in both recycle bin stages.
     #>
     [CmdletBinding()]
     param(
@@ -12829,20 +13111,13 @@ function Restore-SharePointItem {
 
         [guid[]]$Id,
 
-        [switch]$All
+        [switch]$All,
+
+        [string]$Tenant
     )
 
-    if ([bool]$Id -eq [bool]$All) { throw 'Enter either identifiers or choose all.' }
-    $connection = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId
-    $items = @(Get-PnPRecycleBinItem -Connection $connection -ErrorAction Stop)
-    if ($Id) {
-        foreach ($item in $Id) { if ("$item" -notin @($items | ForEach-Object { "$($_.Id)" })) { throw "$item is not in the recycle bin. Nothing was changed." } }
-        $items = @($items | Where-Object { [guid]$_.Id -in $Id })
-    }
-    foreach ($item in $items) {
-        $result = try { Restore-PnPRecycleBinItem -Identity $item.Id -Force -Connection $connection -ErrorAction Stop; 'Restored' } catch { $_.Exception.Message }
-        [pscustomobject]@{ Name = $item.LeafName; Folder = $item.DirName; Result = $result }
-    }
+    $ErrorActionPreference = 'Stop'
+    Invoke-SharePointRecycleAction @PSBoundParameters -Action Restore
 }
 
 function Clear-SharePointRecycleBin {
@@ -12850,13 +13125,15 @@ function Clear-SharePointRecycleBin {
     .SYNOPSIS
         Permanently deletes files from the recycle bin of a site.
     .PARAMETER SiteUrl
-        Address of the site, such as https://contoso.sharepoint.com/sites/sales.
+        Site collection root URL. The recycle bin covers the entire collection.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     .PARAMETER Id
         Identifiers from the list of deleted files.
     .PARAMETER All
-        Use everything in the recycle bin.
+        Permanently delete everything in both recycle bin stages.
     #>
     [CmdletBinding()]
     param(
@@ -12868,20 +13145,13 @@ function Clear-SharePointRecycleBin {
 
         [guid[]]$Id,
 
-        [switch]$All
+        [switch]$All,
+
+        [string]$Tenant
     )
 
-    if ([bool]$Id -eq [bool]$All) { throw 'Enter either identifiers or choose all.' }
-    $connection = Connect-SharePointSite -Url $SiteUrl -ClientId $ClientId
-    $items = @(Get-PnPRecycleBinItem -Connection $connection -ErrorAction Stop)
-    if ($Id) {
-        foreach ($item in $Id) { if ("$item" -notin @($items | ForEach-Object { "$($_.Id)" })) { throw "$item is not in the recycle bin. Nothing was changed." } }
-        $items = @($items | Where-Object { [guid]$_.Id -in $Id })
-    }
-    foreach ($item in $items) {
-        $result = try { Clear-PnPRecycleBinItem -Identity $item.Id -Force -Connection $connection -ErrorAction Stop; 'Deleted for good' } catch { $_.Exception.Message }
-        [pscustomobject]@{ Name = $item.LeafName; Folder = $item.DirName; Result = $result }
-    }
+    $ErrorActionPreference = 'Stop'
+    Invoke-SharePointRecycleAction @PSBoundParameters -Action Delete
 }
 
 function Get-DeletedSharePointSite {
@@ -12891,7 +13161,9 @@ function Get-DeletedSharePointSite {
     .PARAMETER AdminUrl
         Address of the admin center, such as https://contoso-admin.sharepoint.com.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     #>
     [CmdletBinding()]
     param(
@@ -12899,11 +13171,19 @@ function Get-DeletedSharePointSite {
         [uri]$AdminUrl,
 
         [Parameter(Mandatory)]
-        [string]$ClientId
+        [string]$ClientId,
+
+        [string]$Tenant
     )
 
-    $connection = Connect-SharePointSite -Url $AdminUrl -ClientId $ClientId
-    Get-PnPTenantDeletedSite -Connection $connection -ErrorAction Stop | Select-Object Url, @{ Name = 'Deleted'; Expression = { $_.DeletionTime } }, DaysRemaining, @{ Name = 'StorageQuotaMB'; Expression = { $_.StorageQuota } }
+    $ErrorActionPreference = 'Stop'
+    $context = Connect-SharePointSite -Url $AdminUrl -ClientId $ClientId -Tenant $Tenant -Admin
+    try {
+        $admin = New-SharePointTenant $context
+        Get-SharePointDeletedSiteRecord $context $admin |
+            Select-Object Url, @{ Name = 'Deleted'; Expression = { $_.DeletionTime } }, DaysRemaining, @{ Name = 'StorageQuotaMB'; Expression = { $_.StorageMaximumLevel } }
+    }
+    finally { $context.Dispose() }
 }
 
 function Remove-DeletedSharePointSite {
@@ -12913,7 +13193,9 @@ function Remove-DeletedSharePointSite {
     .PARAMETER AdminUrl
         Address of the admin center, such as https://contoso-admin.sharepoint.com.
     .PARAMETER ClientId
-        Client ID of your own app registration for PnP PowerShell in Entra.
+        Client ID of your desktop app registration in Microsoft Entra.
+    .PARAMETER Tenant
+        Tenant ID or domain for sign-in. Defaults to organizations.
     .PARAMETER SiteUrl
         Addresses from the list of deleted sites.
     .PARAMETER All
@@ -12929,18 +13211,38 @@ function Remove-DeletedSharePointSite {
 
         [uri[]]$SiteUrl,
 
-        [switch]$All
+        [switch]$All,
+
+        [string]$Tenant
     )
 
-    if ([bool]$SiteUrl -eq [bool]$All) { throw 'Enter either addresses or choose all.' }
-    $connection = Connect-SharePointSite -Url $AdminUrl -ClientId $ClientId
-    $deleted = @((Get-PnPTenantDeletedSite -Connection $connection -ErrorAction Stop).Url)
-    $targets = if ($All) { $deleted } else { $SiteUrl.AbsoluteUri.TrimEnd('/') }
-    foreach ($url in $targets) { if ($url -notin $deleted) { throw "$url is not a deleted site. Nothing was deleted." } }
-    foreach ($url in $targets) {
-        $result = try { Remove-PnPTenantDeletedSite -Identity $url -Force -Connection $connection -ErrorAction Stop; 'Deleted for good' } catch { $_.Exception.Message }
-        [pscustomobject]@{ Url = $url; Result = $result }
+    $ErrorActionPreference = 'Stop'
+    if (($All -and $PSBoundParameters.ContainsKey('SiteUrl')) -or (-not $All -and -not $SiteUrl)) { throw 'Enter either addresses or choose all.' }
+    $wanted = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($url in $SiteUrl) {
+        Assert-SharePointAddress $url
+        $null = $wanted.Add($url.AbsoluteUri.TrimEnd('/'))
     }
+    $context = Connect-SharePointSite -Url $AdminUrl -ClientId $ClientId -Tenant $Tenant -Admin
+    try {
+        $admin = New-SharePointTenant $context
+        $targets = @(Get-SharePointDeletedSiteRecord $context $admin | Where-Object { $All -or $wanted.Contains($_.Url.TrimEnd('/')) })
+        if (-not $All) {
+            foreach ($target in $targets) {
+                if (-not $wanted.Remove($target.Url.TrimEnd('/'))) { throw 'The same URL matched multiple sites. Nothing was deleted.' }
+            }
+            if ($wanted.Count) { throw 'One or more sites were missing. Nothing was deleted.' }
+        }
+        foreach ($target in $targets) {
+            Assert-SharePointAddress $target.Url
+            if (-not $target.SiteId -or $target.SiteId -eq [guid]::Empty) { throw 'A deleted site is missing its ID. Nothing was deleted.' }
+        }
+        foreach ($target in $targets) {
+            Wait-SharePointOperation $context ($admin.RemoveDeletedSitePreferId($target.Url, $target.SiteId))
+            [pscustomobject]@{ Url = $target.Url; Result = 'Deleted for good' }
+        }
+    }
+    finally { $context.Dispose() }
 }
 
 #endregion
@@ -14229,6 +14531,7 @@ function Sync-AzureStorageDirectory {
 #   Platform  where the tool works: Windows, Linux, MacOS
 #   Admin     requests administrator or root privileges for this command
 #   Module    PowerShell modules the tool needs
+#   Library   SharePoint .NET libraries published together with the SDK project
 #   MinimumVersion  oldest PowerShell version that works, if later than 7.0
 #   Risk      Read: runs straight away. Change: asks yes or no. Disruptive: asks you to type RUN.
 #   Warning   what to know before running a Change or Disruptive tool
@@ -14603,7 +14906,7 @@ $script:ToolboxCatalog = @(
         Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Microsoft.PowerShell.PSResourceGet'; Keywords = 'gallery version'
     }
     @{ Command = 'Install-GalleryModule'; Title = 'Install a PowerShell module'; Category = 'PowerShell modules'; Group = 'Modules'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Microsoft.PowerShell.PSResourceGet'; Risk = 'Change'; Keywords = 'gallery update graph exchange pnp sql az'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Microsoft.PowerShell.PSResourceGet'; Risk = 'Change'; Keywords = 'gallery update graph exchange sql az'
         Warning = 'Modules run with your permissions, so only install the ones you trust.'
     }
     @{ Command = 'Remove-OldModuleVersion'; Title = 'Remove old module versions'; Category = 'PowerShell modules'; Group = 'Modules'
@@ -15125,34 +15428,34 @@ $script:ToolboxCatalog = @(
         Warning = 'This signs out active Graph, Exchange Online and Azure sessions and forgets SharePoint connections in this toolbox.'
     }
     @{ Command = 'Get-SharePointSite'; Title = 'List sites'; Category = 'SharePoint'; Group = 'Sites'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Columns = 'Type', 'Url', 'Title', 'LockState', 'StorageMB'; Keywords = 'spo onedrive lock state'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Columns = 'Type', 'Url', 'Title', 'LockState', 'StorageMB'; Keywords = 'spo onedrive lock state'
     }
     @{ Command = 'Set-SharePointSiteLock'; Title = 'Lock or unlock a site'; Category = 'SharePoint'; Group = 'Sites'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Risk = 'Disruptive'; Keywords = 'spo archive block'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Risk = 'Disruptive'; Keywords = 'spo archive block'
         Warning = 'With ReadOnly nobody can save files on the site. With NoAccess nobody can open it.'
     }
     @{ Command = 'Get-SharePointUser'; Title = 'Users of a site'; Category = 'SharePoint'; Group = 'Sites'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Keywords = 'spo members'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Keywords = 'spo members'
     }
     @{ Command = 'Get-SharePointGroupMember'; Title = 'Members of site groups'; Category = 'SharePoint'; Group = 'Sites'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Keywords = 'spo owners visitors permissions'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Keywords = 'spo owners visitors permissions'
     }
     @{ Command = 'Get-SharePointDeletedItem'; Title = 'Deleted files of a site'; Category = 'SharePoint'; Group = 'Recycle bin'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Keywords = 'spo recycle bin'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Keywords = 'spo recycle bin'
     }
     @{ Command = 'Restore-SharePointItem'; Title = 'Restore deleted files'; Category = 'SharePoint'; Group = 'Recycle bin'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Risk = 'Change'; Keywords = 'spo undelete recycle bin'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Risk = 'Change'; Keywords = 'spo undelete recycle bin'
         Warning = 'The files return to the folder they were in.'
     }
     @{ Command = 'Clear-SharePointRecycleBin'; Title = 'Empty the recycle bin of a site'; Category = 'SharePoint'; Group = 'Recycle bin'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Risk = 'Disruptive'; Keywords = 'spo purge recycle bin'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Risk = 'Disruptive'; Keywords = 'spo purge recycle bin'
         Warning = 'These files can never be restored.'
     }
     @{ Command = 'Get-DeletedSharePointSite'; Title = 'List deleted sites'; Category = 'SharePoint'; Group = 'Recycle bin'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Keywords = 'spo recycle bin tenant'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Keywords = 'spo recycle bin tenant'
     }
     @{ Command = 'Remove-DeletedSharePointSite'; Title = 'Delete sites for good'; Category = 'SharePoint'; Group = 'Recycle bin'
-        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Risk = 'Disruptive'; Keywords = 'spo purge recycle bin tenant'
+        Platform = 'Windows', 'Linux', 'MacOS'; Library = 'Microsoft.SharePointOnline.CSOM', 'Microsoft.Identity.Client'; MinimumVersion = '7.4'; Risk = 'Disruptive'; Keywords = 'spo purge recycle bin tenant'
         Warning = 'These sites and all their files can never be restored.'
     }
     @{ Command = 'Get-AzureContext'; Title = 'Account and subscription'; Category = 'Azure'; Group = 'Account'
@@ -15253,6 +15556,7 @@ function Get-ToolboxTool {
         $manifests = foreach ($folder in $moduleFolders) { "$folder/$name/$name.psd1"; "$folder/$name/*/$name.psd1" }
         $hasModule[$name] = $manifests -and (Test-Path -Path $manifests -ErrorAction SilentlyContinue | Where-Object { $_ } | Select-Object -First 1)
     }
+    $sharePointReady = try { -not @(Get-SharePointSdkFile | Where-Object { -not [IO.File]::Exists($_) }).Count } catch { $false }
     if (-not $script:ToolboxDescription) { Import-ToolboxDescription }
     # Both menus show titles. Use the command to break ties between identical titles.
     foreach ($entry in $script:ToolboxCatalog | Sort-Object Category, Title, Command -Culture en-US) {
@@ -15276,8 +15580,10 @@ function Get-ToolboxTool {
             Unavailable = if ($platform -notin $entry.Platform) { 'needs {0}' -f ($entry.Platform -join ' or ') }
             elseif ($entry.MinimumVersion -and $PSVersionTable.PSVersion -lt [version]$entry.MinimumVersion) { "needs PowerShell $($entry.MinimumVersion)" }
             elseif ($missing) { "needs the $($missing[0]) module" }
+            elseif ($entry.Library -and -not $sharePointReady) { 'needs the Microsoft SharePoint and authentication libraries' }
             elseif ($needsAzCopy) { 'needs AzCopy v10' }
             Fix         = if ($missing -and $platform -in $entry.Platform) { $script:ToolboxModuleSource[$missing[0]] ?? 'Install it with the tool "Install a PowerShell module".' }
+            elseif ($entry.Library -and -not $sharePointReady) { 'See SharePoint Online in the README. Publish SharePointSdk.csproj or set SHAREPOINT_SDK_PATH to its output folder.' }
             elseif ($needsAzCopy) { 'Install AzCopy with PowerShell authentication support and add azcopy to PATH.' }
         }
     }

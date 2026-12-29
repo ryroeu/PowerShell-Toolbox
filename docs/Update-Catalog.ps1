@@ -46,7 +46,7 @@ $tools = foreach ($tool in $script:ToolboxCatalog) {
     if ($function.Parameters.ContainsKey('ComputerName')) { $remoteCount++ }
     if (-not $script:ToolboxDescription[$tool.Command]) { throw "Missing synopsis for $($tool.Command)." }
     if ($tool.Risk -and -not $tool.Warning) { throw "Missing warning for $($tool.Command)." }
-    [ordered]@{
+    $item = [ordered]@{
         command  = $tool.Command
         title    = $tool.Title
         about    = $script:ToolboxDescription[$tool.Command]
@@ -60,6 +60,8 @@ $tools = foreach ($tool in $script:ToolboxCatalog) {
         module   = @($tool.Module | Where-Object { $_ })
         line     = $function.ScriptBlock.Ast.Extent.StartLineNumber
     }
+    if ($tool.Library) { $item.library = @($tool.Library) }
+    $item
 }
 
 $catalog = [ordered]@{ commit = $commit; tools = @($tools) }

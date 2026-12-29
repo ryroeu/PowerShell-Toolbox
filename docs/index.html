@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://pwshtoolbox.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="toolbox.css?v=14">
-  <script defer src="toolbox.js?v=15"></script>
+  <script defer src="toolbox.js?v=16"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -113,13 +113,14 @@ Get-Help Get-UptimeReport -Full</code></pre>
           <li><strong>Active Directory.</strong> The account you use needs permission for the operation in the target domain.</li>
           <li><strong>Azure.</strong> Sign in with <code>Connect-AzAccount</code> from Az.Accounts. Choose a subscription with <code>Set-AzContext -SubscriptionId &lt;id&gt;</code> and check it with <code>Get-AzContext</code>.</li>
           <li><strong>Microsoft 365.</strong> Tools can reuse an existing session or ask you to sign in. Check the active account and organization.</li>
-          <li><strong>SharePoint.</strong> Supply the client ID of your own PnP PowerShell app registration in Entra.</li>
+          <li><strong>SharePoint.</strong> For a single-tenant Microsoft Entra app, supply the client ID and tenant ID or domain. Sign in with an account that can access the target site. Review the <a href="https://github.com/ryroeu/PowerShell-Toolbox#sharepoint-online">SharePoint setup and permissions</a> before using tenant administration tools.</li>
           <li><strong>Google location lookup.</strong> Supply your own Google API key with the Geolocation API enabled.</li>
         </ul>
         <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox#permissions">README</a> lists each Microsoft Graph permission.</p>
 
-        <h2>Extra modules</h2>
+        <h2>Extra modules and libraries</h2>
         <p>For modules from the PowerShell Gallery, search for <strong>Install a PowerShell module</strong> in the toolbox. For Windows management tools, search for <strong>RSAT</strong>.</p>
+        <p>All nine <a href="functions/?category=SharePoint">SharePoint tools</a> use two Microsoft libraries from NuGet, <a href="https://www.nuget.org/packages/Microsoft.SharePointOnline.CSOM"><code>Microsoft.SharePointOnline.CSOM</code></a> and <a href="https://www.nuget.org/packages/Microsoft.Identity.Client"><code>Microsoft.Identity.Client</code></a>. Follow the <a href="https://github.com/ryroeu/PowerShell-Toolbox#sharepoint-online">setup instructions</a> to prepare them for commercial SharePoint Online sites.</p>
       </div>
       <div class="table-wrap overview-table modules"><table aria-label="Required PowerShell modules">
         <thead><tr><th scope="col">Module</th><th scope="col">Used for</th><th scope="col">How to get it</th></tr></thead>
@@ -135,7 +136,6 @@ Get-Help Get-UptimeReport -Full</code></pre>
           <tr><td><code>Hyper-V</code></td><td>Hyper-V tools</td><td>Windows feature</td></tr>
           <tr><td><code>Microsoft.Graph.Authentication</code></td><td>Microsoft 365 and Entra</td><td>PowerShell Gallery</td></tr>
           <tr><td><code>Microsoft.PowerShell.PSResourceGet</code></td><td>Listing and installing modules</td><td><code>Install-Module Microsoft.PowerShell.PSResourceGet -Scope CurrentUser</code> with PowerShellGet</td></tr>
-          <tr><td><code>PnP.PowerShell</code></td><td>All SharePoint tools</td><td>PowerShell Gallery</td></tr>
           <tr><td><code>ServerManager</code></td><td>Server roles, features and management tools, including AD DS and DHCP</td><td>Comes with Windows Server</td></tr>
           <tr><td><code>SqlServer</code></td><td>Listing databases and backups</td><td>PowerShell Gallery</td></tr>
           <tr><td><code>Storage</code></td><td>Host capacity for virtual disk checks</td><td>Comes with Windows</td></tr>

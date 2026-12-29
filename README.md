@@ -15,7 +15,7 @@ There are two ways to use it, with the same tools in both:
 
 - **PowerShell 7.4 or later.** Windows PowerShell 5.1 cannot run either file.
 - **For the app:** Windows, and PowerShell started without `-MTA`. With PowerShell 7.5 or later the app has the Windows 11 look. Older versions show the classic look.
-- Some tools require [administrator access](#permissions) or [extra modules](#modules).
+- Some tools require [administrator access](#permissions), [extra modules](#modules) or the [SharePoint Online libraries](#sharepoint-online).
 
 To see your version, run `$PSVersionTable.PSVersion`.
 
@@ -290,7 +290,6 @@ Most tools need no extra module. These do:
 | `BitLocker` | Turning off BitLocker | "Turn on a Windows feature" |
 | `Microsoft.Graph.Authentication` | 12 Microsoft 365 and Entra tools | "Install a PowerShell module" |
 | `ExchangeOnlineManagement` | 3 mailbox tools | "Install a PowerShell module" |
-| `PnP.PowerShell` | All SharePoint tools | "Install a PowerShell module" |
 | `SqlServer` | Listing databases and backups | "Install a PowerShell module" |
 | `Az.Accounts` | All [Azure tools](#azure) | "Install a PowerShell module" |
 | `Az.Compute`, `Az.Network`, `Az.Resources`, `Az.Monitor`, `Az.OperationalInsights`, `Az.Sql`, `Az.Storage` | [Azure service tools](https://pwshtoolbox.com/functions/?category=Azure) as listed per function | "Install a PowerShell module" |
@@ -298,6 +297,24 @@ Most tools need no extra module. These do:
 | `Microsoft.PowerShell.PSResourceGet` | Listing and installing modules | Run `Install-Module Microsoft.PowerShell.PSResourceGet -Scope CurrentUser` from a session with PowerShellGet |
 
 The names in quotes are tools in the toolbox, so you can search for them there. "Install a PowerShell module" uses the PowerShell Gallery. "Install or update PowerShell" needs WinGet.
+
+### SharePoint Online
+
+All nine SharePoint tools support commercial SharePoint Online URLs under `sharepoint.com`. They use Microsoft's [SharePoint Client Object Model for .NET Standard](https://www.nuget.org/packages/Microsoft.SharePointOnline.CSOM/16.1.27911.12000) and [Microsoft Authentication Library for .NET](https://www.nuget.org/packages/Microsoft.Identity.Client/4.94.0). The toolbox does not download these libraries.
+
+To prepare the libraries, review [SharePointSdk.csproj](scripts/SharePointSdk.csproj) and run this command from the repository root. Only this setup step needs the [.NET SDK](https://dotnet.microsoft.com/download) 8 or later.
+
+```powershell
+dotnet publish ./scripts/SharePointSdk.csproj --configuration Release --source https://api.nuget.org/v3/index.json --output (Join-Path $HOME '.sharepoint-sdk')
+```
+
+To use another folder, set `$env:SHAREPOINT_SDK_PATH` to the absolute path of the folder containing the published DLLs before starting the toolbox.
+
+For a single-tenant Microsoft Entra app, configure `http://localhost` as a mobile and desktop redirect URI. Supply the application ID with `-ClientId` and the tenant ID or domain with `-Tenant`. The default authority is `organizations`. Sign in with an account that can access the site and check the app's delegated SharePoint permissions.
+
+Tenant administration calls, including the site inventory, require [admin consent for delegated SharePoint `AllSites.FullControl`](https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/sharepoint-admin-apis-authentication-and-authorization). Keep that permission separate from site-level reporting.
+
+Use the site collection root URL for recycle bin commands. Review both stages with `Get-SharePointDeletedItem` and pass selected IDs to restore or delete. `-All` covers both stages across the entire collection.
 
 ## Permissions
 
@@ -313,7 +330,7 @@ Some tools request access only for certain options. For example, `Install-Galler
 - **Remote computers:** 45 tools can work on other computers. Many of them need PowerShell remoting to be on there and an account that is allowed to use it. "Turn on PowerShell remoting" sets it up on the computer you run it on.
 - **Active Directory:** your account, or one you enter, needs rights for the task. Moving the schema role needs Schema Admins. Moving the naming role and authorizing a DHCP server need Enterprise Admins. Preparing the forest for a newer Windows Server needs both groups.
 - **Google location lookup:** "Find this computer's location" needs your own Google API key with the Geolocation API turned on.
-- **SharePoint:** each tool asks for the client ID of your own app registration for PnP PowerShell in Entra.
+- **SharePoint.** See [SharePoint Online](#sharepoint-online) for the Microsoft libraries, app registration and delegated permissions.
 - **Exchange Online and Azure DNS:** the tools open a sign-in when they need one. For the [Azure category](#azure), select your Az PowerShell subscription first.
 - **Microsoft Graph:** the tools open a sign-in and ask for these permissions:
 

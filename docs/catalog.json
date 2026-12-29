@@ -1694,7 +1694,7 @@
       "command": "Install-GalleryModule",
       "title": "Install a PowerShell module",
       "about": "Installs PowerShell modules from the PowerShell Gallery, or updates them.",
-      "keywords": "gallery update graph exchange pnp sql az",
+      "keywords": "gallery update graph exchange sql az",
       "category": "PowerShell modules",
       "group": "Modules",
       "platform": [
@@ -4274,10 +4274,12 @@
       "risk": "Read",
       "warning": null,
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12653
+      "module": [],
+      "line": 12869,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Set-SharePointSiteLock",
@@ -4294,10 +4296,12 @@
       "risk": "Disruptive",
       "warning": "With ReadOnly nobody can save files on the site. With NoAccess nobody can open it.",
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12696
+      "module": [],
+      "line": 12928,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Get-SharePointUser",
@@ -4314,10 +4318,12 @@
       "risk": "Read",
       "warning": null,
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12730
+      "module": [],
+      "line": 12986,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Get-SharePointGroupMember",
@@ -4334,10 +4340,12 @@
       "risk": "Read",
       "warning": null,
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12757
+      "module": [],
+      "line": 13024,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Get-SharePointDeletedItem",
@@ -4354,10 +4362,12 @@
       "risk": "Read",
       "warning": null,
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12786
+      "module": [],
+      "line": 13056,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Restore-SharePointItem",
@@ -4374,10 +4384,12 @@
       "risk": "Change",
       "warning": "The files return to the folder they were in.",
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12809
+      "module": [],
+      "line": 13089,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Clear-SharePointRecycleBin",
@@ -4394,10 +4406,12 @@
       "risk": "Disruptive",
       "warning": "These files can never be restored.",
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12848
+      "module": [],
+      "line": 13123,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Get-DeletedSharePointSite",
@@ -4414,10 +4428,12 @@
       "risk": "Read",
       "warning": null,
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12887
+      "module": [],
+      "line": 13157,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Remove-DeletedSharePointSite",
@@ -4434,10 +4450,12 @@
       "risk": "Disruptive",
       "warning": "These sites and all their files can never be restored.",
       "admin": false,
-      "module": [
-        "PnP.PowerShell"
-      ],
-      "line": 12909
+      "module": [],
+      "line": 13189,
+      "library": [
+        "Microsoft.SharePointOnline.CSOM",
+        "Microsoft.Identity.Client"
+      ]
     },
     {
       "command": "Get-AzureContext",
@@ -4457,7 +4475,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 13073
+      "line": 13375
     },
     {
       "command": "Get-AzureDailyCost",
@@ -4477,7 +4495,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 13115
+      "line": 13417
     },
     {
       "command": "Get-AzureMonthToDateCost",
@@ -4497,7 +4515,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 13136
+      "line": 13438
     },
     {
       "command": "Get-AzureFunctionApp",
@@ -4517,7 +4535,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 13153
+      "line": 13455
     },
     {
       "command": "Get-AzureFunction",
@@ -4537,7 +4555,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 13189
+      "line": 13491
     },
     {
       "command": "Watch-AzureFunctionAppLog",
@@ -4557,7 +4575,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 13226
+      "line": 13528
     },
     {
       "command": "Get-AzureAppCredentialExpiry",
@@ -4578,7 +4596,7 @@
         "Az.Accounts",
         "Az.Resources"
       ],
-      "line": 13298
+      "line": 13600
     },
     {
       "command": "Get-AzureOwnerAssignment",
@@ -4599,7 +4617,7 @@
         "Az.Accounts",
         "Az.Resources"
       ],
-      "line": 13350
+      "line": 13652
     },
     {
       "command": "Get-AzureActivityLog",
@@ -4620,7 +4638,7 @@
         "Az.Accounts",
         "Az.Monitor"
       ],
-      "line": 13378
+      "line": 13680
     },
     {
       "command": "Get-AzureLogAnalyticsWorkspace",
@@ -4641,7 +4659,7 @@
         "Az.Accounts",
         "Az.OperationalInsights"
       ],
-      "line": 13438
+      "line": 13740
     },
     {
       "command": "Get-AzureMetricAlert",
@@ -4662,7 +4680,7 @@
         "Az.Accounts",
         "Az.Monitor"
       ],
-      "line": 13476
+      "line": 13778
     },
     {
       "command": "Find-AzureUnattachedPublicIP",
@@ -4682,7 +4700,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 13513
+      "line": 13815
     },
     {
       "command": "Get-AzureLoadBalancer",
@@ -4703,7 +4721,7 @@
         "Az.Accounts",
         "Az.Network"
       ],
-      "line": 13554
+      "line": 13856
     },
     {
       "command": "Get-AzureVirtualNetwork",
@@ -4724,7 +4742,7 @@
         "Az.Accounts",
         "Az.Network"
       ],
-      "line": 13591
+      "line": 13893
     },
     {
       "command": "Get-AzureSqlServer",
@@ -4744,7 +4762,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 13626
+      "line": 13928
     },
     {
       "command": "Get-AzureSqlDatabase",
@@ -4765,7 +4783,7 @@
         "Az.Accounts",
         "Az.Sql"
       ],
-      "line": 13665
+      "line": 13967
     },
     {
       "command": "Get-AzureSqlFirewallRule",
@@ -4786,7 +4804,7 @@
         "Az.Accounts",
         "Az.Sql"
       ],
-      "line": 13709
+      "line": 14011
     },
     {
       "command": "Get-AzureStorageAccount",
@@ -4807,7 +4825,7 @@
         "Az.Accounts",
         "Az.Storage"
       ],
-      "line": 13761
+      "line": 14063
     },
     {
       "command": "Get-AzureStoragePublicAccess",
@@ -4828,7 +4846,7 @@
         "Az.Accounts",
         "Az.Storage"
       ],
-      "line": 13799
+      "line": 14101
     },
     {
       "command": "Get-AzureVM",
@@ -4850,7 +4868,7 @@
         "Az.Compute",
         "Az.Network"
       ],
-      "line": 13870
+      "line": 14172
     },
     {
       "command": "Find-AzureUnattachedDisk",
@@ -4871,7 +4889,7 @@
         "Az.Accounts",
         "Az.Compute"
       ],
-      "line": 13922
+      "line": 14224
     },
     {
       "command": "Sync-AzureStorageDirectory",
@@ -4891,7 +4909,7 @@
       "module": [
         "Az.Accounts"
       ],
-      "line": 14140
+      "line": 14442
     },
     {
       "command": "Stop-AzureVMByTag",
@@ -4913,7 +4931,7 @@
         "Az.Compute",
         "Az.Network"
       ],
-      "line": 14009
+      "line": 14311
     }
   ]
 }
