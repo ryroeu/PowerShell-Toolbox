@@ -31,7 +31,6 @@
   const platformName = (name) => name === "MacOS" ? "macOS" : name;
   const statuses = {
     working: "System run", partial: "Partial test", simulated: "Simulation only",
-    returned: "Returned data", empty: "No matches", skipped: "Skipped",
     untested: "No verified run", failing: "Failed"
   };
 
@@ -205,13 +204,13 @@
     };
     const about = {
       "": "Each function shows its latest result. A system run covers the platform and options described in the test record.",
-      "azure-macos": "Azure checks on " + azureMac.platform + " with PowerShell " + azureMac.powerShell + ". “No matches” means the query or preview completed without returning rows. “Skipped” means the required resource was unavailable.",
+      "azure-macos": "Azure checks on " + azureMac.platform + " with PowerShell " + azureMac.powerShell + ". Source links open the tested version.",
       time: "Each command counts once. Select a platform under Network time in Test records to see its live checks and simulations.",
       capabilities: "These checks ran on " + capabilities.platform + " with PowerShell " + capabilities.powerShell + ". Source links open the tested version.",
       azure: "These 19 commands passed on " + azure.platform + " in Azure with PowerShell " + azure.powerShell + ". Source links open the tested version.",
       server: "Each row summarizes one command on " + server.platform + " with PowerShell " + server.powerShell + ". Source links open main. The expanded run used a working copy.",
-      gaps: "These commands still lack a live check from the original server list. Nine were skipped. Leaving the domain was outside the plan. Status and date show the earlier record.",
-      skipped: "The lab skipped these checks, including Azure DNS, which falls outside the original server list. Status and date show the earlier record.",
+      gaps: "These commands still lack a live check from the original server list. The lab omitted nine checks. Leaving the domain was outside the plan. Status and date show the earlier record.",
+      skipped: "The lab did not run these checks, including Azure DNS, which falls outside the original server list. Status and date show the earlier record.",
       archive: "The earlier Windows Server 2025 run passed 75 checks across 73 commands. Each link opens that tested revision.",
       earlier: history.about
     };

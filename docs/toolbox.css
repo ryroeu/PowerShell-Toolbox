@@ -103,10 +103,10 @@ tbody tr { border-top: 1px solid var(--soft-line); }
 .record-date { display: block; margin-top: 3px; font-size: 12px; }
 .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; }
 .status::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: currentColor; }
-.working, .returned { color: var(--good); }
-.partial, .skipped { color: var(--warn); }
+.working { color: var(--good); }
+.partial { color: var(--warn); }
 .failing { color: var(--bad); }
-.simulated, .empty { color: var(--accent); }
+.simulated { color: var(--accent); }
 .untested { color: var(--muted); }
 .untested.status::before { border: 1.5px solid currentColor; background: none; }
 .group table { table-layout: fixed; }

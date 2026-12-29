@@ -7,113 +7,113 @@
   "functions": {
     "Find-AzureUnattachedDisk": {
       "line": 13922,
-      "status": "empty",
+      "status": "partial",
       "note": "All managed disks in the active subscription were attached."
     },
     "Find-AzureUnattachedPublicIP": {
       "line": 13513,
-      "status": "empty",
+      "status": "partial",
       "note": "The public IP address in the active subscription was already associated with a resource."
     },
     "Get-AzureActivityLog": {
       "line": 13378,
-      "status": "returned",
+      "status": "working",
       "note": "Returned an event within the default six-hour window."
     },
     "Get-AzureAppCredentialExpiry": {
       "line": 13298,
-      "status": "empty",
+      "status": "partial",
       "note": "The tenant query returned no credential records. A separate check found no visible app registrations."
     },
     "Get-AzureContext": {
       "line": 13073,
-      "status": "returned",
+      "status": "working",
       "note": "The local Az session matched the signed-in account, tenant and enabled subscription."
     },
     "Get-AzureDailyCost": {
       "line": 13115,
-      "status": "returned",
+      "status": "working",
       "note": "Returned a daily total for each of the 14 UTC dates from December 16 through 29. Recent costs may still be incomplete."
     },
     "Get-AzureFunction": {
       "line": 13189,
-      "status": "skipped",
+      "status": "simulated",
       "note": "No Function App was available to list its functions. An offline test verified how the command reads function metadata."
     },
     "Get-AzureFunctionApp": {
       "line": 13153,
-      "status": "empty",
+      "status": "partial",
       "note": "No Function Apps were visible in the subscriptions checked."
     },
     "Get-AzureLoadBalancer": {
       "line": 13554,
-      "status": "empty",
+      "status": "partial",
       "note": "An independent resource inventory also found no load balancers."
     },
     "Get-AzureLogAnalyticsWorkspace": {
       "line": 13438,
-      "status": "returned",
+      "status": "working",
       "note": "The workspace record included the retention period."
     },
     "Get-AzureMetricAlert": {
       "line": 13476,
-      "status": "returned",
+      "status": "working",
       "note": "The alert rule included its severity and evaluation frequency."
     },
     "Get-AzureMonthToDateCost": {
       "line": 13136,
-      "status": "returned",
+      "status": "working",
       "note": "Returned December 1–29 costs for 11 services, sorted from highest to lowest."
     },
     "Get-AzureOwnerAssignment": {
       "line": 13350,
-      "status": "returned",
+      "status": "working",
       "note": "The Owner assignment included the principal ID and scope."
     },
     "Get-AzureSqlDatabase": {
       "line": 13665,
-      "status": "skipped",
+      "status": "simulated",
       "note": "No Azure SQL logical server was available to list its databases. An offline test verified the database fields."
     },
     "Get-AzureSqlFirewallRule": {
       "line": 13709,
-      "status": "empty",
+      "status": "partial",
       "note": "The server query completed with no servers, so the check could not inspect individual firewall rules."
     },
     "Get-AzureSqlServer": {
       "line": 13626,
-      "status": "empty",
+      "status": "partial",
       "note": "No Azure SQL logical servers were visible in the subscriptions checked."
     },
     "Get-AzureStorageAccount": {
       "line": 13761,
-      "status": "returned",
+      "status": "working",
       "note": "The number of storage accounts matched an independent inventory."
     },
     "Get-AzureStoragePublicAccess": {
       "line": 13799,
-      "status": "returned",
+      "status": "working",
       "note": "The account and container inventories both completed without reporting incomplete data."
     },
     "Get-AzureVM": {
       "line": 13870,
-      "status": "returned",
+      "status": "working",
       "note": "The VM record included its size and power state."
     },
     "Get-AzureVirtualNetwork": {
       "line": 13591,
-      "status": "returned",
+      "status": "working",
       "note": "The virtual network record included its address prefixes."
     },
     "Stop-AzureVMByTag": {
       "line": 14009,
-      "status": "empty",
+      "status": "partial",
       "note": "Preview only (-Execute:$false). No running VM matched the selected tag. The command made no deallocation request."
     },
     "Watch-AzureFunctionAppLog": {
       "line": 13226,
-      "status": "skipped",
-      "note": "No Function App was available to stream logs. Live authentication and streaming remain unverified."
+      "status": "simulated",
+      "note": "With simulated responses, the command rejected a non-Function App and a mismatched Kudu hostname. Live authentication and log streaming remain unverified."
     }
   }
 }

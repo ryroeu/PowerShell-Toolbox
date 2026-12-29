@@ -8,8 +8,8 @@
   <title>Status · PowerShell Toolbox</title>
   <link rel="canonical" href="https://pwshtoolbox.com/status/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../toolbox.css?v=12">
-  <script defer src="../toolbox.js?v=12"></script>
+  <link rel="stylesheet" href="../toolbox.css?v=13">
+  <script defer src="../toolbox.js?v=13"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -37,8 +37,7 @@
     <section class="panel" id="panel-status" aria-labelledby="tab-status">
       <div class="prose">
         <h2>Azure tools on macOS</h2>
-        <p>Of the <a href="?run=azure-macos">22 Azure functions</a> in the December 29, 2026 test plan, <a href="?run=azure-macos&amp;status=returned">11 returned data</a>, <a href="?run=azure-macos&amp;status=empty">8 found no matching resources</a> and <a href="?run=azure-macos&amp;status=skipped">3 were skipped</a> because no Function App or Azure SQL logical server was available.</p>
-        <p>We used PowerShell 7.7.1 on macOS. Ten functions returned Azure data and one verified the local Azure context. We previewed the VM stop command and excluded Blob sync. No Azure resources changed.</p>
+        <p>On December 29, 2026, we tested <a href="?run=azure-macos">22 Azure functions</a> using PowerShell 7.7.1 on macOS with live queries and offline simulations. The VM stop command ran in preview mode. No Azure resources changed.</p>
         <h2>Network time</h2>
         <p>On December 28, 2026, we checked the <a href="?run=time">three network time commands</a> on <a href="?run=time-windows">Windows 11</a>, <a href="?run=time-debian">Debian 13</a> and <a href="?run=time-macos">macOS</a>. All three systems reported their configured time servers.</p>
         <p>Windows and Debian synchronized with Germany’s PTB and the US NIST time service. We restored and verified both systems’ original settings. On macOS we simulated the settings change and clock adjustment.</p>
@@ -46,11 +45,11 @@
         <p>On December 28, 2026, <a href="?run=capabilities">all three Windows capability commands passed</a> on Windows 11 ARM64. The tests checked the RSAT filter, then installed and removed XPS Viewer. All 370 capabilities ended in their original states.</p>
         <h2>Azure follow-up</h2>
         <p>On December 27, 2026, <a href="?run=azure">19 of the 23 commands with partial tests passed in Azure</a> and moved to System run. Twelve passed on the first attempt and seven on retry. The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/partial-results.md">lab report</a> describes each check.</p>
-        <p><strong><a href="?status=partial">Four commands remain in Partial test</a>.</strong> Two need Wi-Fi hardware. One needs a computer that has been inactive for a full day. The last needs a DNS record older than a day.</p>
+        <p>Four of those 23 commands still need further testing. Two need Wi-Fi hardware. One needs a computer that has been inactive for a full day. The last needs a DNS record older than a day.</p>
         <details>
           <summary>Earlier Windows Server 2025 results and lab setup</summary>
           <p>On December 27, 2026, the expanded lab ran <a href="../status/?run=server">90 checks across 86 commands</a> on Windows Server 2025 Datacenter with PowerShell 7.7.1. <strong>89 checks passed on the first run.</strong> The <a href="../status/?run=server&amp;text=Get-VirtualDiskHealth">Hyper-V disk chain check</a> passed on a second host after the test was updated to wait for Hyper-V to report the new disk path.</p>
-          <p>Of 69 previously untested or simulated server commands, 59 now have live results. <a href="../status/?run=gaps">Ten gaps remain</a>. The lab recorded <a href="../status/?run=skipped">10 explicit skips</a> separately from the 90 checks.</p>
+          <p>Of 69 previously untested or simulated server commands, 59 now have live results. <a href="../status/?run=gaps">Ten gaps remain</a>. The lab also recorded <a href="../status/?run=skipped">10 checks it did not run</a> separately from the 90 checks.</p>
           <p><a href="../status/?run=server&amp;status=partial">Nine commands had limited tests</a> in that run. For example, the inactive computer check used a newly created account. Those Hyper-V tests used powered-off VMs without a guest OS. <a href="../status/?run=server&amp;text=Request-DomainCertificate">Certificate enrollment</a> succeeded with the Machine template for one DNS name. WebServer and multiple-name enrollment remain unverified.</p>
           <p>The <a href="https://github.com/ryroeu/PowerShell-Toolbox/blob/main/tests/azure/README.md">expanded lab</a> used two domain controllers and a member server with nested Hyper-V. Domain joins, Group Policy reports, offboarding and server triage each had two cases. The results below count each command once.</p>
           <p>A separate check on the second controller verified the revised setup checklist and triage output. It also loaded 11 Windows app forms, ran the checklist in the background and verified the audit log. Opening a form did not exercise the underlying command.</p>
@@ -76,7 +75,7 @@
           <option value="azure">Azure follow-up</option>
           <option value="server">Expanded server run</option>
           <option value="gaps">Remaining server gaps</option>
-          <option value="skipped">Skipped server checks</option>
+          <option value="skipped">Server checks not run</option>
           <option value="archive">Earlier server run</option>
           <option value="earlier">December 24–25, 2026</option>
         </select></label>
