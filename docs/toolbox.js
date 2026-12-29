@@ -184,7 +184,14 @@
     const archive = datedRun(server.archive);
     // Only the combined result belongs in Latest. Individual platforms can have different coverage.
     const runs = [...earlier, ...tested, ...followUp, ...capabilityRun, ...timeRun];
-    const latest = [...new Map(runs.map((tool) => [tool.command, tool])).values()];
+    const results = new Map(runs.map((tool) => [tool.command, tool]));
+    // Include new commands in Latest without adding them to a historical run.
+    for (const [command, tool] of titles) {
+      if (!results.has(command)) {
+        results.set(command, { ...tool, status: "untested", date: "", note: "No test record has been published for this command." });
+      }
+    }
+    const latest = [...results.values()];
     const exceptions = (notes) => earlier.filter((tool) => notes[tool.command]).map((tool) => ({
       ...tool, note: notes[tool.command]
     }));
@@ -209,7 +216,7 @@
       about["time-" + key] = run.about;
     }
     const used = Object.keys(statuses).filter((status) =>
-      Object.values(views).some((rows) => rows.some((tool) => tool.status === status)));
+      [latest, ...Object.values(views)].some((rows) => rows.some((tool) => tool.status === status)));
     $("status-filters").querySelector('[data-filter="status"]').append(...used.map((status) =>
       new Option(statuses[status], status)));
     list("status", latest, (own) => {
@@ -251,7 +258,7 @@
     $("tool-total").textContent = data.tools.length;
     if ($("panel-overview")) renderOverview(data.tools);
     if ($("panel-functions")) renderFunctions(data);
-    return new Map(data.tools.map((tool) => [tool.command, tool]));
+    return new Map(data.tools.map((tool) => [tool.command, { ...tool, commit: data.commit }]));
   }).catch((error) => {
     const message = "The catalog could not be loaded. Reload the page to try again.";
     if ($("catalog-message")) $("catalog-message").textContent = message;

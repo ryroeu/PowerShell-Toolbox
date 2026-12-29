@@ -4438,6 +4438,482 @@
         "PnP.PowerShell"
       ],
       "line": 12909
+    },
+    {
+      "command": "Get-AzureContext",
+      "title": "Account and subscription",
+      "about": "Shows the active Az PowerShell account, subscription, tenant, cloud and default location.",
+      "keywords": "tenant cloud identity default location context",
+      "category": "Azure",
+      "group": "Account",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 13073
+    },
+    {
+      "command": "Get-AzureDailyCost",
+      "title": "Daily costs",
+      "about": "Reports daily Azure usage costs for the selected subscription, including today.",
+      "keywords": "billing usage spending by date",
+      "category": "Azure",
+      "group": "Cost management",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 13115
+    },
+    {
+      "command": "Get-AzureMonthToDateCost",
+      "title": "Month-to-date costs by service",
+      "about": "Lists Azure costs by service for the current UTC month, highest first.",
+      "keywords": "billing usage spending monthly",
+      "category": "Azure",
+      "group": "Cost management",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 13136
+    },
+    {
+      "command": "Get-AzureFunctionApp",
+      "title": "Function Apps",
+      "about": "Lists Function Apps, host names, runtime settings and App Service plans.",
+      "keywords": "serverless app service hosting plan",
+      "category": "Azure",
+      "group": "Functions",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 13153
+    },
+    {
+      "command": "Get-AzureFunction",
+      "title": "Functions in an app",
+      "about": "Lists functions, bindings, disabled state and invocation URLs without retrieving function keys.",
+      "keywords": "serverless triggers bindings invocation",
+      "category": "Azure",
+      "group": "Functions",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 13189
+    },
+    {
+      "command": "Watch-AzureFunctionAppLog",
+      "title": "Live Function App logs",
+      "about": "Streams live Function App logs. Log lines may contain sensitive data.",
+      "keywords": "kudu stream tail logging",
+      "category": "Azure",
+      "group": "Functions",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 13226
+    },
+    {
+      "command": "Get-AzureAppCredentialExpiry",
+      "title": "Application credential expiry",
+      "about": "Flags expired and expiring Microsoft Entra application passwords and certificates across the tenant.",
+      "keywords": "entra application registrations app secrets expiry audit",
+      "category": "Azure",
+      "group": "Identity and security",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Resources"
+      ],
+      "line": 13298
+    },
+    {
+      "command": "Get-AzureOwnerAssignment",
+      "title": "Owner role assignments",
+      "about": "Lists Azure RBAC Owner assignments within and inherited by the current subscription.",
+      "keywords": "rbac roles access permissions inherited principal",
+      "category": "Azure",
+      "group": "Identity and security",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Resources"
+      ],
+      "line": 13350
+    },
+    {
+      "command": "Get-AzureActivityLog",
+      "title": "Activity log",
+      "about": "Lists recent Azure Activity Log events by time, operation, status and caller.",
+      "keywords": "monitor audit events failed operation caller",
+      "category": "Azure",
+      "group": "Monitoring",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Monitor"
+      ],
+      "line": 13378
+    },
+    {
+      "command": "Get-AzureLogAnalyticsWorkspace",
+      "title": "Log Analytics workspaces",
+      "about": "Lists Log Analytics workspaces, retention periods, ingestion quotas and public access settings.",
+      "keywords": "monitor retention quota ingestion public access",
+      "category": "Azure",
+      "group": "Monitoring",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.OperationalInsights"
+      ],
+      "line": 13438
+    },
+    {
+      "command": "Get-AzureMetricAlert",
+      "title": "Metric alert rules",
+      "about": "Lists Azure Monitor metric alert rules and their target scopes.",
+      "keywords": "monitor severity frequency evaluation thresholds",
+      "category": "Azure",
+      "group": "Monitoring",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Monitor"
+      ],
+      "line": 13476
+    },
+    {
+      "command": "Find-AzureUnattachedPublicIP",
+      "title": "Unattached public IP addresses",
+      "about": "Finds Azure public IP addresses without an associated IP configuration or NAT gateway.",
+      "keywords": "unused unassigned orphaned nat gateway public ip address",
+      "category": "Azure",
+      "group": "Networking",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 13513
+    },
+    {
+      "command": "Get-AzureLoadBalancer",
+      "title": "Load balancers",
+      "about": "Lists Azure load balancers and counts their frontends, backend pools and rules.",
+      "keywords": "lb backend pools frontends rules sku",
+      "category": "Azure",
+      "group": "Networking",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Network"
+      ],
+      "line": 13554
+    },
+    {
+      "command": "Get-AzureVirtualNetwork",
+      "title": "Virtual networks",
+      "about": "Lists Azure virtual networks, address spaces, subnet counts and peering counts.",
+      "keywords": "vnet address prefixes cidr subnets peering",
+      "category": "Azure",
+      "group": "Networking",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Network"
+      ],
+      "line": 13591
+    },
+    {
+      "command": "Get-AzureSqlServer",
+      "title": "SQL logical servers",
+      "about": "Lists Azure SQL logical servers and their network and TLS settings.",
+      "keywords": "database firewall fqdn network",
+      "category": "Azure",
+      "group": "SQL databases",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 13626
+    },
+    {
+      "command": "Get-AzureSqlDatabase",
+      "title": "SQL databases on a server",
+      "about": "Lists the databases on an Azure SQL logical server.",
+      "keywords": "tier sku database read scale",
+      "category": "Azure",
+      "group": "SQL databases",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Sql"
+      ],
+      "line": 13665
+    },
+    {
+      "command": "Get-AzureSqlFirewallRule",
+      "title": "SQL server firewall rules",
+      "about": "Reviews server-level firewall rules on Azure SQL logical servers.",
+      "keywords": "audit public access internet ipv4 range allow azure services",
+      "category": "Azure",
+      "group": "SQL databases",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Sql"
+      ],
+      "line": 13709
+    },
+    {
+      "command": "Get-AzureStorageAccount",
+      "title": "Storage accounts",
+      "about": "Lists Azure storage accounts and their transport, network and anonymous access settings.",
+      "keywords": "blob https tls network",
+      "category": "Azure",
+      "group": "Storage",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Storage"
+      ],
+      "line": 13761
+    },
+    {
+      "command": "Get-AzureStoragePublicAccess",
+      "title": "Public access to storage accounts and containers",
+      "about": "Reviews anonymous blob access and public network settings by storage account.",
+      "keywords": "audit storage anonymous blob network exposure",
+      "category": "Azure",
+      "group": "Storage",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Storage"
+      ],
+      "line": 13799
+    },
+    {
+      "command": "Get-AzureVM",
+      "title": "Virtual machines",
+      "about": "Lists Azure virtual machines, their power states and assigned IP addresses.",
+      "keywords": "vm compute address network running stopped",
+      "category": "Azure",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Compute",
+        "Az.Network"
+      ],
+      "line": 13870
+    },
+    {
+      "command": "Find-AzureUnattachedDisk",
+      "title": "Unattached managed disks",
+      "about": "Finds Azure managed disks in the Unattached state.",
+      "keywords": "vm storage unused orphaned snapshot",
+      "category": "Azure",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Read",
+      "warning": null,
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Compute"
+      ],
+      "line": 13922
+    },
+    {
+      "command": "Sync-AzureStorageDirectory",
+      "title": "Sync a folder to Blob Storage",
+      "about": "Previews a local folder sync to Blob Storage with AzCopy v10 and optionally applies it.",
+      "keywords": "azcopy upload directory container delete",
+      "category": "Azure",
+      "group": "Storage",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "warning": "Sync can overwrite blobs. With Delete, an empty source can erase the entire destination folder or container. Check the dry run and destination.",
+      "admin": false,
+      "module": [
+        "Az.Accounts"
+      ],
+      "line": 14140
+    },
+    {
+      "command": "Stop-AzureVMByTag",
+      "title": "Stop virtual machines by tag",
+      "about": "Previews running VMs with an exact tag and optionally deallocates them.",
+      "keywords": "vm compute deallocate shutdown",
+      "category": "Azure",
+      "group": "Virtual machines",
+      "platform": [
+        "Windows",
+        "Linux",
+        "MacOS"
+      ],
+      "risk": "Disruptive",
+      "warning": "Deallocation interrupts workloads on the listed VMs. Storage and networking charges may continue.",
+      "admin": false,
+      "module": [
+        "Az.Accounts",
+        "Az.Compute",
+        "Az.Network"
+      ],
+      "line": 14009
     }
   ]
 }

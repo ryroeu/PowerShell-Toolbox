@@ -14,6 +14,12 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
             $script:DispatchCount = 0
             function Start-AppTool {
                 param($Argument, [switch]$Prepare)
+                if ($script:Tool.Command -eq 'Stop-AzureVMByTag') {
+                    if ($Prepare) { Show-AppConfirmation -Argument $Argument -Summary 'lab/target' }
+                    elseif (-not $Argument.Execute) { $script:PreviewedTag = $Argument.Tag }
+                    else { $script:DispatchCount++ }
+                    return
+                }
                 if ($Prepare -and $script:Tool.Command -eq 'Remove-ExpiredCertificate') {
                     $script:PreparedArgument = $Argument
                     Show-AppCertificateReview $script:TestPlan
@@ -61,6 +67,21 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
                 $observations.WorkerPath = $worker.AddScript('(Get-Location).Path').Invoke()[0]
             }
             finally { $worker.Dispose() }
+
+            Show-AppTool ($script:Tools | Where-Object Command -EQ 'Sync-AzureStorageDirectory')
+            $observations.AzureSourcePicker = Get-AppPathKind (Get-SmokeInput Source).Parameter
+            $observations.AzureDelete = (Get-SmokeInput Delete).Control.IsChecked
+            $vmTool = $script:Tools | Where-Object Command -EQ 'Stop-AzureVMByTag'
+            $vmTool.State = 'Ready' # The worker above is a stand-in even when Az is installed.
+            Show-AppTool $vmTool
+            (Get-SmokeInput Tag).Control.Text = 'Environment=Lab'
+            Invoke-SmokeClick $ui.RunButton
+            $observations.AzurePreview = $script:PreviewedTag -eq 'Environment=Lab' -and $ui.ConfirmPanel.Visibility -eq 'Collapsed'
+            (Get-SmokeInput Execute).Control.IsChecked = $true
+            Invoke-SmokeClick $ui.RunButton
+            $observations.AzureConfirmation = $ui.ConfirmPanel.Visibility -eq 'Visible' -and $ui.ConfirmText.Text -match 'lab/target' -and
+                -not $ui.ConfirmButton.IsEnabled -and $ui.CommandText.Text -match '-Execute'
+            Invoke-SmokeClick $ui.CancelButton
 
             Show-AppTool ($script:Tools | Where-Object Command -EQ 'Update-DirectorySchema')
             $choices = (Get-SmokeInput Stage).Control.Children
@@ -222,6 +243,14 @@ Describe 'Windows toolbox forms' -Skip:(-not $IsWindows) {
 
     It 'starts the worker in the same directory as the form' {
         $observed.WorkerPath | Should -Be $testLocation
+    }
+
+    It 'offers the Azure folder picker and requires review only when execution is selected' {
+        $observed.Categories | Should -Contain 'Azure'
+        $observed.AzureSourcePicker | Should -Be 'Folder'
+        $observed.AzureDelete | Should -BeFalse
+        $observed.AzurePreview | Should -BeTrue
+        $observed.AzureConfirmation | Should -BeTrue
     }
 
     It 'filters time providers by region and excludes hidden time source inputs' {

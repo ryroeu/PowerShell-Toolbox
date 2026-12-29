@@ -2,7 +2,7 @@
 
 [Get started](https://pwshtoolbox.com/) · [Functions](https://pwshtoolbox.com/functions/) · [Status](https://pwshtoolbox.com/status/) · [Windows Server results](#windows-server-2025)
 
-The toolbox offers 256 administration tools in 23 categories, from finding a MAC address to managing Active Directory, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
+The toolbox offers 279 administration tools in 24 categories, from finding a MAC address to managing Active Directory, Azure, Microsoft 365 and SharePoint. Both interfaces show the command and ask you to review tools marked Change or Disruptive.
 
 There are two ways to use it, with the same tools in both:
 
@@ -71,9 +71,9 @@ Every tool has one of three risk levels:
 
 | Level | Tools | In the terminal menu | In the app |
 | --- | --- | --- | --- |
-| Read | 119 | No risk confirmation. | No risk confirmation. |
+| Read | 140 | No risk confirmation. | No risk confirmation. |
 | Change | 90 | Marked `*`. Shows a warning and asks `y/n`. The default is no. | Marked "changes". Shows a warning with **Go ahead** and **Cancel**. |
-| Disruptive | 47 | Marked `!`. Shows a warning and asks you to type `RUN` in capitals. | Marked "disruptive". **Go ahead** only works after you type `RUN` in capitals. |
+| Disruptive | 49 | Marked `!`. Shows a warning and asks you to type `RUN` in capitals. | Marked "disruptive". **Go ahead** only works after you type `RUN` in capitals. |
 
 Disruptive tools can delete data, lock people out or cut a connection. Read the warning first, because many of these changes cannot be undone.
 
@@ -82,6 +82,57 @@ Read tools may save reports or backups. The optional Microsoft Update registrati
 ### Optional audit log
 
 Start either interface with `-AuditDirectory` and an existing folder you control, for example `./AdminToolbox.ps1 -AuditDirectory C:\Admin\Logs`. Each session writes a JSON Lines file. Match start and finish records by `RunId`. Records include the time, local user, machine, interface, tool, risk, execution state and row count. The log omits arguments, results and error messages. Direct function calls bypass this log. A finished command can still have failures in individual rows.
+
+## Azure
+
+The [Azure category](https://pwshtoolbox.com/functions/?category=Azure) includes 23 functions adapted from [RYSNIPPETS/PowerShell](https://github.com/RYSNIPPETS/PowerShell/tree/0dfdedc38ab1d005d4f0890ece115c1a4dcf7eb5/Azure). The Toolbox works without the snippets checkout. It uses the active Az PowerShell context. The Azure CLI has its own sign-in and subscription.
+
+Install the modules listed for your tools and sign in before opening the menu or app. For example, to check a subscription and list its VMs in PowerShell, run the following with your subscription ID and resource group.
+
+```powershell
+Install-PSResource -Name Az.Accounts, Az.Compute, Az.Network -Scope CurrentUser
+Connect-AzAccount
+Set-AzContext -SubscriptionId '<subscription-id>'
+. ./AdminToolbox.ps1
+Get-AzureContext
+Get-AzureVM -ResourceGroup lab
+```
+
+Check **Account and subscription** in the interface you intend to use. The Windows app runs commands in a separate PowerShell session. Reports return objects that you can filter or export. Use the Toolbox save controls for CSV, JSON or text.
+
+| Group | Functions |
+| --- | --- |
+| Account | `Get-AzureContext` |
+| Cost management | `Get-AzureDailyCost`, `Get-AzureMonthToDateCost` |
+| Functions | `Get-AzureFunctionApp`, `Get-AzureFunction`, `Watch-AzureFunctionAppLog` |
+| Identity and security | `Get-AzureAppCredentialExpiry`, `Get-AzureOwnerAssignment` |
+| Monitoring | `Get-AzureActivityLog`, `Get-AzureLogAnalyticsWorkspace`, `Get-AzureMetricAlert` |
+| Networking | `Find-AzureUnattachedPublicIP`, `Get-AzureLoadBalancer`, `Get-AzureVirtualNetwork` |
+| SQL databases | `Get-AzureSqlServer`, `Get-AzureSqlDatabase`, `Get-AzureSqlFirewallRule` |
+| Storage | `Get-AzureStorageAccount`, `Get-AzureStoragePublicAccess`, `Sync-AzureStorageDirectory` |
+| Virtual machines | `Get-AzureVM`, `Find-AzureUnattachedDisk`, `Stop-AzureVMByTag` |
+
+Cost reports require Cost Management query access. The credential report reads application metadata across the tenant. Function App logs need enabled logging and Kudu access. Log output can contain sensitive data. The storage audit reports `INCOMPLETE_DATA` if it cannot read container settings.
+
+### Azure changes
+
+VM deallocation and blob sync **preview by default**. Previews still read Azure data. To apply a change in either interface, choose **Execute**, check the account and targets, then type `RUN`. A changed context or selection requires a new review.
+
+- **Stop virtual machines by tag** uses a case-sensitive `Key=Value` match. Omit the resource group to search the subscription. Deallocation interrupts workloads and some charges may continue.
+- **Sync a folder to Blob Storage** needs [AzCopy v10](https://learn.microsoft.com/azure/storage/common/storage-ref-azcopy-sync) on PATH, a PowerShell sign-in available to AzCopy and blob data permissions. Review the full destination URL. The account name determines the storage endpoint. Omitting `-Destination` targets the container root. With `-Delete`, an empty source can erase the entire destination. AzCopy scans again when it runs, so avoid changes to either side during the sync.
+
+Direct calls also default to preview. To prepare a change for review, use `Get-ToolboxRunPlan` with `Execute = $true` for either command.
+
+```powershell
+$plan = Get-ToolboxRunPlan -Command Stop-AzureVMByTag -Argument @{
+    Tag = 'Environment=Lab'
+    ResourceGroup = 'lab'
+    Execute = $true
+}
+$plan.Summary
+```
+
+Only after verifying the summary, assign `$parameters = $plan.Argument` and run `Stop-AzureVMByTag @parameters`. The arguments include the reviewed preview hash. Direct calls have no further confirmation prompt.
 
 ## Network time
 
@@ -186,9 +237,9 @@ Rename-CloudUser @parameters
 
 | Platform | Tools |
 | --- | --- |
-| Windows | 256 |
-| Linux | 73 |
-| macOS | 72 |
+| Windows | 279 |
+| Linux | 96 |
+| macOS | 95 |
 
 These counts describe the platforms listed in the catalog. The [test history by function](https://pwshtoolbox.com/status/) shows which platforms and options were exercised. Tools that need a different platform, a newer PowerShell version or a missing module stay in the list in gray, with the reason. Some Windows tools also need a particular edition, a server role or a domain.
 
@@ -221,6 +272,7 @@ The last column counts the tools also listed for Linux. macOS has the same ones,
 | Deployment and licensing | 5 | Windows activation, product keys, unattended installation | 0 |
 | Microsoft 365 and Entra | 19 | Licenses, deleted users, app permissions, multifactor sign-in, mailbox auditing | 17 |
 | SharePoint | 9 | Sites, users, site locks, recycle bin | 9 |
+| Azure | 23 | Accounts, costs, Function Apps, identity, monitoring, networking, SQL, storage and VMs | 23 |
 
 ## Modules
 
@@ -240,6 +292,8 @@ Most tools need no extra module. These do:
 | `ExchangeOnlineManagement` | 3 mailbox tools | "Install a PowerShell module" |
 | `PnP.PowerShell` | All SharePoint tools | "Install a PowerShell module" |
 | `SqlServer` | Listing databases and backups | "Install a PowerShell module" |
+| `Az.Accounts` | All [Azure tools](#azure) | "Install a PowerShell module" |
+| `Az.Compute`, `Az.Network`, `Az.Resources`, `Az.Monitor`, `Az.OperationalInsights`, `Az.Sql`, `Az.Storage` | [Azure service tools](https://pwshtoolbox.com/functions/?category=Azure) as listed per function | "Install a PowerShell module" |
 | `Az.Dns` | Azure DNS tool | "Install a PowerShell module" |
 | `Microsoft.PowerShell.PSResourceGet` | Listing and installing modules | Run `Install-Module Microsoft.PowerShell.PSResourceGet -Scope CurrentUser` from a session with PowerShellGet |
 
@@ -260,7 +314,7 @@ Some tools request access only for certain options. For example, `Install-Galler
 - **Active Directory:** your account, or one you enter, needs rights for the task. Moving the schema role needs Schema Admins. Moving the naming role and authorizing a DHCP server need Enterprise Admins. Preparing the forest for a newer Windows Server needs both groups.
 - **Google location lookup:** "Find this computer's location" needs your own Google API key with the Geolocation API turned on.
 - **SharePoint:** each tool asks for the client ID of your own app registration for PnP PowerShell in Entra.
-- **Exchange Online and Azure:** the tools open a sign-in when they need one.
+- **Exchange Online and Azure DNS:** the tools open a sign-in when they need one. For the [Azure category](#azure), select your Az PowerShell subscription first.
 - **Microsoft Graph:** the tools open a sign-in and ask for these permissions:
 
 | Tools | Permissions |

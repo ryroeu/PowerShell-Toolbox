@@ -304,6 +304,7 @@ function Get-AppPathKind {
     # Decides from the help text whether a path input gets a button to pick a file or a folder.
     param([object]$Parameter)
 
+    if ($script:Tool.Command -eq 'Sync-AzureStorageDirectory' -and $Parameter.Name -eq 'Source') { return 'Folder' }
     if ($Parameter.Kind -notin 'Text', 'List' -or $Parameter.Name -notmatch '(Path|Folder)$' -or $Parameter.Name -in 'OUPath', 'TargetPath', 'CheckPath') { return }
     if ($Parameter.Name -eq 'MembershipBackupPath') { return 'NewCsv' }
     if ($Parameter.Name -eq 'TemplateVhdPath') { return 'File' }
@@ -659,7 +660,7 @@ function Start-AppTool {
     $shell = [powershell]::Create()
     $shell.Runspace = $script:Runspace
     if ($Prepare) {
-        # Inspect certificates, Graph identities and files in the worker that will perform the change.
+        # Inspect the targets and service identities in the worker that will perform the change.
         $null = $shell.AddCommand('Get-ToolboxRunPlan').AddParameter('Command', $script:Tool.Command).AddParameter('Argument', $Argument).AddParameter('ErrorAction', 'Stop')
     }
     else {
@@ -677,7 +678,7 @@ function Start-AppTool {
     $script:Run = @{
         Id = $runId
         Preparing = [bool]$Prepare
-        Shell = $shell; Output = $output; Started = [datetime]::UtcNow; Seen = @{ Error = 0; Warning = 0; Information = 0 }; IsStopping = $false
+        Shell = $shell; Output = $output; Started = [datetime]::UtcNow; Seen = @{ Error = 0; Warning = 0; Information = 0; Output = 0 }; IsStopping = $false
         Handle    = $shell.BeginInvoke($source, $output)
     }
     Set-AppBusy $true
@@ -687,6 +688,18 @@ function Start-AppTool {
 
 function Read-AppStream {
     # Adds new errors, warnings and messages of the running tool to the window.
+    if ($script:Tool.Command -eq 'Watch-AzureFunctionAppLog' -and $script:Run.Seen.Output -lt $script:Run.Output.Count) {
+        Show-AppResultArea
+        Set-AppVisible $script:ui.ResultText $true
+        $script:ui.TableRow.Height = [Windows.GridLength]::new(1, 'Star')
+        $script:ui.DetailRow.Height = [Windows.GridLength]::new(0)
+        $count = $script:Run.Output.Count
+        while ($script:Run.Seen.Output -lt $count) {
+            $line = $script:Run.Output[$script:Run.Seen.Output++]
+            $script:ui.ResultText.AppendText((ConvertTo-AppText $line) + [Environment]::NewLine)
+        }
+        $script:ui.ResultText.ScrollToEnd()
+    }
     $streams = $script:Run.Shell.Streams
     foreach ($name in 'Error', 'Warning', 'Information') {
         while ($script:Run.Seen[$name] -lt $streams.$name.Count) {
@@ -925,8 +938,9 @@ $ui.RunButton.Add_Click({
         $argument = Read-AppForm -ShowError
         if ($null -eq $argument) { return }
         $script:ui.CommandText.Text = Get-ToolboxCommandText -Command $script:Tool.Command -Argument $argument
-        if ($script:Tool.Risk -eq 'Read') { Start-AppTool $argument }
-        elseif ($script:Tool.Command -in 'Edit-TextInFile', 'Remove-ExpiredCertificate' -or (Test-CloudWriteCommand $script:Tool.Command)) {
+        $azureChange = Test-AzureChangeCommand $script:Tool.Command
+        if ($script:Tool.Risk -eq 'Read' -or ($azureChange -and -not $argument.Execute)) { Start-AppTool $argument }
+        elseif ($azureChange -or $script:Tool.Command -in 'Edit-TextInFile', 'Remove-ExpiredCertificate' -or (Test-CloudWriteCommand $script:Tool.Command)) {
             Start-AppTool -Argument $argument -Prepare
         }
         else {
@@ -957,7 +971,7 @@ $ui.ConfirmButton.Add_Click({
     })
 $ui.CancelButton.Add_Click({
         Hide-AppConfirmation
-        if ($script:Tool.Command -eq 'Remove-ExpiredCertificate') { Update-AppForm }
+        if ($script:Tool.Command -eq 'Remove-ExpiredCertificate' -or (Test-AzureChangeCommand $script:Tool.Command)) { Update-AppForm }
         $script:ui.StatusText.Text = 'Cancelled. Nothing was changed.'
     })
 $ui.StopButton.Add_Click({

@@ -12945,9 +12945,1287 @@ function Remove-DeletedSharePointSite {
 
 #endregion
 
+#region 2. Tools: Azure
+
+# Adapted from RYSNIPPETS/PowerShell Azure. Keep the service helpers local to the standalone toolbox.
+function Get-AzureScriptContext {
+    param([string[]]$Modules = @())
+
+    foreach ($moduleName in (@('Az.Accounts') + $Modules)) {
+        if (-not (Get-Module -Name $moduleName -ListAvailable)) {
+            throw "Missing $moduleName. Install it with Install-PSResource $moduleName -Scope CurrentUser."
+        }
+    }
+
+    $context = Get-AzContext -ErrorAction Stop
+    if (-not ($context.Account.Id -and $context.Tenant.Id -and $context.Subscription.Id)) {
+        throw 'Sign in with Connect-AzAccount and select a subscription with Set-AzContext -SubscriptionId <id>.'
+    }
+    return $context
+}
+
+function Invoke-AzureResourceRequest {
+    param(
+        [Parameter(Mandatory)]$Context,
+        [Parameter(Mandatory)][string]$Path,
+        [string]$Payload
+    )
+
+    $ErrorActionPreference = 'Stop'
+    # A continuation URL may be absolute. Keep authentication on this cloud's ARM endpoint.
+    $endpoint = [uri]$Context.Environment.ResourceManagerUrl
+    $uri = [uri]::new($endpoint, $Path)
+    if ($uri.Scheme -ne 'https' -or $uri.Authority -ne $endpoint.Authority -or $uri.UserInfo) {
+        throw 'Unexpected Azure Resource Manager endpoint.'
+    }
+
+    $request = @{ Path = $uri.PathAndQuery; Method = 'GET'; DefaultProfile = $Context }
+    if ($Payload) {
+        $request.Method = 'POST'
+        $request.Payload = $Payload
+    }
+    $response = Invoke-AzRestMethod @request -ErrorAction Stop
+    if ($response.StatusCode -eq 204) { return }
+    if ($response.StatusCode -ne 200) {
+        $detail = try { ($response.Content | ConvertFrom-Json).error.message } catch { '' }
+        throw "Azure Resource Manager returned HTTP $($response.StatusCode) for $($uri.AbsolutePath). $detail"
+    }
+    $response.Content | ConvertFrom-Json -Depth 100
+}
+
+function Get-AzureResourceList {
+    param(
+        [Parameter(Mandatory)]$Context,
+        [Parameter(Mandatory)][string]$Path
+    )
+
+    while ($Path) {
+        $page = Invoke-AzureResourceRequest -Context $Context -Path $Path
+        if ($null -eq $page.value) { throw 'Azure returned a list response without a value array.' }
+        $page.value
+        $Path = $page.nextLink
+    }
+}
+
+function Get-AzureCostRow {
+    param(
+        [Parameter(Mandatory)]$Context,
+        [Parameter(Mandatory)][datetime]$Start,
+        [Parameter(Mandatory)][datetime]$End,
+        [Parameter(Mandatory)][ValidateSet('UsageDate', 'ServiceName')][string]$Dimension
+    )
+
+    $periodStart = $Start.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+    $periodEnd = $End.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+    $dataset = @{
+        granularity = 'Daily'
+        aggregation = @{ totalCost = @{ name = 'PreTaxCost'; function = 'Sum' } }
+    }
+    if ($Dimension -eq 'ServiceName') {
+        $dataset.granularity = 'None'
+        $dataset.grouping = @(@{ type = 'Dimension'; name = 'ServiceName' })
+    }
+    $body = @{
+        type       = 'Usage'
+        timeframe  = 'Custom'
+        timePeriod = @{ from = "${periodStart}T00:00:00Z"; to = "${periodEnd}T23:59:59Z" }
+        dataset    = $dataset
+    } | ConvertTo-Json -Depth 6
+
+    $path = "/subscriptions/$($Context.Subscription.Id)/providers/Microsoft.CostManagement/query?api-version=2025-03-01"
+    while ($path) {
+        $page = Invoke-AzureResourceRequest -Context $Context -Path $path -Payload $body
+        if ($null -eq $page) { return } # HTTP 204, no cost data
+        $result = $page.properties
+        $columns = @{}
+        for ($i = 0; $i -lt $result.columns.Count; $i++) {
+            $columns[$result.columns[$i].name] = $i
+        }
+        foreach ($name in $Dimension, 'PreTaxCost', 'Currency') {
+            if (-not $columns.ContainsKey($name)) { throw "Missing Cost Management column '$name'." }
+        }
+        foreach ($row in $result.rows) {
+            $value = $row[$columns[$Dimension]]
+            $amount = $row[$columns.PreTaxCost]
+            $currency = $row[$columns.Currency]
+            if ($Dimension -eq 'UsageDate') {
+                $date = [datetime]::ParseExact([string]$value, 'yyyyMMdd', [cultureinfo]::InvariantCulture)
+                [pscustomobject]@{
+                    Date     = $date.ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+                    Amount   = $amount
+                    Currency = $currency
+                }
+            }
+            else {
+                [pscustomobject]@{
+                    Service     = $value
+                    Amount      = $amount
+                    Currency    = $currency
+                    PeriodStart = $periodStart
+                    PeriodEnd   = $periodEnd
+                }
+            }
+        }
+        $path = $result.nextLink
+    }
+}
+
+function Get-AzureContext {
+    <#
+    .SYNOPSIS
+        Shows the active Az PowerShell account, subscription, tenant, cloud and default location.
+    .DESCRIPTION
+        Checks the PowerShell location default first, then the Azure CLI environment and config file.
+        A CLI location is informational. Use Connect-AzAccount and Set-AzContext to select the subscription.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext
+    $location = $PSDefaultParameterValues['*:Location']
+    if ($location -isnot [string] -or -not $location) { $location = $env:AZURE_DEFAULTS_LOCATION }
+    if (-not $location) {
+        $directory = if ($env:AZURE_CONFIG_DIR) { $env:AZURE_CONFIG_DIR } else { Join-Path $HOME '.azure' }
+        $config = Join-Path $directory 'config'
+        if (Test-Path -LiteralPath $config -PathType Leaf) {
+            $inDefaults = $false
+            foreach ($line in Get-Content -LiteralPath $config) {
+                if ($line -match '^\s*\[([^\]]+)\]') { $inDefaults = $Matches[1] -eq 'defaults' }
+                if ($inDefaults -and $line -match '^\s*location\s*=\s*(.+?)\s*$') {
+                    $location = $Matches[1]
+                    break
+                }
+            }
+        }
+    }
+
+    [pscustomobject]@{
+        SubscriptionId   = $context.Subscription.Id
+        SubscriptionName = $context.Subscription.Name
+        TenantId         = $context.Tenant.Id
+        Principal        = $context.Account.Id
+        PrincipalType    = $context.Account.Type
+        Cloud            = $context.Environment.Name
+        State            = $context.Subscription.State
+        DefaultLocation  = if ($location -and $location -ne 'null') { $location }
+    }
+}
+
+function Get-AzureDailyCost {
+    <#
+    .SYNOPSIS
+        Reports daily Azure usage costs for the selected subscription, including today.
+    .DESCRIPTION
+        Requires Cost Management query access. Recent dates can have incomplete data.
+    .PARAMETER Days
+        Number of UTC calendar days to include, ending today.
+    #>
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$Days = 14
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext
+    $today = [datetime]::UtcNow.Date
+    Get-AzureCostRow -Context $context -Start $today.AddDays(1 - $Days) -End $today -Dimension UsageDate
+}
+
+function Get-AzureMonthToDateCost {
+    <#
+    .SYNOPSIS
+        Lists Azure costs by service for the current UTC month, highest first.
+    .DESCRIPTION
+        Requires Cost Management query access. Recent usage can be missing.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext
+    $today = [datetime]::UtcNow.Date
+    Get-AzureCostRow -Context $context -Start $today.AddDays(1 - $today.Day) -End $today -Dimension ServiceName |
+        Sort-Object Amount -Descending
+}
+
+function Get-AzureFunctionApp {
+    <#
+    .SYNOPSIS
+        Lists Function Apps, host names, runtime settings and App Service plans.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext
+    $scope = "/subscriptions/$($context.Subscription.Id)"
+    if ($ResourceGroup) { $scope += "/resourceGroups/$([uri]::EscapeDataString($ResourceGroup))" }
+    $path = "$scope/providers/Microsoft.Web/sites?api-version=2024-11-01"
+    foreach ($site in Get-AzureResourceList -Context $context -Path $path) {
+        if (($site.kind -split ',') -notcontains 'functionapp') { continue }
+        $properties = $site.properties
+        [pscustomobject]@{
+            Name          = $site.name
+            ResourceGroup = ($site.id -split '/')[4]
+            Location      = $site.location
+            State         = $properties.state
+            Kind          = $site.kind
+            Runtime       = $properties.siteConfig.linuxFxVersion
+            HTTPSOnly     = $properties.httpsOnly
+            Host          = $properties.defaultHostName
+            Plan          = $properties.serverFarmId
+        }
+    }
+}
+
+function Get-AzureFunction {
+    <#
+    .SYNOPSIS
+        Lists functions, bindings, disabled state and invocation URLs without retrieving function keys.
+    .PARAMETER App
+        Name of the Function App.
+    .PARAMETER ResourceGroup
+        Resource group containing the app.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$App,
+
+        [Parameter(Mandatory)]
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext
+    $scope = "/subscriptions/$($context.Subscription.Id)/resourceGroups/$([uri]::EscapeDataString($ResourceGroup))"
+    $path = "$scope/providers/Microsoft.Web/sites/$([uri]::EscapeDataString($App))/functions?api-version=2024-11-01"
+    foreach ($item in Get-AzureResourceList -Context $context -Path $path) {
+        $properties = $item.properties
+        [pscustomobject]@{
+            Function  = $item.name
+            Language  = $properties.language ?? $properties.config.language
+            Disabled  = $properties.isDisabled ?? $properties.config.disabled
+            Bindings  = $properties.config.bindings.Count
+            InvokeURL = $properties.invoke_url_template ?? $properties.invokeUrlTemplate
+        }
+    }
+}
+
+function Watch-AzureFunctionAppLog {
+    <#
+    .SYNOPSIS
+        Streams live Function App logs. Log lines may contain sensitive data.
+    .DESCRIPTION
+        Requires App Service logging and access to the app's Kudu endpoint. Press Ctrl+C or
+        use the Windows app's Stop button to end the stream.
+    .PARAMETER App
+        Name of the Function App.
+    .PARAMETER ResourceGroup
+        Resource group containing the app.
+    .PARAMETER Provider
+        Optional log folder, such as application, http or kudu/trace.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$App,
+
+        [Parameter(Mandatory)]
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup,
+
+        [ValidatePattern('^[a-z0-9_-]+(/[a-z0-9_-]+)*$')]
+        [string]$Provider
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext
+    $scope = "/subscriptions/$($context.Subscription.Id)/resourceGroups/$([uri]::EscapeDataString($ResourceGroup))"
+    $path = "$scope/providers/Microsoft.Web/sites/$([uri]::EscapeDataString($App))?api-version=2024-11-01"
+    $site = Invoke-AzureResourceRequest -Context $context -Path $path
+    if (($site.kind -split ',') -notcontains 'functionapp') { throw "'$App' is not a Function App." }
+
+    # Use the platform repository hostname, never a custom domain or a redirect.
+    $scm = $site.properties.hostNameSslStates | Where-Object hostType -EQ 'Repository' | Select-Object -First 1
+    if (-not $scm.name -or $scm.name -notmatch '^[a-z0-9-]+\.scm\.[a-z0-9.-]+$' -or
+        ($scm.name -replace '\.scm\.', '.') -ne $site.properties.defaultHostName) {
+        throw 'The Function App did not report a matching Kudu hostname.'
+    }
+    $url = "https://$($scm.name)/api/logstream"
+    if ($Provider) { $url += "/$Provider" }
+
+    $token = Get-AzAccessToken -AsSecureString -DefaultProfile $context
+    $handler = [System.Net.Http.HttpClientHandler]::new()
+    $handler.AllowAutoRedirect = $false
+    $client = [System.Net.Http.HttpClient]::new($handler)
+    $response = $reader = $null
+    try {
+        $client.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new(
+            'Bearer', [System.Net.NetworkCredential]::new('', $token.Token).Password)
+        $response = $client.GetAsync($url, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+        [void]$response.EnsureSuccessStatusCode()
+        $reader = [System.IO.StreamReader]::new($response.Content.ReadAsStream())
+        while ($true) {
+            $line = $reader.ReadLineAsync()
+            # Let PowerShell handle Ctrl+C even when the stream is idle.
+            while (-not $line.IsCompleted) { Start-Sleep -Milliseconds 100 }
+            $text = $line.GetAwaiter().GetResult()
+            if ($null -eq $text) { break }
+            $text
+        }
+    }
+    finally {
+        if ($reader) { $reader.Dispose() }
+        if ($response) { $response.Dispose() }
+        $client.Dispose()
+    }
+}
+
+function Get-AzureAppCredentialExpiry {
+    <#
+    .SYNOPSIS
+        Flags expired and expiring Microsoft Entra application passwords and certificates across the tenant.
+    .DESCRIPTION
+        Checks all application registrations in the current tenant. The threshold is
+        30 days by default, using whole days remaining. Only metadata is reported.
+        Requires Az.Accounts, Az.Resources and permission to read Microsoft Graph
+        applications, such as Application.Read.All.
+    .PARAMETER Days
+        Flag credentials with this many whole days or fewer before expiry.
+    #>
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$Days = 30
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Resources'
+    $now = [datetimeoffset]::UtcNow
+    $fields = 'displayName', 'appId', 'passwordCredentials', 'keyCredentials'
+
+    Get-AzADApplication -Select $fields -DefaultProfile $context | ForEach-Object {
+        $app = $_
+        foreach ($collection in 'PasswordCredentials', 'KeyCredentials') {
+            foreach ($credential in $app.$collection) {
+                $expires = $credential.EndDateTime -as [datetimeoffset]
+                $remaining = $null
+                $assessment = 'UNKNOWN_EXPIRY'
+                if ($null -ne $expires) {
+                    $expires = $expires.ToUniversalTime()
+                    $remaining = [int][math]::Floor(($expires - $now).TotalDays)
+                    $assessment = if ($remaining -lt 0) { 'EXPIRED' }
+                    elseif ($remaining -le $Days) { 'EXPIRING_SOON' }
+                    else { 'OK' }
+                }
+                [pscustomobject]@{
+                    Application    = $app.DisplayName
+                    AppId          = $app.AppId
+                    CredentialType = if ($collection -eq 'PasswordCredentials') { 'PASSWORD' } else { 'CERTIFICATE' }
+                    CredentialId   = $credential.KeyId
+                    DisplayName    = $credential.DisplayName ?? '-'
+                    Expires        = $expires
+                    DaysRemaining  = $remaining
+                    Assessment     = $assessment
+                }
+            }
+        }
+    } | Sort-Object Expires
+}
+
+function Get-AzureOwnerAssignment {
+    <#
+    .SYNOPSIS
+        Lists Azure RBAC Owner assignments within and inherited by the current subscription.
+    .DESCRIPTION
+        Requires Az.Accounts and Az.Resources. Includes child resource scopes and
+        inherited assignments. Custom roles, group expansion and other privileged
+        roles are outside this report. Directory permissions affect name resolution.
+    #>
+    [CmdletBinding()]
+    param()
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Resources'
+
+    # Omitting -Scope includes inherited assignments and resources below the subscription.
+    Get-AzRoleAssignment -RoleDefinitionName Owner -DefaultProfile $context | ForEach-Object {
+        [pscustomobject]@{
+            Principal     = if ($_.SignInName) { $_.SignInName } else { $_.DisplayName }
+            PrincipalType = $_.ObjectType
+            PrincipalId   = $_.ObjectId
+            Role          = $_.RoleDefinitionName
+            Scope         = $_.Scope
+            Condition     = $_.Condition
+        }
+    }
+}
+
+function Get-AzureActivityLog {
+    <#
+    .SYNOPSIS
+        Lists recent Azure Activity Log events by time, operation, status and caller.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.Monitor to retrieve up to 100 events from the
+        past six hours by default. Status and operation labels follow Az.Monitor.
+    .PARAMETER Hours
+        Look back this many hours from the current UTC time.
+    .PARAMETER MaxEvents
+        Maximum number of matching events to return.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    .PARAMETER Status
+        Filter by operation status, such as Failed or Succeeded.
+    #>
+    [CmdletBinding()]
+    param(
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$Hours = 6,
+
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$MaxEvents = 100,
+
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup,
+
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$Status
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Monitor'
+
+    $end = [datetime]::UtcNow
+    $query = @{
+        DefaultProfile = $context
+        StartTime      = $end.AddHours(-$Hours)
+        EndTime        = $end
+        MaxRecord      = $MaxEvents
+        DetailedOutput = $true  # The default field selection omits the event level.
+    }
+    if ($ResourceGroup) { $query.ResourceGroupName = $ResourceGroup }
+    if ($Status) { $query.Status = $Status }
+
+    foreach ($entry in Get-AzActivityLog @query) {
+        [pscustomobject]@{
+            Time          = $entry.EventTimestamp
+            Level         = [string]$entry.Level
+            Status        = $entry.Status
+            Operation     = $entry.OperationName
+            ResourceGroup = $entry.ResourceGroupName
+            ResourceId    = $entry.ResourceId
+            Caller        = $entry.Caller
+            CorrelationId = $entry.CorrelationId
+        }
+    }
+}
+
+function Get-AzureLogAnalyticsWorkspace {
+    <#
+    .SYNOPSIS
+        Lists Log Analytics workspaces, retention periods, ingestion quotas and public access settings.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.OperationalInsights to report the SKU, retention,
+        daily ingestion quota, public network access and provisioning state.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.OperationalInsights'
+
+    $query = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $query.ResourceGroupName = $ResourceGroup }
+
+    foreach ($workspace in Get-AzOperationalInsightsWorkspace @query) {
+        [pscustomobject]@{
+            Name            = $workspace.Name
+            ResourceGroup   = $workspace.ResourceGroupName
+            Location        = $workspace.Location
+            SKU             = $workspace.Sku
+            RetentionDays   = $workspace.RetentionInDays
+            DailyQuotaGiB   = $workspace.WorkspaceCapping.DailyQuotaGb
+            PublicIngestion = $workspace.PublicNetworkAccessForIngestion
+            PublicQuery     = $workspace.PublicNetworkAccessForQuery
+            Provisioning    = $workspace.ProvisioningState
+        }
+    }
+}
+
+function Get-AzureMetricAlert {
+    <#
+    .SYNOPSIS
+        Lists Azure Monitor metric alert rules and their target scopes.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.Monitor to read non-classic metric alert rules.
+        Frequency and window are ISO 8601 durations. Scopes are comma-separated.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Monitor'
+
+    $query = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $query.ResourceGroupName = $ResourceGroup }
+
+    foreach ($rule in Get-AzMetricAlertRuleV2 @query) {
+        [pscustomobject]@{
+            Name          = $rule.Name
+            ResourceGroup = $rule.ResourceGroup
+            Enabled       = $rule.Enabled
+            Severity      = $rule.Severity
+            Frequency     = [System.Xml.XmlConvert]::ToString($rule.EvaluationFrequency)
+            Window        = [System.Xml.XmlConvert]::ToString($rule.WindowSize)
+            AutoMitigate  = $rule.AutoMitigate
+            Scopes        = $rule.Scopes -join ','
+        }
+    }
+}
+
+function Find-AzureUnattachedPublicIP {
+    <#
+    .SYNOPSIS
+        Finds Azure public IP addresses without an associated IP configuration or NAT gateway.
+    .DESCRIPTION
+        Uses Az.Accounts to read Azure Resource Manager in the active subscription.
+        Review the purpose of each address before considering removal.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext
+
+    # Read ARM directly because the Az.Network public IP model can omit natGateway.
+    $scope = "/subscriptions/$($context.Subscription.Id)"
+    if ($ResourceGroup) { $scope += "/resourceGroups/$([uri]::EscapeDataString($ResourceGroup))" }
+    $path = "$scope/providers/Microsoft.Network/publicIPAddresses?api-version=2024-05-01"
+
+    foreach ($address in Get-AzureResourceList -Context $context -Path $path) {
+        $properties = $address.properties
+        if ($null -ne $properties.ipConfiguration -or $null -ne $properties.natGateway) { continue }
+        [pscustomobject]@{
+            Name          = $address.name
+            ResourceGroup = ($address.id -split '/')[4]
+            Location      = $address.location
+            IPAddress     = $properties.ipAddress
+            SKU           = $address.sku.name
+            Allocation    = $properties.publicIPAllocationMethod
+            Version       = $properties.publicIPAddressVersion
+            Zones         = $address.zones -join ','
+        }
+    }
+}
+
+function Get-AzureLoadBalancer {
+    <#
+    .SYNOPSIS
+        Lists Azure load balancers and counts their frontends, backend pools and rules.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.Network in the active subscription. Application Gateway,
+        Front Door and Traffic Manager are excluded.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Network'
+    $parameters = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $parameters.ResourceGroupName = $ResourceGroup }
+
+    foreach ($balancer in Get-AzLoadBalancer @parameters) {
+        [pscustomobject]@{
+            Name          = $balancer.Name
+            ResourceGroup = $balancer.ResourceGroupName
+            Location      = $balancer.Location
+            SKU           = $balancer.Sku.Name
+            Tier          = $balancer.Sku.Tier
+            Frontends     = $balancer.FrontendIpConfigurations.Count
+            BackendPools  = $balancer.BackendAddressPools.Count
+            Rules         = $balancer.LoadBalancingRules.Count
+            Provisioning  = $balancer.ProvisioningState
+        }
+    }
+}
+
+function Get-AzureVirtualNetwork {
+    <#
+    .SYNOPSIS
+        Lists Azure virtual networks, address spaces, subnet counts and peering counts.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.Network in the active subscription. Omit -ResourceGroup
+        to include all accessible resource groups.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Network'
+    $parameters = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $parameters.ResourceGroupName = $ResourceGroup }
+
+    foreach ($network in Get-AzVirtualNetwork @parameters) {
+        [pscustomobject]@{
+            Name            = $network.Name
+            ResourceGroup   = $network.ResourceGroupName
+            Location        = $network.Location
+            AddressPrefixes = $network.AddressSpace.AddressPrefixes -join ','
+            Subnets         = $network.Subnets.Count
+            PeeringCount    = $network.VirtualNetworkPeerings.Count
+            Provisioning    = $network.ProvisioningState
+        }
+    }
+}
+
+function Get-AzureSqlServer {
+    <#
+    .SYNOPSIS
+        Lists Azure SQL logical servers and their network and TLS settings.
+    .DESCRIPTION
+        Uses Az.Accounts to read the active subscription through Azure Resource Manager.
+        The server list includes the server state omitted by Get-AzSqlServer.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext
+
+    $scope = "/subscriptions/$($context.Subscription.Id)"
+    if ($ResourceGroup) { $scope += "/resourceGroups/$([uri]::EscapeDataString($ResourceGroup))" }
+    $path = "$scope/providers/Microsoft.Sql/servers?api-version=2025-01-01"
+    foreach ($server in Get-AzureResourceList -Context $context -Path $path) {
+        $properties = $server.properties
+        [pscustomobject]@{
+            Name               = $server.name
+            ResourceGroup      = ($server.id -split '/')[4]
+            Location           = $server.location
+            FQDN               = $properties.fullyQualifiedDomainName
+            Admin              = $properties.administratorLogin
+            PublicNetwork      = $properties.publicNetworkAccess
+            MinimumTLS         = $properties.minimalTlsVersion
+            OutboundRestricted = $properties.restrictOutboundNetworkAccess
+            State              = $properties.state
+        }
+    }
+}
+
+function Get-AzureSqlDatabase {
+    <#
+    .SYNOPSIS
+        Lists the databases on an Azure SQL logical server.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.Sql to report database status, service objective,
+        capacity, size limit, zone redundancy and read scale.
+    .PARAMETER Server
+        Logical server name without the DNS suffix.
+    .PARAMETER ResourceGroup
+        Resource group containing the logical server.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [Alias('ServerName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$Server,
+
+        [Parameter(Mandatory)]
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Sql'
+    foreach ($database in Get-AzSqlDatabase -ServerName $Server -ResourceGroupName $ResourceGroup -DefaultProfile $context) {
+        [pscustomobject]@{
+            Name             = $database.DatabaseName
+            Location         = $database.Location
+            Status           = $database.Status
+            Edition          = $database.Edition
+            ServiceObjective = $database.CurrentServiceObjectiveName
+            SKU              = $database.SkuName
+            Capacity         = $database.Capacity
+            MaxSizeBytes     = $database.MaxSizeBytes
+            ZoneRedundant    = $database.ZoneRedundant
+            ReadScale        = $database.ReadScale?.ToString()
+            CreationDate     = $database.CreationDate
+        }
+    }
+}
+
+function Get-AzureSqlFirewallRule {
+    <#
+    .SYNOPSIS
+        Reviews server-level firewall rules on Azure SQL logical servers.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.Sql to flag the full IPv4 range and the special
+        Azure services rule. Other ranges are marked for review. Database rules,
+        endpoints, policy and effective connectivity are outside this report.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Sql'
+
+    $query = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $query.ResourceGroupName = $ResourceGroup }
+    foreach ($server in Get-AzSqlServer @query) {
+        $target = @{
+            DefaultProfile    = $context
+            ResourceGroupName = $server.ResourceGroupName
+            ServerName        = $server.ServerName
+        }
+        foreach ($rule in Get-AzSqlServerFirewallRule @target) {
+            $assessment = if ($rule.StartIpAddress -eq '0.0.0.0' -and $rule.EndIpAddress -eq '0.0.0.0') {
+                'ALLOW_AZURE_SERVICES'
+            }
+            elseif ($rule.StartIpAddress -eq '0.0.0.0' -and $rule.EndIpAddress -eq '255.255.255.255') {
+                'OPEN_TO_INTERNET'
+            }
+            else {
+                'REVIEW_RANGE'
+            }
+
+            [pscustomobject]@{
+                Server        = $server.ServerName
+                ResourceGroup = $server.ResourceGroupName
+                Rule          = $rule.FirewallRuleName
+                StartIP       = $rule.StartIpAddress
+                EndIP         = $rule.EndIpAddress
+                Assessment    = $assessment
+            }
+        }
+    }
+}
+
+function Get-AzureStorageAccount {
+    <#
+    .SYNOPSIS
+        Lists Azure storage accounts and their transport, network and anonymous access settings.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.Storage with the active subscription. Returns one object
+        per account by default. No storage keys or connection strings are returned.
+    .PARAMETER ResourceGroup
+        Limit the inventory to this resource group.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Storage'
+    $parameters = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $parameters.ResourceGroupName = $ResourceGroup }
+    foreach ($account in Get-AzStorageAccount @parameters) {
+        [pscustomobject]@{
+            Name                 = $account.StorageAccountName
+            ResourceGroup        = $account.ResourceGroupName
+            Location             = $account.PrimaryLocation
+            Kind                 = $account.Kind
+            SKU                  = $account.Sku.Name
+            AccessTier           = $account.AccessTier
+            HTTPSOnly            = $account.EnableHttpsTrafficOnly
+            MinimumTLS           = $account.MinimumTlsVersion
+            PublicNetwork        = $account.PublicNetworkAccess
+            BlobPublicAccess     = $account.AllowBlobPublicAccess
+            NetworkDefaultAction = $account.NetworkRuleSet.DefaultAction
+        }
+    }
+}
+
+function Get-AzureStoragePublicAccess {
+    <#
+    .SYNOPSIS
+        Reviews anonymous blob access and public network settings by storage account.
+    .DESCRIPTION
+        Requires Az.Accounts, Az.Storage and an Entra identity that can list accounts
+        and containers. Accounts with unreadable container settings report INCOMPLETE_DATA.
+        This reports configuration only. Policies, firewalls and private endpoints
+        can affect actual access.
+    .PARAMETER ResourceGroup
+        Limit the audit to this resource group.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Storage'
+    $parameters = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $parameters.ResourceGroupName = $ResourceGroup }
+    foreach ($account in Get-AzStorageAccount @parameters) {
+        $allowed = $account.AllowBlobPublicAccess ?? 'UNKNOWN'
+        $network = $account.PublicNetworkAccess ?? 'UNKNOWN'
+        $defaultAction = $account.NetworkRuleSet.DefaultAction ?? 'UNKNOWN'
+
+        try {
+            # Use the account's own endpoint, including accounts with DNS zone endpoints.
+            if (-not $account.PrimaryEndpoints.Blob) { throw 'No blob endpoint was returned.' }
+            $storage = New-AzStorageContext -UseConnectedAccount -StorageAccountName $account.StorageAccountName -BlobEndpoint $account.PrimaryEndpoints.Blob
+            if (-not $storage) { throw 'Could not create an Entra storage context.' }
+            $public = foreach ($container in Get-AzStorageContainer -Context $storage -DefaultProfile $context) {
+                if ($container.PublicAccess -in 'Blob', 'Container') {
+                    "$($container.Name)=$($container.PublicAccess)"
+                }
+            }
+            $publicContainers = if ($public) { $public -join ',' } else { 'NONE_FOUND' }
+        }
+        catch {
+            Write-Verbose "Could not read containers for $($account.StorageAccountName). $($_.Exception.Message)"
+            $publicContainers = 'UNKNOWN'
+        }
+
+        $assessment = if ($publicContainers -eq 'UNKNOWN') {
+            'INCOMPLETE_DATA'
+        }
+        elseif ($publicContainers -ne 'NONE_FOUND') {
+            if ($allowed -eq $false) { 'PUBLIC_CONTAINER_CONFIGURATION_BLOCKED_AT_ACCOUNT' }
+            else { 'REVIEW_ANONYMOUS_BLOB_ACCESS' }
+        }
+        elseif ($allowed -ne $false -or $network -ne 'Disabled' -or $defaultAction -ne 'Deny') {
+            'REVIEW_ACCOUNT_EXPOSURE'
+        }
+        else {
+            'NO_PUBLIC_CONTAINERS_FOUND'
+        }
+
+        [pscustomobject]@{
+            Account           = $account.StorageAccountName
+            ResourceGroup     = $account.ResourceGroupName
+            BlobPublicAllowed = $allowed
+            PublicNetwork     = $network
+            NetworkDefault    = $defaultAction
+            PublicContainers  = $publicContainers
+            Assessment        = $assessment
+        }
+    }
+}
+
+function Get-AzureVM {
+    <#
+    .SYNOPSIS
+        Lists Azure virtual machines, their power states and assigned IP addresses.
+    .DESCRIPTION
+        Uses Az.Accounts, Az.Compute and Az.Network in the active subscription.
+        The identity must be able to read each VM's instance view, network interfaces
+        and associated public IPs, including those in other resource groups.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Compute', 'Az.Network'
+    $parameters = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $parameters.ResourceGroupName = $ResourceGroup }
+    foreach ($vm in Get-AzVM @parameters) {
+        # A bulk Get-AzVM -Status can omit power states in large subscriptions.
+        $view = Get-AzVM -ResourceId $vm.Id -Status -DefaultProfile $context
+        $power = $view.Statuses | Where-Object Code -Like 'PowerState/*' | Select-Object -First 1
+        $configs = @(
+            foreach ($ref in $vm.NetworkProfile.NetworkInterfaces) {
+                $nic = Get-AzNetworkInterface -ResourceId $ref.Id -DefaultProfile $context
+                $nic.IpConfigurations
+            }
+        )
+        $publicIPs = foreach ($config in $configs) {
+            if (-not $config.PublicIpAddress.Id) { continue }
+            $parts = $config.PublicIpAddress.Id -split '/'
+            $address = Get-AzPublicIpAddress -ResourceGroupName $parts[4] -Name $parts[-1] -DefaultProfile $context
+            if ($address.IpAddress) { $address.IpAddress }
+        }
+
+        [pscustomobject]@{
+            Name          = $vm.Name
+            ResourceGroup = $vm.ResourceGroupName
+            Location      = $vm.Location
+            Size          = $vm.HardwareProfile.VmSize
+            PowerState    = $power.DisplayStatus
+            PrivateIPs    = $configs.PrivateIpAddress -join ','
+            PublicIPs     = $publicIPs -join ','
+            OSType        = $vm.StorageProfile.OsDisk.OsType
+        }
+    }
+}
+
+function Find-AzureUnattachedDisk {
+    <#
+    .SYNOPSIS
+        Finds Azure managed disks in the Unattached state.
+    .DESCRIPTION
+        Uses Az.Accounts and Az.Compute in the active subscription. An unattached disk
+        may be a backup or recovery asset. This report does not remove disks.
+        DeleteOption is retained for compatibility and is normally empty for
+        unattached disks because it describes a VM attachment.
+    .PARAMETER ResourceGroup
+        Limit the report to this resource group. Omit to include the whole subscription.
+    #>
+    [CmdletBinding()]
+    param(
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$ResourceGroup
+    )
+
+    $ErrorActionPreference = 'Stop'
+    $context = Get-AzureScriptContext -Modules 'Az.Compute'
+    $parameters = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $parameters.ResourceGroupName = $ResourceGroup }
+    foreach ($disk in Get-AzDisk @parameters) {
+        if ($disk.DiskState -ne 'Unattached') { continue }
+        [pscustomobject]@{
+            Name          = $disk.Name
+            ResourceGroup = $disk.ResourceGroupName
+            Location      = $disk.Location
+            SizeGiB       = $disk.DiskSizeGB
+            SKU           = $disk.Sku.Name
+            OSType        = $disk.OsType
+            Created       = $disk.TimeCreated
+            DeleteOption  = $disk.DeleteOption
+        }
+    }
+}
+
+function Test-AzureChangeCommand {
+    param([string]$Command)
+
+    $Command -in 'Stop-AzureVMByTag', 'Sync-AzureStorageDirectory'
+}
+
+function Get-AzurePreviewHash {
+    # The preview contains only scalar fields in a fixed order. Include the active identity and scope.
+    param([object[]]$Preview)
+
+    $json = ConvertTo-Json -InputObject $Preview -Compress
+    [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($json)))
+}
+
+function Get-AzureChangePlan {
+    param(
+        [ValidateSet('Stop-AzureVMByTag', 'Sync-AzureStorageDirectory')][string]$Command,
+        [Collections.IDictionary]$Argument
+    )
+
+    # Run the same validation and preview as a direct call, in the session that will apply the change.
+    $parameters = [ordered]@{}
+    foreach ($key in $Argument.Keys) { $parameters[$key] = $Argument[$key] }
+    $parameters.Execute = $false
+    $preview = @(& $Command @parameters)
+    if (-not $preview) { throw 'No running virtual machines matched. Nothing to deallocate.' }
+    $parameters.Execute = $true
+    $parameters.ExpectedPreviewHash = Get-AzurePreviewHash $preview
+    $scope = "Az PowerShell account $($preview[0].Principal) in tenant $($preview[0].TenantId), subscription $($preview[0].SubscriptionId)"
+    if ($Command -eq 'Stop-AzureVMByTag') {
+        $summary = @(
+            $scope
+            "Deallocate $($preview.Count) running VM(s) with tag $($parameters.Tag)"
+            foreach ($vm in $preview) { "$($vm.ResourceGroup)/$($vm.Name)  $($vm.Location)  $($vm.Size)  $($vm.PrivateIPs)" }
+        )
+    }
+    else {
+        if (-not $preview[0].ChangeCount) { throw 'AzCopy reported no dry-run actions. Nothing to sync.' }
+        $parameters.Source = $preview[0].Source
+        $summary = @(
+            $scope
+            "Sync $($parameters.Source) to $($preview[0].Target)"
+            "Delete destination-only blobs: $($preview[0].Delete)"
+            $preview[0].Changes
+        )
+    }
+    [pscustomobject]@{ Argument = $parameters; Summary = $summary -join [Environment]::NewLine }
+}
+
+function Stop-AzureVMByTag {
+    <#
+    .SYNOPSIS
+        Previews running VMs with an exact tag and optionally deallocates them.
+    .DESCRIPTION
+        Uses Az.Compute and Az.Network. A reviewed plan is required for deallocation.
+        The VM identity, tag and power state are checked again before each stop.
+    .PARAMETER Tag
+        Case-sensitive Key=Value pair, such as Environment=Lab. The value may contain equals signs.
+    .PARAMETER ResourceGroup
+        Limit the selection to this resource group. Omit to search the current subscription.
+    .PARAMETER Execute
+        Request deallocation after reviewing the targets. Leave off to preview only.
+    .PARAMETER ExpectedPreviewHash
+        Identifier from the reviewed Get-ToolboxRunPlan arguments.
+    .EXAMPLE
+        Stop-AzureVMByTag -Tag 'Environment=Lab' -ResourceGroup lab
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidatePattern('\A[^=\r\n]+=[^\r\n]+\z')]
+        [string]$Tag,
+
+        [Alias('ResourceGroupName')]
+        [ValidateNotNullOrWhiteSpace()]
+        [ValidateScript({ -not [WildcardPattern]::ContainsWildcardCharacters($_) })]
+        [string]$ResourceGroup,
+
+        [switch]$Execute,
+        [Parameter(DontShow)][string]$ExpectedPreviewHash
+    )
+
+    $ErrorActionPreference = 'Stop'
+    if ($Execute -and -not $ExpectedPreviewHash) { throw 'Review the targets with Get-ToolboxRunPlan before deallocating VMs.' }
+    $context = Get-AzureScriptContext -Modules 'Az.Compute', 'Az.Network'
+    $parameters = @{ DefaultProfile = $context }
+    if ($ResourceGroup) { $parameters.ResourceGroupName = $ResourceGroup }
+    $tagKey, $tagValue = $Tag -split '=', 2
+
+    function Test-VMTarget {
+        param($VM)
+
+        if (-not $VM.Tags) { return $false }
+        # The dictionary itself can use case-insensitive lookups.
+        foreach ($entry in $VM.Tags.GetEnumerator()) {
+            if ([string]::Equals($entry.Key, $tagKey, [StringComparison]::Ordinal) -and
+                [string]::Equals($entry.Value, $tagValue, [StringComparison]::Ordinal)) {
+                $view = Get-AzVM -ResourceId $VM.Id -Status -DefaultProfile $context
+                return $view.Statuses.Code -contains 'PowerState/running'
+            }
+        }
+        return $false
+    }
+
+    $targets = @(
+        foreach ($vm in Get-AzVM @parameters | Sort-Object Id) {
+            if (-not (Test-VMTarget -VM $vm)) { continue }
+            if (-not $vm.VmId) { throw "Cannot verify the identity of $($vm.Id)." }
+            $privateIPs = foreach ($ref in $vm.NetworkProfile.NetworkInterfaces) {
+                $nic = Get-AzNetworkInterface -ResourceId $ref.Id -DefaultProfile $context
+                $nic.IpConfigurations.PrivateIpAddress
+            }
+            [pscustomobject]@{
+                Name           = $vm.Name
+                ResourceGroup  = $vm.ResourceGroupName
+                Location       = $vm.Location
+                Size           = $vm.HardwareProfile.VmSize
+                PrivateIPs     = $privateIPs -join ','
+                Id             = $vm.Id
+                VmId           = $vm.VmId
+                Tag            = $Tag
+                Principal      = $context.Account.Id
+                TenantId       = $context.Tenant.Id
+                SubscriptionId = $context.Subscription.Id
+            }
+        }
+    )
+    if (-not $Execute) { return $targets }
+    if (-not $targets -or (Get-AzurePreviewHash $targets) -ne $ExpectedPreviewHash) {
+        throw 'The Azure context or VM selection changed. Review the targets again.'
+    }
+    foreach ($target in $targets) {
+        $current = Get-AzVM -ResourceId $target.Id -DefaultProfile $context
+        if ($current.VmId -ne $target.VmId -or -not (Test-VMTarget -VM $current)) {
+            Write-Warning "Skipping $($target.Id) because the VM, tag or power state changed."
+            continue
+        }
+        $result = Stop-AzVM -Id $target.Id -DefaultProfile $context -Force -Confirm:$false
+        [pscustomobject]@{ Name = $target.Name; ResourceGroup = $target.ResourceGroup; Status = $result.Status }
+    }
+}
+
+function Invoke-AzureBlobSync {
+    param($Context, [string]$Source, [string]$Target, [switch]$Delete, [switch]$Apply)
+
+    $azCopy = Get-Command -Name azcopy -CommandType Application -ErrorAction SilentlyContinue
+    if (-not $azCopy) { throw 'Install AzCopy v10 with PSCRED support and add azcopy to PATH.' }
+
+    # Keep the authentication environment local to AzCopy. Pass paths as literal arguments.
+    $startInfo = [Diagnostics.ProcessStartInfo]::new($azCopy.Source)
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $startInfo.Environment['AZCOPY_AUTO_LOGIN_TYPE'] = 'PSCRED'
+    $startInfo.Environment['AZCOPY_TENANT_ID'] = $Context.Tenant.Id
+    $startInfo.Environment['AZCOPY_ACTIVE_DIRECTORY_ENDPOINT'] = $Context.Environment.ActiveDirectoryAuthority
+    $deleteDestination = $Delete ? 'true' : 'false'
+    foreach ($argument in 'sync', $Source, $Target, '--recursive=true', "--delete-destination=$deleteDestination") {
+        $startInfo.ArgumentList.Add($argument)
+    }
+    if (-not $Apply) { $startInfo.ArgumentList.Add('--dry-run') }
+
+    $process = [Diagnostics.Process]::Start($startInfo)
+    try {
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        while (-not $process.WaitForExit(200)) { Start-Sleep -Milliseconds 10 }
+        $text = $stdout.GetAwaiter().GetResult()
+        $errors = $stderr.GetAwaiter().GetResult()
+        if ($process.ExitCode -ne 0) { throw "AzCopy sync failed with exit code $($process.ExitCode). $errors $text" }
+        if ($errors) { Write-Warning $errors }
+        $text.Trim()
+    }
+    finally {
+        if (-not $process.HasExited) { $process.Kill($true) }
+        $process.Dispose()
+    }
+}
+
+function Sync-AzureStorageDirectory {
+    <#
+    .SYNOPSIS
+        Previews a local folder sync to Blob Storage with AzCopy v10 and optionally applies it.
+    .DESCRIPTION
+        Requires AzCopy on PATH, blob data access and an Az PowerShell sign-in available
+        to AzCopy. Uses the standard Blob endpoint for the active Azure cloud.
+    .PARAMETER Source
+        Local folder to upload recursively. Specify a literal path.
+    .PARAMETER Account
+        Storage account name.
+    .PARAMETER Container
+        Destination blob container name.
+    .PARAMETER Destination
+        Relative folder inside the container. Omit to target the container root.
+    .PARAMETER Delete
+        Delete destination blobs missing from the source under the selected folder during execution.
+    .PARAMETER Execute
+        Request the sync after reviewing the dry run. Leave off to preview only.
+    .PARAMETER ExpectedPreviewHash
+        Identifier from the reviewed Get-ToolboxRunPlan arguments.
+    .EXAMPLE
+        Sync-AzureStorageDirectory -Source ./reports -Account labstorage -Container uploads -Destination daily
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$Source,
+
+        [Parameter(Mandatory)]
+        [ValidatePattern('\A[a-z0-9]{3,24}\z', Options = 'None')]
+        [string]$Account,
+
+        [Parameter(Mandatory)]
+        [ValidatePattern('\A(?:[a-z0-9](?!.*--)[a-z0-9-]{1,61}[a-z0-9]|\$[a-z][a-z0-9-]{1,61})\z', Options = 'None')]
+        [string]$Container,
+
+        [ValidateNotNullOrWhiteSpace()]
+        [string]$Destination,
+
+        [switch]$Delete,
+        [switch]$Execute,
+        [Parameter(DontShow)][string]$ExpectedPreviewHash
+    )
+
+    $ErrorActionPreference = 'Stop'
+    if ($Execute -and -not $ExpectedPreviewHash) { throw 'Review the dry run with Get-ToolboxRunPlan before syncing blobs.' }
+    $directory = Get-Item -LiteralPath $Source -Force
+    if ($directory -isnot [IO.DirectoryInfo]) { throw "Source must be a filesystem directory. Check '$Source'." }
+    $targetPath = $Container
+    if ($Destination) {
+        $segments = $Destination.TrimEnd('/') -split '/'
+        if (@($segments -match '^\s*$|^\.\.?$|[\\?#\p{Cc}]').Count) {
+            throw 'Use a relative destination with forward slashes and no empty, . or .. segments, query or fragment.'
+        }
+        $targetPath += '/' + (($segments | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/')
+    }
+    $context = Get-AzureScriptContext
+    $suffix = $context.Environment.StorageEndpointSuffix
+    if (-not $suffix) { throw 'The active Azure cloud has no storage endpoint suffix.' }
+    $target = "https://$Account.blob.$suffix/$targetPath"
+    $sync = @{ Context = $context; Source = $directory.FullName; Target = $target; Delete = $Delete }
+    $dryRun = Invoke-AzureBlobSync @sync
+    # Ignore job IDs and progress. Compare the planned paths even if AzCopy reports them in a different order.
+    $changes = @($dryRun -split '[\r\n]+' -match '^DRYRUN:' | Sort-Object -CaseSensitive)
+    $preview = [pscustomobject]@{
+        Source         = $directory.FullName
+        Target         = $target
+        Delete         = [bool]$Delete
+        Principal      = $context.Account.Id
+        TenantId       = $context.Tenant.Id
+        SubscriptionId = $context.Subscription.Id
+        ChangeCount    = $changes.Count
+        Changes        = if ($changes) { $changes -join [Environment]::NewLine } else { "No DRYRUN actions reported. $dryRun" }
+    }
+    if (-not $Execute) { return $preview }
+    if (-not $changes) { throw 'AzCopy reported no dry-run actions. Nothing was synced.' }
+    if ((Get-AzurePreviewHash $preview) -ne $ExpectedPreviewHash) {
+        throw 'The Azure context, destination or dry run changed. Review the sync again.'
+    }
+    Invoke-AzureBlobSync @sync -Apply
+}
+
+#endregion
+
 #region 3. Tool catalog
 
-# Menus follow the order of this list.
+# Menus sort by category and display title.
 #   Platform  where the tool works: Windows, Linux, MacOS
 #   Admin     requests administrator or root privileges for this command
 #   Module    PowerShell modules the tool needs
@@ -13877,6 +15155,77 @@ $script:ToolboxCatalog = @(
         Platform = 'Windows', 'Linux', 'MacOS'; Module = 'PnP.PowerShell'; MinimumVersion = '7.4'; Risk = 'Disruptive'; Keywords = 'spo purge recycle bin tenant'
         Warning = 'These sites and all their files can never be restored.'
     }
+    @{ Command = 'Get-AzureContext'; Title = 'Account and subscription'; Category = 'Azure'; Group = 'Account'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Keywords = 'tenant cloud identity default location context'
+    }
+    @{ Command = 'Get-AzureDailyCost'; Title = 'Daily costs'; Category = 'Azure'; Group = 'Cost management'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Keywords = 'billing usage spending by date'
+    }
+    @{ Command = 'Get-AzureMonthToDateCost'; Title = 'Month-to-date costs by service'; Category = 'Azure'; Group = 'Cost management'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Keywords = 'billing usage spending monthly'
+    }
+    @{ Command = 'Get-AzureFunctionApp'; Title = 'Function Apps'; Category = 'Azure'; Group = 'Functions'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Columns = 'Name', 'ResourceGroup', 'State', 'Runtime', 'Host'; Keywords = 'serverless app service hosting plan'
+    }
+    @{ Command = 'Get-AzureFunction'; Title = 'Functions in an app'; Category = 'Azure'; Group = 'Functions'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Keywords = 'serverless triggers bindings invocation'
+    }
+    @{ Command = 'Watch-AzureFunctionAppLog'; Title = 'Live Function App logs'; Category = 'Azure'; Group = 'Functions'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Keywords = 'kudu stream tail logging'
+    }
+    @{ Command = 'Get-AzureAppCredentialExpiry'; Title = 'Application credential expiry'; Category = 'Azure'; Group = 'Identity and security'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Resources'; Columns = 'Application', 'CredentialType', 'DisplayName', 'Expires', 'DaysRemaining', 'Assessment'; Keywords = 'entra application registrations app secrets expiry audit'
+    }
+    @{ Command = 'Get-AzureOwnerAssignment'; Title = 'Owner role assignments'; Category = 'Azure'; Group = 'Identity and security'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Resources'; Columns = 'Principal', 'PrincipalType', 'Scope', 'Condition'; Keywords = 'rbac roles access permissions inherited principal'
+    }
+    @{ Command = 'Get-AzureActivityLog'; Title = 'Activity log'; Category = 'Azure'; Group = 'Monitoring'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Monitor'; Columns = 'Time', 'Level', 'Status', 'Operation', 'ResourceGroup', 'Caller'; Keywords = 'monitor audit events failed operation caller'
+    }
+    @{ Command = 'Get-AzureLogAnalyticsWorkspace'; Title = 'Log Analytics workspaces'; Category = 'Azure'; Group = 'Monitoring'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.OperationalInsights'; Columns = 'Name', 'ResourceGroup', 'RetentionDays', 'DailyQuotaGiB', 'PublicIngestion', 'PublicQuery'; Keywords = 'monitor retention quota ingestion public access'
+    }
+    @{ Command = 'Get-AzureMetricAlert'; Title = 'Metric alert rules'; Category = 'Azure'; Group = 'Monitoring'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Monitor'; Columns = 'Name', 'ResourceGroup', 'Enabled', 'Severity', 'Frequency', 'Window', 'Scopes'; Keywords = 'monitor severity frequency evaluation thresholds'
+    }
+    @{ Command = 'Find-AzureUnattachedPublicIP'; Title = 'Unattached public IP addresses'; Category = 'Azure'; Group = 'Networking'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Columns = 'Name', 'ResourceGroup', 'Location', 'IPAddress', 'SKU', 'Allocation', 'Version'; Keywords = 'unused unassigned orphaned nat gateway public ip address'
+    }
+    @{ Command = 'Get-AzureLoadBalancer'; Title = 'Load balancers'; Category = 'Azure'; Group = 'Networking'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Network'; Columns = 'Name', 'ResourceGroup', 'SKU', 'Tier', 'Frontends', 'BackendPools', 'Rules'; Keywords = 'lb backend pools frontends rules sku'
+    }
+    @{ Command = 'Get-AzureVirtualNetwork'; Title = 'Virtual networks'; Category = 'Azure'; Group = 'Networking'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Network'; Columns = 'Name', 'ResourceGroup', 'Location', 'AddressPrefixes', 'Subnets', 'PeeringCount'; Keywords = 'vnet address prefixes cidr subnets peering'
+    }
+    @{ Command = 'Get-AzureSqlServer'; Title = 'SQL logical servers'; Category = 'Azure'; Group = 'SQL databases'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Columns = 'Name', 'ResourceGroup', 'State', 'PublicNetwork', 'MinimumTLS', 'OutboundRestricted'; Keywords = 'database firewall fqdn network'
+    }
+    @{ Command = 'Get-AzureSqlDatabase'; Title = 'SQL databases on a server'; Category = 'Azure'; Group = 'SQL databases'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Sql'; Columns = 'Name', 'Status', 'Edition', 'ServiceObjective', 'Capacity', 'MaxSizeBytes', 'ZoneRedundant'; Keywords = 'tier sku database read scale'
+    }
+    @{ Command = 'Get-AzureSqlFirewallRule'; Title = 'SQL server firewall rules'; Category = 'Azure'; Group = 'SQL databases'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Sql'; Columns = 'Server', 'ResourceGroup', 'Rule', 'StartIP', 'EndIP', 'Assessment'; Keywords = 'audit public access internet ipv4 range allow azure services'
+    }
+    @{ Command = 'Get-AzureStorageAccount'; Title = 'Storage accounts'; Category = 'Azure'; Group = 'Storage'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Storage'; Columns = 'Name', 'ResourceGroup', 'Location', 'SKU', 'HTTPSOnly', 'MinimumTLS', 'PublicNetwork', 'BlobPublicAccess'; Keywords = 'blob https tls network'
+    }
+    @{ Command = 'Get-AzureStoragePublicAccess'; Title = 'Public access to storage accounts and containers'; Category = 'Azure'; Group = 'Storage'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Storage'; Columns = 'Account', 'ResourceGroup', 'BlobPublicAllowed', 'PublicNetwork', 'NetworkDefault', 'PublicContainers', 'Assessment'; Keywords = 'audit storage anonymous blob network exposure'
+    }
+    @{ Command = 'Get-AzureVM'; Title = 'Virtual machines'; Category = 'Azure'; Group = 'Virtual machines'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Compute', 'Az.Network'; Columns = 'Name', 'ResourceGroup', 'Size', 'PowerState', 'PrivateIPs', 'PublicIPs', 'OSType'; Keywords = 'vm compute address network running stopped'
+    }
+    @{ Command = 'Find-AzureUnattachedDisk'; Title = 'Unattached managed disks'; Category = 'Azure'; Group = 'Virtual machines'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Compute'; Columns = 'Name', 'ResourceGroup', 'Location', 'SizeGiB', 'SKU', 'Created'; Keywords = 'vm storage unused orphaned snapshot'
+    }
+    @{ Command = 'Sync-AzureStorageDirectory'; Title = 'Sync a folder to Blob Storage'; Category = 'Azure'; Group = 'Storage'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts'; Risk = 'Disruptive'; Keywords = 'azcopy upload directory container delete'
+        Warning = 'Sync can overwrite blobs. With Delete, an empty source can erase the entire destination folder or container. Check the dry run and destination.'
+    }
+    @{ Command = 'Stop-AzureVMByTag'; Title = 'Stop virtual machines by tag'; Category = 'Azure'; Group = 'Virtual machines'
+        Platform = 'Windows', 'Linux', 'MacOS'; Module = 'Az.Accounts', 'Az.Compute', 'Az.Network'; Risk = 'Disruptive'; Keywords = 'vm compute deallocate shutdown'
+        Warning = 'Deallocation interrupts workloads on the listed VMs. Storage and networking charges may continue.'
+    }
 )
 
 #endregion
@@ -13911,6 +15260,8 @@ function Get-ToolboxTool {
             $script:ToolboxDescription[$entry.Command] = (Get-Command $entry.Command -CommandType Function).ScriptBlock.Ast.GetHelpContent().Synopsis.Trim() -replace '\s*\r?\n\s*', ' '
         }
         $missing = @($entry.Module | Where-Object { $_ -and -not $hasModule[$_] })
+        $needsAzCopy = $entry.Command -eq 'Sync-AzureStorageDirectory' -and -not $missing -and
+            -not (Get-Command azcopy -CommandType Application -ErrorAction SilentlyContinue)
         [pscustomobject]@{
             Command     = $entry.Command
             Title       = $entry.Title
@@ -13925,7 +15276,9 @@ function Get-ToolboxTool {
             Unavailable = if ($platform -notin $entry.Platform) { 'needs {0}' -f ($entry.Platform -join ' or ') }
             elseif ($entry.MinimumVersion -and $PSVersionTable.PSVersion -lt [version]$entry.MinimumVersion) { "needs PowerShell $($entry.MinimumVersion)" }
             elseif ($missing) { "needs the $($missing[0]) module" }
+            elseif ($needsAzCopy) { 'needs AzCopy v10' }
             Fix         = if ($missing -and $platform -in $entry.Platform) { $script:ToolboxModuleSource[$missing[0]] ?? 'Install it with the tool "Install a PowerShell module".' }
+            elseif ($needsAzCopy) { 'Install AzCopy with PowerShell authentication support and add azcopy to PATH.' }
         }
     }
 }
@@ -14290,7 +15643,7 @@ function Get-ToolboxParameter {
     $help = $ast.GetHelpContent().Parameters
     foreach ($parameterAst in $ast.Body.ParamBlock.Parameters) {
         $name = $parameterAst.Name.VariablePath.UserPath
-        if ($name -in 'ExpectedTenantId', 'ExpectedAccount', 'ExpectedCsvHash', 'ExpectedFileHash', 'ConvertToUtf8') { continue }
+        if ($name -in 'ExpectedTenantId', 'ExpectedAccount', 'ExpectedCsvHash', 'ExpectedFileHash', 'ExpectedPreviewHash', 'ConvertToUtf8') { continue }
         if ($Command -eq 'Remove-ExpiredCertificate' -and $name -eq 'SelectionId') { continue }
         if ($Command -eq 'Set-TimeSource' -and $name -eq 'Reliable' -and -not $IsWindows) { continue }
         $metadata = $function.Parameters[$name]
@@ -14461,6 +15814,10 @@ function Get-ToolboxRunPlan {
     param([string]$Command, [Collections.IDictionary]$Argument)
 
     if (Test-CloudWriteCommand $Command) { return Get-CloudWritePlan -Command $Command -Argument $Argument }
+    if (Test-AzureChangeCommand $Command) {
+        if ($Argument.Execute) { return Get-AzureChangePlan -Command $Command -Argument $Argument }
+        return [pscustomobject]@{ Argument = $Argument; Summary = 'Preview only. No Azure resources will change.'; PreviewOnly = $true }
+    }
     if ($Command -eq 'Remove-ExpiredCertificate') { return Get-CertificateRemovalPlan @Argument }
     $summary = ''
     if ($Command -eq 'Edit-TextInFile') {
@@ -14778,7 +16135,7 @@ function Invoke-ToolboxMenuTool {
 
     Write-Host "`nCommand: " -ForegroundColor DarkGray -NoNewline
     Write-Host (Get-ToolboxCommandText -Command $Tool.Command -Argument $argument) -ForegroundColor Green
-    if (-not (Confirm-ToolboxRun $Tool)) {
+    if (-not $plan.PreviewOnly -and -not (Confirm-ToolboxRun $Tool)) {
         Write-Host 'Cancelled. Nothing was changed.' -ForegroundColor Yellow
         $null = Read-ToolboxLine 'Press Enter to go back'
         return
@@ -14797,7 +16154,10 @@ function Invoke-ToolboxMenuTool {
                 $failures.Add($_.Exception.Message)
                 Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
             }
-            else { $rows.Add($_) }
+            else {
+                if ($command -eq 'Watch-AzureFunctionAppLog') { Write-Host $_ }
+                $rows.Add($_)
+            }
         }
         $state = if ($failures.Count) { 'Finished with errors' } else { 'Finished' }
     }
@@ -14810,7 +16170,7 @@ function Invoke-ToolboxMenuTool {
     $result = $rows.ToArray()
     if ($failures.Count) { Write-Host "Finished with errors ($($failures.Count)). Any results below may be incomplete." -ForegroundColor Yellow }
     if ($result.Count) {
-        Show-ToolboxResult -InputObject $result -Columns $Tool.Columns
+        if ($command -ne 'Watch-AzureFunctionAppLog') { Show-ToolboxResult -InputObject $result -Columns $Tool.Columns }
         if ($result[0] -isnot [string]) { Write-Host "Results: $($result.Count)" -ForegroundColor DarkGray }
         if ((Read-ToolboxLine 'Press Enter to go back, or type S to save the result') -eq 's') {
             Save-ToolboxResult -Tool $Tool -InputObject $result
