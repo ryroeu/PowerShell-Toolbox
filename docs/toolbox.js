@@ -62,12 +62,16 @@
     return link;
   }
 
+  const compare = new Intl.Collator("en", { sensitivity: "base" }).compare;
+  function sortedCategories(tools) {
+    return [...new Set(tools.map((tool) => tool.category))].sort(compare);
+  }
+
   // Keep the filters in the URL so a category, risk or search can be bookmarked.
   function list(name, tools, body, extra, { views = {}, onFilter } = {}) {
     const inputs = [...$(name + "-filters").querySelectorAll("[data-filter]")];
     const clear = $(name + "-clear");
-    const compare = new Intl.Collator("en", { sensitivity: "base" }).compare;
-    const categories = [...new Set(tools.map((tool) => tool.category))].sort(compare);
+    const categories = sortedCategories(tools);
     const select = inputs.find((input) => input.dataset.filter === "category");
     select.append(...categories.map((category) => new Option(category, category)));
     const records = new Map();
@@ -134,7 +138,7 @@
     $("root-count").textContent = tools.filter((tool) => tool.admin &&
       tool.platform.includes("Linux") && tool.platform.includes("MacOS")).length;
 
-    $("categories").replaceChildren(...[...new Set(tools.map((tool) => tool.category))].map((category) => {
+    $("categories").replaceChildren(...sortedCategories(tools).map((category) => {
       const own = tools.filter((tool) => tool.category === category);
       const link = make("a", "", category);
       link.href = $("tab-functions").href + "?" + new URLSearchParams({ category });
